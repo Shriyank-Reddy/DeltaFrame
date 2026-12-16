@@ -8,7 +8,8 @@ exceptions escaped) and compares two recorded runs, so you can review a change a
 measured behavior instead of guessing from the diff.
 
 > **Status: pre-alpha (0.1.0.dev0).** The recording engine, trace format, comparison engine
-> and CLI work and are tested. There is no web UI, no PR integration and no PyPI release yet.
+> and CLI work and are tested. A minimal web viewer exists. There is no PR integration and
+> no PyPI release yet.
 > See [Project status](#project-status).
 
 ## Example
@@ -107,9 +108,10 @@ values it was derived from and the rule that fired. Severity rules are fixed and
 in [docs/comparison.md](docs/comparison.md).
 
 Timing deserves a warning. Durations come from one *instrumented* run per side. The
-recorder adds overhead (see below), and the first run in a process pays import costs; in
-the committed orders artifact the baseline happens to look slower than the modified version
-for exactly that reason. Timing findings are therefore marked `unconfirmed` and never rated
+recorder adds overhead (see below), and small programs are dominated by import and warm-up
+costs: an early version of the artifact generator recorded both versions in one process, and
+the second one looked faster simply because `sqlite3` was already imported. Timing findings
+are therefore marked `unconfirmed` and never rated
 above `low`. Structural findings (call counts, paths, exceptions) are the reliable signal.
 
 ## Overhead (measured)
@@ -138,11 +140,13 @@ a behavior recorder, not a profiler for absolute performance numbers.
 - CLI: `record`, `compare`, `inspect`, `validate`; Markdown report for PR comments
 - Three example scenarios with intentionally introduced regressions
 - Test suite (unit, integration, privacy/security) and a benchmark harness
-- GitHub Actions workflow (lint, tests, package build, example comparison)
+- GitHub Actions workflow (lint, tests, package build, example comparison, web build)
+- Minimal web viewer ([`web/`](web)): overview, interactive call-graph comparison
+  (React Flow), findings with evidence, local file import
 
 **Not implemented yet (roadmap)**
 
-- Interactive web viewer (graph explorer, timeline, findings)
+- Web viewer timeline/playback, raw-trace loading, Playwright tests, public deployment
 - Repeated-run timing statistics to confirm or reject timing changes
 - Comparing two Git revisions in one command; GitHub PR integration
 - Thread, asyncio and multiprocessing support

@@ -35,3 +35,6 @@ web/playwright-report/
 *.swp
 .DS_Store
 Thumbs.db
+
+# local agent/editor config
+.claude/
