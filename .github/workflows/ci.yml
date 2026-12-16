@@ -1,0 +1,94 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install ruff
+      - run: ruff check .
+      - run: ruff format --check .
+
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ["3.12", "3.13", "3.14"]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: pip install -e ".[dev]"
+      - run: pytest
+
+  package-and-demo:
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build sdist and wheel
+        run: |
+          pip install build
+          python -m build
+      - name: Install the wheel into a clean virtualenv
+        run: |
+          python -m venv /tmp/df
+          /tmp/df/bin/pip install dist/*.whl
+          /tmp/df/bin/deltaframe --version
+      - name: Record the example applications from the installed package
+        run: |
+          set -eu
+          mkdir -p out
+          for scenario in orders pricing inventory; do
+            for side in baseline modified; do
+              /tmp/df/bin/deltaframe record --root "examples/$scenario/$side" --script main.py \
+                --out "out/$scenario-$side.json" --label "$side"
+            done
+          done
+      - name: Compare and require each known regression to be detected
+        shell: bash
+        run: |
+          set -u
+          for scenario in orders pricing inventory; do
+            set +e
+            /tmp/df/bin/deltaframe compare "out/$scenario-baseline.json" "out/$scenario-modified.json" \
+              --out "out/$scenario-comparison.json" --markdown "out/$scenario-comparison.md" \
+              --fail-on high
+            code=$?
+            set -e
+            if [ "$code" -ne 4 ]; then
+              echo "::error::$scenario: expected exit code 4 (high regression detected), got $code"
+              exit 1
+            fi
+          done
+      - name: Identical runs must not report regressions
+        run: |
+          /tmp/df/bin/deltaframe record --root examples/orders/baseline --script main.py --out out/again.json
+          /tmp/df/bin/deltaframe compare out/orders-baseline.json out/again.json \
+            --fail-on medium --timing-threshold-ms 1000000
+      - name: Detection correctness via the benchmark harness (single run)
+        run: |
+          pip install -e .
+          python benchmarks/run_benchmarks.py --runs 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: demo-comparisons
+          path: out/

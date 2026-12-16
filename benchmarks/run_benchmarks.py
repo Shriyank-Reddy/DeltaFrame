@@ -33,7 +33,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from deltaframe import __version__
-from deltaframe.comparison import compare_traces
+from deltaframe.comparison import compare_traces, severity_at_least
 from deltaframe.runner import _forget_modules_under, record_script
 from deltaframe.schema import validate_trace
 
@@ -45,7 +45,7 @@ WORKLOADS = {
     "calls (fib, worst case)": REPO / "benchmarks/workloads/calls",
 }
 EXPECTED = {
-    # scenario: (finding kind, function, minimum severity rank: 0 critical .. 4 info)
+    # scenario: (finding kind, function, minimum severity)
     "orders": ("call_count_increased", "db.py:run_query", "high"),
     "pricing": ("call_count_increased", "rules.py:parse_rules", "high"),
     "inventory": ("exception_introduced", "parsing.py:parse_quantity", "high"),
@@ -117,7 +117,11 @@ def bench_compare(runs: int) -> list[dict]:
             m = validate_trace(json.loads(json.dumps(traces["modified"])))
             cmp = compare_traces(b, m)
             times.append(time.perf_counter_ns() - t)
-        hit = [f for f in cmp["findings"] if f["kind"] == kind and f["function"] == fn]
+        hit = [
+            f
+            for f in cmp["findings"]
+            if f["kind"] == kind and f["function"] == fn and severity_at_least(f["severity"], _sev)
+        ]
         rows.append(
             {
                 "scenario": scenario,
