@@ -219,3 +219,14 @@ def test_severity_at_least():
     assert severity_at_least("high", "high")
     assert not severity_at_least("medium", "high")
     assert not severity_at_least(None, "low")
+
+
+def test_rename_detection_is_bounded(project, monkeypatch):
+    import deltaframe.comparison as comparison
+
+    monkeypatch.setattr(comparison, "MAX_RENAME_PAIRS", 0)
+    a = rec(project, "def old():\n    pass\nold()\n", "a")
+    b = rec(project, "def new():\n    pass\nnew()\n", "b")
+    cmp = comparison.compare_traces(a, b)
+    assert kinds(cmp, "possible_rename") == []
+    assert any("rename/move detection skipped" in c for c in cmp["caveats"])

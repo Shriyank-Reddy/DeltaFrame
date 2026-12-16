@@ -161,7 +161,7 @@ def cmd_record(args: argparse.Namespace) -> int:
     except RecorderError as exc:
         _err(str(exc))
         return EXIT_INTERNAL
-    write_json(result.trace, out, overwrite=True)
+    write_json(result.trace, out, overwrite=True, compact=True)
     comp = result.trace["completeness"]
     tot = result.trace["aggregates"]["totals"]
     print(

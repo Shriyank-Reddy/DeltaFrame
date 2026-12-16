@@ -476,8 +476,13 @@ def load_trace(
     return validate_trace(data, src)
 
 
-def write_json(data: Any, path: str | os.PathLike[str], *, overwrite: bool = False) -> Path:
-    """Write JSON atomically. Refuses to replace an existing file unless ``overwrite``."""
+def write_json(
+    data: Any, path: str | os.PathLike[str], *, overwrite: bool = False, compact: bool = False
+) -> Path:
+    """Write JSON atomically. Refuses to replace an existing file unless ``overwrite``.
+
+    ``compact`` drops whitespace; traces use it because they can hold many invocations.
+    """
     p = Path(path)
     if p.exists() and not overwrite:
         raise FileExistsError(f"{p} already exists (use --force to overwrite)")
@@ -485,7 +490,10 @@ def write_json(data: Any, path: str | os.PathLike[str], *, overwrite: bool = Fal
         p.parent.mkdir(parents=True, exist_ok=True)
     tmp = p.with_name(p.name + ".tmp")
     with tmp.open("w", encoding="utf-8", newline="\n") as fh:
-        json.dump(data, fh, indent=1, sort_keys=False, ensure_ascii=False)
+        if compact:
+            json.dump(data, fh, separators=(",", ":"), ensure_ascii=False)
+        else:
+            json.dump(data, fh, indent=1, ensure_ascii=False)
         fh.write("\n")
     os.replace(tmp, p)
     return p

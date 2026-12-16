@@ -137,7 +137,9 @@ def record_script(
             elif isinstance(code, int):
                 exit_code = code
             else:
-                exit_code = 1  # Python prints non-int codes and exits with 1
+                # Like the interpreter: print the object to stderr and exit with 1.
+                print(code, file=sys.stderr)
+                exit_code = 1
             outcome = "completed" if exit_code == 0 else "exit"
         except KeyboardInterrupt:
             outcome, exit_code, exc_type = "interrupted", 130, "KeyboardInterrupt"

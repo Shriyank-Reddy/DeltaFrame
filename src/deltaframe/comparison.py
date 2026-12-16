@@ -25,6 +25,8 @@ _SEV_RANK = {s: i for i, s in enumerate(SEVERITY_ORDER)}
 # Timing thresholds: both must be exceeded before a timing change is reported at all.
 TIMING_MIN_RELATIVE = 0.5  # +/-50 %
 TIMING_MIN_ABSOLUTE_NS = 5_000_000  # 5 ms
+# Rename heuristics compare every removed function with every added one; bound the work.
+MAX_RENAME_PAIRS = 250_000
 
 
 @dataclass(frozen=True)
@@ -369,7 +371,16 @@ def compare_traces(
 
     # ---- possible renames / moves (heuristic, never asserted) -----------------------
     rename_candidates = []
-    for r in removed_ids:
+    pairs = len(removed_ids) * len(added_ids)
+    if pairs > MAX_RENAME_PAIRS:
+        caveats.append(
+            f"rename/move detection skipped: {len(removed_ids)} removed x {len(added_ids)} "
+            f"added functions exceeds the {MAX_RENAME_PAIRS}-pair limit"
+        )
+        removed_for_renames: list[str] = []
+    else:
+        removed_for_renames = removed_ids
+    for r in removed_for_renames:
         r_meta = b_meta[r]
         r_short = r_meta["qualname"].rsplit(".", 1)[-1]
         for a in added_ids:

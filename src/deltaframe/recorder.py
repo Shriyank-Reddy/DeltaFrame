@@ -33,6 +33,8 @@ if sys.version_info < (3, 12):  # noqa: UP036 - clear error if installed metadat
 _MON = sys.monitoring
 _EV = _MON.events
 _DISABLE = _MON.DISABLE
+_now = time.perf_counter_ns
+_get_ident = _thread.get_ident
 _PACKAGE_DIR = os.path.normcase(os.path.dirname(os.path.abspath(__file__)))
 
 # Tool ids tried in order. 2 is the conventional profiler id; 3 and 4 are unassigned.
@@ -84,6 +86,7 @@ class Recorder:
         self.max_invocations = max_invocations
 
         self._code_cache: dict[CodeType, int | None] = {}
+        self._file_cache: dict[str, str | None] = {}
         self._fn_index: dict[tuple[str, str, int], int] = {}
         self.functions: list[_FunctionKey] = []
         self.aggregates: list[_Aggregate] = []
@@ -121,7 +124,7 @@ class Recorder:
             )
         _MON.use_tool_id(tool_id, _TOOL_NAME)
         self._tool_id = tool_id
-        self._thread_id = _thread.get_ident()
+        self._thread_id = _get_ident()
         try:
             reg = _MON.register_callback
             reg(tool_id, _EV.PY_START, self._on_start)
@@ -130,7 +133,7 @@ class Recorder:
             reg(tool_id, _EV.PY_RETURN, self._on_return)
             reg(tool_id, _EV.PY_YIELD, self._on_yield)
             reg(tool_id, _EV.PY_UNWIND, self._on_unwind)
-            self._t0 = time.perf_counter_ns()
+            self._t0 = _now()
             self.started_ns = self._t0
             _MON.set_events(
                 tool_id,
@@ -149,7 +152,7 @@ class Recorder:
         """Remove all hooks. Safe to call more than once."""
         if self._tool_id is None:
             return
-        self.stopped_ns = time.perf_counter_ns()
+        self.stopped_ns = _now()
         self._release_tool()
         # Anything still on the stack never reported an exit while we were listening.
         while self.stack:
@@ -204,6 +207,24 @@ class Recorder:
 
     def _resolve_uncached(self, code: CodeType) -> int | None:
         filename = code.co_filename
+        try:
+            rel = self._file_cache[filename]
+        except KeyError:
+            rel = self._file_cache[filename] = self._relative_path(filename)
+        if rel is None:
+            return None
+        key = (rel, code.co_qualname, code.co_firstlineno)
+        idx = self._fn_index.get(key)
+        if idx is None:
+            idx = len(self.functions)
+            self._fn_index[key] = idx
+            self.functions.append(_FunctionKey(rel, code.co_qualname, code.co_firstlineno))
+            self.aggregates.append(_Aggregate())
+            self._active.append(0)
+        return idx
+
+    def _relative_path(self, filename: str) -> str | None:
+        """Project-relative POSIX path for an in-scope file, else None (cached per file)."""
         if not filename or filename.startswith("<"):
             return None
         try:
@@ -217,20 +238,11 @@ class Recorder:
             return None
         # Identity uses the path relative to the root, with its on-disk case and "/"
         # separators, so two checkouts of the same project produce the same ids.
-        rel = os.path.relpath(real, self.root_real).replace(os.sep, "/")
-        key = (rel, code.co_qualname, code.co_firstlineno)
-        idx = self._fn_index.get(key)
-        if idx is None:
-            idx = len(self.functions)
-            self._fn_index[key] = idx
-            self.functions.append(_FunctionKey(rel, code.co_qualname, code.co_firstlineno))
-            self.aggregates.append(_Aggregate())
-            self._active.append(0)
-        return idx
+        return os.path.relpath(real, self.root_real).replace(os.sep, "/")
 
     # ------------------------------------------------------------------ callbacks
     def _on_start(self, code: CodeType, offset: int) -> Any:
-        if _thread.get_ident() != self._thread_id:
+        if _get_ident() != self._thread_id:
             self.foreign_thread_events += 1
             return None
         fn = self._resolve(code)
@@ -240,7 +252,7 @@ class Recorder:
         return None
 
     def _on_resume(self, code: CodeType, offset: int) -> Any:
-        if _thread.get_ident() != self._thread_id:
+        if _get_ident() != self._thread_id:
             self.foreign_thread_events += 1
             return None
         fn = self._resolve(code)
@@ -251,14 +263,14 @@ class Recorder:
 
     def _on_throw(self, code: CodeType, offset: int, exc: BaseException) -> None:
         # Non-local event: cannot be disabled per location.
-        if _thread.get_ident() != self._thread_id:
+        if _get_ident() != self._thread_id:
             return
         fn = self._resolve(code)
         if fn is not None:
             self._enter(fn, code, "throw")
 
     def _on_return(self, code: CodeType, offset: int, retval: object) -> Any:
-        if _thread.get_ident() != self._thread_id:
+        if _get_ident() != self._thread_id:
             return None
         if self._resolve(code) is None:
             return _DISABLE
@@ -266,7 +278,7 @@ class Recorder:
         return None
 
     def _on_yield(self, code: CodeType, offset: int, retval: object) -> Any:
-        if _thread.get_ident() != self._thread_id:
+        if _get_ident() != self._thread_id:
             return None
         if self._resolve(code) is None:
             return _DISABLE
@@ -274,7 +286,7 @@ class Recorder:
         return None
 
     def _on_unwind(self, code: CodeType, offset: int, exc: BaseException) -> None:
-        if _thread.get_ident() != self._thread_id:
+        if _get_ident() != self._thread_id:
             return
         if self._resolve(code) is None:
             return
@@ -297,7 +309,7 @@ class Recorder:
         else:
             parent_inv = None
             parent_fn = -1
-        start = time.perf_counter_ns()
+        start = _now()
         if len(self.invocations) < self.max_invocations:
             inv = len(self.invocations)
             self.invocations.append([fn, parent_inv, depth, start - self._t0, None, None, entry])
@@ -317,7 +329,7 @@ class Recorder:
         stack.append([inv, fn, start, 0, code])
 
     def _exit(self, code: CodeType, status: str, exc_name: str | None) -> None:
-        now = time.perf_counter_ns()
+        now = _now()
         stack = self.stack
         if not stack:
             self.stack_mismatches += 1

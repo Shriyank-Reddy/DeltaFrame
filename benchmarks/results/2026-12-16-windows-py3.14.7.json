@@ -1,0 +1,87 @@
+{
+ "environment": {
+  "date_utc": "2026-12-16T23:49:48+00:00",
+  "deltaframe": "0.1.0.dev0",
+  "python": "CPython 3.14.7",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "machine": "AMD64",
+  "processor": "Intel64 Family 6 Model 198 Stepping 2, GenuineIntel",
+  "cpu_count": 20
+ },
+ "workloads": [
+  {
+   "workload": "orders/baseline",
+   "runs": 7,
+   "calls_recorded": 16,
+   "plain_median_ms": 5.307,
+   "plain_min_ms": 4.992,
+   "instrumented_exec_median_ms": 10.84,
+   "record_total_median_ms": 12.511,
+   "exec_overhead_ratio_median": 2.04,
+   "trace_bytes": 8778,
+   "peak_heap_bytes_during_record": 227603
+  },
+  {
+   "workload": "orders/modified",
+   "runs": 7,
+   "calls_recorded": 173,
+   "plain_median_ms": 5.04,
+   "plain_min_ms": 4.846,
+   "instrumented_exec_median_ms": 10.435,
+   "record_total_median_ms": 12.239,
+   "exec_overhead_ratio_median": 2.07,
+   "trace_bytes": 23046,
+   "peak_heap_bytes_during_record": 227552
+  },
+  {
+   "workload": "pricing/modified",
+   "runs": 7,
+   "calls_recorded": 605,
+   "plain_median_ms": 4.32,
+   "plain_min_ms": 4.022,
+   "instrumented_exec_median_ms": 10.312,
+   "record_total_median_ms": 12.257,
+   "exec_overhead_ratio_median": 2.39,
+   "trace_bytes": 78046,
+   "peak_heap_bytes_during_record": 355187
+  },
+  {
+   "workload": "calls (fib, worst case)",
+   "runs": 7,
+   "calls_recorded": 13513,
+   "plain_median_ms": 3.069,
+   "plain_min_ms": 2.681,
+   "instrumented_exec_median_ms": 55.766,
+   "record_total_median_ms": 66.653,
+   "exec_overhead_ratio_median": 18.17,
+   "trace_bytes": 1575348,
+   "peak_heap_bytes_during_record": 6917585
+  }
+ ],
+ "detection": [
+  {
+   "scenario": "orders",
+   "expected": "call_count_increased on db.py:run_query (>= high)",
+   "detected": true,
+   "severity": "high",
+   "regressions_reported": 1,
+   "parse_validate_compare_median_ms": 2.754
+  },
+  {
+   "scenario": "pricing",
+   "expected": "call_count_increased on rules.py:parse_rules (>= high)",
+   "detected": true,
+   "severity": "high",
+   "regressions_reported": 2,
+   "parse_validate_compare_median_ms": 6.276
+  },
+  {
+   "scenario": "inventory",
+   "expected": "exception_introduced on parsing.py:parse_quantity (>= high)",
+   "detected": true,
+   "severity": "high",
+   "regressions_reported": 1,
+   "parse_validate_compare_median_ms": 1.374
+  }
+ ]
+}
