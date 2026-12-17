@@ -1,0 +1,717 @@
+{
+ "format": "deltaframe.comparison",
+ "schema_version": 1,
+ "baseline": {
+  "run_id": "d37e572f-4f4f-410a-b476-7baa4015de9d",
+  "label": "baseline",
+  "script": "main.py",
+  "python": "3.14.7",
+  "git": null,
+  "outcome": "completed",
+  "exit_code": 0,
+  "exception_type": null,
+  "wall_duration_ns": 25276600,
+  "complete": true,
+  "truncated": false,
+  "totals": {
+   "calls": 16,
+   "functions": 12,
+   "edges": 13,
+   "max_depth": 4,
+   "exceptions": 0
+  },
+  "reliability": {
+   "reliable": true,
+   "timeline_truncated": false,
+   "recorded_invocations": 40,
+   "dropped_invocations": 0,
+   "issues": []
+  }
+ },
+ "modified": {
+  "run_id": "932ec89e-0bbc-4e27-9910-3de6be02967c",
+  "label": "modified",
+  "script": "main.py",
+  "python": "3.14.7",
+  "git": null,
+  "outcome": "completed",
+  "exit_code": 0,
+  "exception_type": null,
+  "wall_duration_ns": 25650900,
+  "complete": true,
+  "truncated": false,
+  "totals": {
+   "calls": 173,
+   "functions": 11,
+   "edges": 12,
+   "max_depth": 4,
+   "exceptions": 0
+  },
+  "reliability": {
+   "reliable": true,
+   "timeline_truncated": false,
+   "recorded_invocations": 173,
+   "dropped_invocations": 0,
+   "issues": []
+  }
+ },
+ "summary": {
+  "verdict": "regression",
+  "same_recording": false,
+  "identical_structure": false,
+  "worst_regression_severity": "high",
+  "worst_inconclusive_severity": null,
+  "inconclusive_findings": 0,
+  "advisory_findings": 0,
+  "worst_advisory_severity": null,
+  "findings_by_severity": {
+   "critical": 0,
+   "high": 1,
+   "medium": 0,
+   "low": 0,
+   "info": 8
+  },
+  "regressions": 1,
+  "improvements": 0,
+  "functions_added": 1,
+  "functions_removed": 2,
+  "functions_with_changed_calls": 1,
+  "edges_added": 2,
+  "edges_removed": 3,
+  "total_calls": {
+   "baseline": 16,
+   "modified": 173
+  },
+  "max_depth": {
+   "baseline": 4,
+   "modified": 4
+  }
+ },
+ "thresholds": {
+  "timing_min_relative": 0.5,
+  "timing_min_absolute_ns": 5000000,
+  "new_function_min_calls": 1000,
+  "new_function_min_share": 0.05,
+  "total_calls_min_added": 1000,
+  "total_calls_min_relative": 0.1
+ },
+ "caveats": [],
+ "findings": [
+  {
+   "id": "3ef2ee3522c2",
+   "kind": "call_count_increased",
+   "severity": "high",
+   "direction": "regression",
+   "confidence": "deterministic",
+   "title": "db.py:run_query is called 81 times instead of 2",
+   "function": "db.py:run_query",
+   "location": {
+    "path": "db.py",
+    "line": 44,
+    "qualname": "run_query"
+   },
+   "evidence": {
+    "baseline_calls": 2,
+    "modified_calls": 81,
+    "additional_calls": 79,
+    "ratio": 40.5,
+    "relative_change": 39.5,
+    "relative_change_text": "+3950.0%"
+   },
+   "rule": "added >= 10 calls and modified/baseline >= 5x",
+   "inconclusive": false,
+   "inconclusive_reasons": []
+  },
+  {
+   "id": "f80ecfb6741c",
+   "kind": "edge_added",
+   "severity": "info",
+   "direction": "neutral",
+   "confidence": "deterministic",
+   "title": "New call path: report.py:build_report -> report.py:load_customer",
+   "function": "report.py:load_customer",
+   "location": {
+    "path": "report.py",
+    "line": 14,
+    "qualname": "load_customer"
+   },
+   "evidence": {
+    "caller": "report.py:build_report",
+    "callee": "report.py:load_customer",
+    "baseline_calls": 0,
+    "modified_calls": 80
+   },
+   "rule": "a caller->callee relationship seen only in the modified run",
+   "inconclusive": false,
+   "inconclusive_reasons": []
+  },
+  {
+   "id": "facf12ed0489",
+   "kind": "edge_added",
+   "severity": "info",
+   "direction": "neutral",
+   "confidence": "deterministic",
+   "title": "New call path: report.py:load_customer -> db.py:run_query",
+   "function": "db.py:run_query",
+   "location": {
+    "path": "db.py",
+    "line": 44,
+    "qualname": "run_query"
+   },
+   "evidence": {
+    "caller": "report.py:load_customer",
+    "callee": "db.py:run_query",
+    "baseline_calls": 0,
+    "modified_calls": 80
+   },
+   "rule": "a caller->callee relationship seen only in the modified run",
+   "inconclusive": false,
+   "inconclusive_reasons": []
+  },
+  {
+   "id": "36c0076c71b5",
+   "kind": "edge_removed",
+   "severity": "info",
+   "direction": "neutral",
+   "confidence": "deterministic",
+   "title": "Call path no longer taken: report.py:load_customers -> report.py:load_customers.<locals>.<genexpr>",
+   "function": "report.py:load_customers.<locals>.<genexpr>",
+   "location": {
+    "path": "report.py",
+    "line": 12,
+    "qualname": "load_customers.<locals>.<genexpr>"
+   },
+   "evidence": {
+    "caller": "report.py:load_customers",
+    "callee": "report.py:load_customers.<locals>.<genexpr>",
+    "baseline_calls": 1,
+    "modified_calls": 0
+   },
+   "rule": "a caller->callee relationship seen only in the baseline run",
+   "inconclusive": false,
+   "inconclusive_reasons": []
+  },
+  {
+   "id": "4c8c09481839",
+   "kind": "edge_removed",
+   "severity": "info",
+   "direction": "neutral",
+   "confidence": "deterministic",
+   "title": "Call path no longer taken: report.py:build_report -> report.py:load_customers",
+   "function": "report.py:load_customers",
+   "location": {
+    "path": "report.py",
+    "line": 10,
+    "qualname": "load_customers"
+   },
+   "evidence": {
+    "caller": "report.py:build_report",
+    "callee": "report.py:load_customers",
+    "baseline_calls": 1,
+    "modified_calls": 0
+   },
+   "rule": "a caller->callee relationship seen only in the baseline run",
+   "inconclusive": false,
+   "inconclusive_reasons": []
+  },
+  {
+   "id": "6ed8aec774ce",
+   "kind": "edge_removed",
+   "severity": "info",
+   "direction": "neutral",
+   "confidence": "deterministic",
+   "title": "Call path no longer taken: report.py:load_customers -> db.py:run_query",
+   "function": "db.py:run_query",
+   "location": {
+    "path": "db.py",
+    "line": 44,
+    "qualname": "run_query"
+   },
+   "evidence": {
+    "caller": "report.py:load_customers",
+    "callee": "db.py:run_query",
+    "baseline_calls": 1,
+    "modified_calls": 0
+   },
+   "rule": "a caller->callee relationship seen only in the baseline run",
+   "inconclusive": false,
+   "inconclusive_reasons": []
+  },
+  {
+   "id": "ae0af80562a2",
+   "kind": "function_added",
+   "severity": "info",
+   "direction": "neutral",
+   "confidence": "deterministic",
+   "title": "New function executed: report.py:load_customer",
+   "function": "report.py:load_customer",
+   "location": {
+    "path": "report.py",
+    "line": 14,
+    "qualname": "load_customer"
+   },
+   "evidence": {
+    "baseline_calls": 0,
+    "modified_calls": 80
+   },
+   "rule": "functions executed only in the modified run are reported as info",
+   "inconclusive": false,
+   "inconclusive_reasons": []
+  },
+  {
+   "id": "1ad6c8ab0649",
+   "kind": "function_removed",
+   "severity": "info",
+   "direction": "neutral",
+   "confidence": "deterministic",
+   "title": "Function no longer executed: report.py:load_customers.<locals>.<genexpr>",
+   "function": "report.py:load_customers.<locals>.<genexpr>",
+   "location": {
+    "path": "report.py",
+    "line": 12,
+    "qualname": "load_customers.<locals>.<genexpr>"
+   },
+   "evidence": {
+    "baseline_calls": 1,
+    "modified_calls": 0
+   },
+   "rule": "functions executed only in the baseline run are reported as info",
+   "inconclusive": false,
+   "inconclusive_reasons": []
+  },
+  {
+   "id": "466b6cbaf71b",
+   "kind": "function_removed",
+   "severity": "info",
+   "direction": "neutral",
+   "confidence": "deterministic",
+   "title": "Function no longer executed: report.py:load_customers",
+   "function": "report.py:load_customers",
+   "location": {
+    "path": "report.py",
+    "line": 10,
+    "qualname": "load_customers"
+   },
+   "evidence": {
+    "baseline_calls": 1,
+    "modified_calls": 0
+   },
+   "rule": "functions executed only in the baseline run are reported as info",
+   "inconclusive": false,
+   "inconclusive_reasons": []
+  }
+ ],
+ "functions": [
+  {
+   "function": "db.py:<module>",
+   "status": "common",
+   "baseline": {
+    "calls": 1,
+    "resumes": 0,
+    "inclusive_ns": 12126800,
+    "self_ns": 12126800,
+    "max_depth": 1,
+    "exceptions": {}
+   },
+   "modified": {
+    "calls": 1,
+    "resumes": 0,
+    "inclusive_ns": 12142300,
+    "self_ns": 12142300,
+    "max_depth": 1,
+    "exceptions": {}
+   },
+   "location": {
+    "path": "db.py",
+    "line": 1,
+    "qualname": "<module>"
+   }
+  },
+  {
+   "function": "db.py:create_database",
+   "status": "common",
+   "baseline": {
+    "calls": 1,
+    "resumes": 0,
+    "inclusive_ns": 1737700,
+    "self_ns": 950500,
+    "max_depth": 2,
+    "exceptions": {}
+   },
+   "modified": {
+    "calls": 1,
+    "resumes": 0,
+    "inclusive_ns": 1603300,
+    "self_ns": 850300,
+    "max_depth": 2,
+    "exceptions": {}
+   },
+   "location": {
+    "path": "db.py",
+    "line": 15,
+    "qualname": "create_database"
+   }
+  },
+  {
+   "function": "db.py:run_query",
+   "status": "common",
+   "baseline": {
+    "calls": 2,
+    "resumes": 0,
+    "inclusive_ns": 219000,
+    "self_ns": 219000,
+    "max_depth": 4,
+    "exceptions": {}
+   },
+   "modified": {
+    "calls": 81,
+    "resumes": 0,
+    "inclusive_ns": 515300,
+    "self_ns": 515300,
+    "max_depth": 4,
+    "exceptions": {}
+   },
+   "location": {
+    "path": "db.py",
+    "line": 44,
+    "qualname": "run_query"
+   }
+  },
+  {
+   "function": "db.py:seed",
+   "status": "common",
+   "baseline": {
+    "calls": 1,
+    "resumes": 0,
+    "inclusive_ns": 787200,
+    "self_ns": 787200,
+    "max_depth": 3,
+    "exceptions": {}
+   },
+   "modified": {
+    "calls": 1,
+    "resumes": 0,
+    "inclusive_ns": 753000,
+    "self_ns": 753000,
+    "max_depth": 3,
+    "exceptions": {}
+   },
+   "location": {
+    "path": "db.py",
+    "line": 31,
+    "qualname": "seed"
+   }
+  },
+  {
+   "function": "main.py:<module>",
+   "status": "common",
+   "baseline": {
+    "calls": 1,
+    "resumes": 0,
+    "inclusive_ns": 18277200,
+    "self_ns": 2587700,
+    "max_depth": 0,
+    "exceptions": {}
+   },
+   "modified": {
+    "calls": 1,
+    "resumes": 0,
+    "inclusive_ns": 18575300,
+    "self_ns": 2445200,
+    "max_depth": 0,
+    "exceptions": {}
+   },
+   "location": {
+    "path": "main.py",
+    "line": 1,
+    "qualname": "<module>"
+   }
+  },
+  {
+   "function": "main.py:format_cents",
+   "status": "common",
+   "baseline": {
+    "calls": 4,
+    "resumes": 0,
+    "inclusive_ns": 22000,
+    "self_ns": 22000,
+    "max_depth": 2,
+    "exceptions": {}
+   },
+   "modified": {
+    "calls": 4,
+    "resumes": 0,
+    "inclusive_ns": 19000,
+    "self_ns": 19000,
+    "max_depth": 2,
+    "exceptions": {}
+   },
+   "location": {
+    "path": "main.py",
+    "line": 10,
+    "qualname": "format_cents"
+   }
+  },
+  {
+   "function": "main.py:main",
+   "status": "common",
+   "baseline": {
+    "calls": 1,
+    "resumes": 0,
+    "inclusive_ns": 3545800,
+    "self_ns": 1352200,
+    "max_depth": 1,
+    "exceptions": {}
+   },
+   "modified": {
+    "calls": 1,
+    "resumes": 0,
+    "inclusive_ns": 3973200,
+    "self_ns": 1262500,
+    "max_depth": 1,
+    "exceptions": {}
+   },
+   "location": {
+    "path": "main.py",
+    "line": 14,
+    "qualname": "main"
+   }
+  },
+  {
+   "function": "report.py:<module>",
+   "status": "common",
+   "baseline": {
+    "calls": 1,
+    "resumes": 0,
+    "inclusive_ns": 16900,
+    "self_ns": 16900,
+    "max_depth": 1,
+    "exceptions": {}
+   },
+   "modified": {
+    "calls": 1,
+    "resumes": 0,
+    "inclusive_ns": 14600,
+    "self_ns": 14600,
+    "max_depth": 1,
+    "exceptions": {}
+   },
+   "location": {
+    "path": "report.py",
+    "line": 1,
+    "qualname": "<module>"
+   }
+  },
+  {
+   "function": "report.py:build_report",
+   "status": "common",
+   "baseline": {
+    "calls": 1,
+    "resumes": 0,
+    "inclusive_ns": 433900,
+    "self_ns": 60400,
+    "max_depth": 2,
+    "exceptions": {}
+   },
+   "modified": {
+    "calls": 1,
+    "resumes": 0,
+    "inclusive_ns": 1088400,
+    "self_ns": 254300,
+    "max_depth": 2,
+    "exceptions": {}
+   },
+   "location": {
+    "path": "report.py",
+    "line": 19,
+    "qualname": "build_report"
+   }
+  },
+  {
+   "function": "report.py:load_customer",
+   "status": "added",
+   "baseline": null,
+   "modified": {
+    "calls": 80,
+    "resumes": 0,
+    "inclusive_ns": 722600,
+    "self_ns": 306700,
+    "max_depth": 3,
+    "exceptions": {}
+   },
+   "location": {
+    "path": "report.py",
+    "line": 14,
+    "qualname": "load_customer"
+   }
+  },
+  {
+   "function": "report.py:load_customers",
+   "status": "removed",
+   "baseline": {
+    "calls": 1,
+    "resumes": 0,
+    "inclusive_ns": 255500,
+    "self_ns": 100400,
+    "max_depth": 3,
+    "exceptions": {}
+   },
+   "modified": null,
+   "location": {
+    "path": "report.py",
+    "line": 10,
+    "qualname": "load_customers"
+   }
+  },
+  {
+   "function": "report.py:load_customers.<locals>.<genexpr>",
+   "status": "removed",
+   "baseline": {
+    "calls": 1,
+    "resumes": 24,
+    "inclusive_ns": 41700,
+    "self_ns": 41700,
+    "max_depth": 4,
+    "exceptions": {}
+   },
+   "modified": null,
+   "location": {
+    "path": "report.py",
+    "line": 12,
+    "qualname": "load_customers.<locals>.<genexpr>"
+   }
+  },
+  {
+   "function": "report.py:load_orders",
+   "status": "common",
+   "baseline": {
+    "calls": 1,
+    "resumes": 0,
+    "inclusive_ns": 118000,
+    "self_ns": 12400,
+    "max_depth": 3,
+    "exceptions": {}
+   },
+   "modified": {
+    "calls": 1,
+    "resumes": 0,
+    "inclusive_ns": 111500,
+    "self_ns": 12100,
+    "max_depth": 3,
+    "exceptions": {}
+   },
+   "location": {
+    "path": "report.py",
+    "line": 10,
+    "qualname": "load_orders"
+   }
+  }
+ ],
+ "edges": [
+  {
+   "caller": null,
+   "callee": "main.py:<module>",
+   "baseline_calls": 1,
+   "modified_calls": 1,
+   "status": "common"
+  },
+  {
+   "caller": "db.py:create_database",
+   "callee": "db.py:seed",
+   "baseline_calls": 1,
+   "modified_calls": 1,
+   "status": "common"
+  },
+  {
+   "caller": "main.py:<module>",
+   "callee": "db.py:<module>",
+   "baseline_calls": 1,
+   "modified_calls": 1,
+   "status": "common"
+  },
+  {
+   "caller": "main.py:<module>",
+   "callee": "main.py:main",
+   "baseline_calls": 1,
+   "modified_calls": 1,
+   "status": "common"
+  },
+  {
+   "caller": "main.py:<module>",
+   "callee": "report.py:<module>",
+   "baseline_calls": 1,
+   "modified_calls": 1,
+   "status": "common"
+  },
+  {
+   "caller": "main.py:main",
+   "callee": "db.py:create_database",
+   "baseline_calls": 1,
+   "modified_calls": 1,
+   "status": "common"
+  },
+  {
+   "caller": "main.py:main",
+   "callee": "main.py:format_cents",
+   "baseline_calls": 4,
+   "modified_calls": 4,
+   "status": "common"
+  },
+  {
+   "caller": "main.py:main",
+   "callee": "report.py:build_report",
+   "baseline_calls": 1,
+   "modified_calls": 1,
+   "status": "common"
+  },
+  {
+   "caller": "report.py:build_report",
+   "callee": "report.py:load_customer",
+   "baseline_calls": 0,
+   "modified_calls": 80,
+   "status": "added"
+  },
+  {
+   "caller": "report.py:build_report",
+   "callee": "report.py:load_customers",
+   "baseline_calls": 1,
+   "modified_calls": 0,
+   "status": "removed"
+  },
+  {
+   "caller": "report.py:build_report",
+   "callee": "report.py:load_orders",
+   "baseline_calls": 1,
+   "modified_calls": 1,
+   "status": "common"
+  },
+  {
+   "caller": "report.py:load_customer",
+   "callee": "db.py:run_query",
+   "baseline_calls": 0,
+   "modified_calls": 80,
+   "status": "added"
+  },
+  {
+   "caller": "report.py:load_customers",
+   "callee": "db.py:run_query",
+   "baseline_calls": 1,
+   "modified_calls": 0,
+   "status": "removed"
+  },
+  {
+   "caller": "report.py:load_customers",
+   "callee": "report.py:load_customers.<locals>.<genexpr>",
+   "baseline_calls": 1,
+   "modified_calls": 0,
+   "status": "removed"
+  },
+  {
+   "caller": "report.py:load_orders",
+   "callee": "db.py:run_query",
+   "baseline_calls": 1,
+   "modified_calls": 1,
+   "status": "common"
+  }
+ ]
+}

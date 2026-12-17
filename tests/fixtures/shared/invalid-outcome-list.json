@@ -1,0 +1,280 @@
+{
+ "format": "deltaframe.trace",
+ "schema_version": 1,
+ "run": {
+  "id": "2c209259-132e-47af-92fc-0910e8095427",
+  "label": "fixture",
+  "started_at": "2026-12-17T06:04:05+00:00",
+  "script": "main.py",
+  "root_name": "program",
+  "argument_count": 0,
+  "python": {
+   "implementation": "CPython",
+   "version": "3.14.7"
+  },
+  "platform": {
+   "system": "Windows",
+   "machine": "AMD64"
+  },
+  "recorder": {
+   "name": "deltaframe",
+   "version": "0.1.0.dev0",
+   "instrumentation": "sys.monitoring",
+   "clock": "time.perf_counter_ns",
+   "scope": "python functions defined under root, excluding installed packages and environments; main thread only"
+  },
+  "git": null
+ },
+ "status": {
+  "outcome": [],
+  "exit_code": 0,
+  "exception_type": null,
+  "wall_duration_ns": 3475500
+ },
+ "completeness": {
+  "complete": true,
+  "truncated": false,
+  "max_invocations": 250000,
+  "recorded_invocations": 12,
+  "dropped_invocations": 0,
+  "stack_mismatches": 0,
+  "unclosed_invocations": 0,
+  "foreign_thread_events": 0,
+  "foreign_thread_functions": [],
+  "untracked_functions": 0,
+  "dropped_edge_calls": 0,
+  "notes": []
+ },
+ "functions": [
+  {
+   "id": "main.py:<module>",
+   "path": "main.py",
+   "qualname": "<module>",
+   "first_line": 1
+  },
+  {
+   "id": "main.py:gen",
+   "path": "main.py",
+   "qualname": "gen",
+   "first_line": 8
+  },
+  {
+   "id": "main.py:leaf",
+   "path": "main.py",
+   "qualname": "leaf",
+   "first_line": 4
+  },
+  {
+   "id": "main.py:work",
+   "path": "main.py",
+   "qualname": "work",
+   "first_line": 13
+  },
+  {
+   "id": "main.py:work.<locals>.<genexpr>",
+   "path": "main.py",
+   "qualname": "work.<locals>.<genexpr>",
+   "first_line": 14
+  }
+ ],
+ "invocations": [
+  {
+   "id": 0,
+   "fn": 0,
+   "parent": null,
+   "depth": 0,
+   "start_ns": 3279200,
+   "duration_ns": 98900,
+   "status": "return",
+   "entry": "call"
+  },
+  {
+   "id": 1,
+   "fn": 3,
+   "parent": 0,
+   "depth": 1,
+   "start_ns": 3310300,
+   "duration_ns": 66100,
+   "status": "return",
+   "entry": "call"
+  },
+  {
+   "id": 2,
+   "fn": 4,
+   "parent": 1,
+   "depth": 2,
+   "start_ns": 3323100,
+   "duration_ns": 13600,
+   "status": "yield",
+   "entry": "call"
+  },
+  {
+   "id": 3,
+   "fn": 2,
+   "parent": 2,
+   "depth": 3,
+   "start_ns": 3327800,
+   "duration_ns": 2400,
+   "status": "return",
+   "entry": "call"
+  },
+  {
+   "id": 4,
+   "fn": 4,
+   "parent": 1,
+   "depth": 2,
+   "start_ns": 3342700,
+   "duration_ns": 7000,
+   "status": "yield",
+   "entry": "resume"
+  },
+  {
+   "id": 5,
+   "fn": 2,
+   "parent": 4,
+   "depth": 3,
+   "start_ns": 3344800,
+   "duration_ns": 1900,
+   "status": "return",
+   "entry": "call"
+  },
+  {
+   "id": 6,
+   "fn": 4,
+   "parent": 1,
+   "depth": 2,
+   "start_ns": 3351700,
+   "duration_ns": 4300,
+   "status": "yield",
+   "entry": "resume"
+  },
+  {
+   "id": 7,
+   "fn": 2,
+   "parent": 6,
+   "depth": 3,
+   "start_ns": 3353000,
+   "duration_ns": 1200,
+   "status": "return",
+   "entry": "call"
+  },
+  {
+   "id": 8,
+   "fn": 4,
+   "parent": 1,
+   "depth": 2,
+   "start_ns": 3357300,
+   "duration_ns": 1100,
+   "status": "return",
+   "entry": "resume"
+  },
+  {
+   "id": 9,
+   "fn": 1,
+   "parent": 1,
+   "depth": 2,
+   "start_ns": 3364100,
+   "duration_ns": 1300,
+   "status": "yield",
+   "entry": "call"
+  },
+  {
+   "id": 10,
+   "fn": 1,
+   "parent": 1,
+   "depth": 2,
+   "start_ns": 3366900,
+   "duration_ns": 800,
+   "status": "yield",
+   "entry": "resume"
+  },
+  {
+   "id": 11,
+   "fn": 1,
+   "parent": 1,
+   "depth": 2,
+   "start_ns": 3368700,
+   "duration_ns": 900,
+   "status": "return",
+   "entry": "resume"
+  }
+ ],
+ "aggregates": {
+  "totals": {
+   "calls": 7,
+   "functions": 5,
+   "edges": 5,
+   "max_depth": 3,
+   "exceptions": 0
+  },
+  "functions": {
+   "main.py:<module>": {
+    "calls": 1,
+    "resumes": 0,
+    "inclusive_ns": 98900,
+    "self_ns": 32800,
+    "max_depth": 0,
+    "exceptions": {}
+   },
+   "main.py:gen": {
+    "calls": 1,
+    "resumes": 2,
+    "inclusive_ns": 3000,
+    "self_ns": 3000,
+    "max_depth": 2,
+    "exceptions": {}
+   },
+   "main.py:leaf": {
+    "calls": 3,
+    "resumes": 0,
+    "inclusive_ns": 5500,
+    "self_ns": 5500,
+    "max_depth": 3,
+    "exceptions": {}
+   },
+   "main.py:work": {
+    "calls": 1,
+    "resumes": 0,
+    "inclusive_ns": 66100,
+    "self_ns": 37100,
+    "max_depth": 1,
+    "exceptions": {}
+   },
+   "main.py:work.<locals>.<genexpr>": {
+    "calls": 1,
+    "resumes": 3,
+    "inclusive_ns": 26000,
+    "self_ns": 20500,
+    "max_depth": 2,
+    "exceptions": {}
+   }
+  },
+  "edges": [
+   {
+    "caller": null,
+    "callee": "main.py:<module>",
+    "calls": 1
+   },
+   {
+    "caller": "main.py:<module>",
+    "callee": "main.py:work",
+    "calls": 1
+   },
+   {
+    "caller": "main.py:work",
+    "callee": "main.py:gen",
+    "calls": 1
+   },
+   {
+    "caller": "main.py:work",
+    "callee": "main.py:work.<locals>.<genexpr>",
+    "calls": 1
+   },
+   {
+    "caller": "main.py:work.<locals>.<genexpr>",
+    "callee": "main.py:leaf",
+    "calls": 3
+   }
+  ]
+ }
+}

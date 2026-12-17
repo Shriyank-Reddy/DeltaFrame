@@ -1,0 +1,35 @@
+{
+  "name": "deltaframe-web",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "sync-demo": "node scripts/sync-demo.mjs",
+    "predev": "node scripts/sync-demo.mjs",
+    "dev": "vite",
+    "prebuild": "node scripts/sync-demo.mjs",
+    "build": "tsc -b && vite build",
+    "typecheck": "tsc -b",
+    "test": "vitest run",
+    "lint": "oxlint",
+    "preview": "vite preview",
+    "build:subpath": "vite build --base /DeltaFrame/ --outDir dist-subpath",
+    "e2e": "npm run build && npm run build:subpath && playwright test"
+  },
+  "dependencies": {
+    "@xyflow/react": "^13.1.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "oxlint": "^1.97.0",
+    "typescript": "~7.0.2",
+    "vite": "^8.4.3",
+    "vitest": "^5.1.2"
+  }
+}

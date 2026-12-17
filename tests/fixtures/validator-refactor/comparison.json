@@ -1,0 +1,3667 @@
+{
+ "format": "deltaframe.comparison",
+ "schema_version": 1,
+ "baseline": {
+  "run_id": "124711fb-48ce-4029-b0d2-34efe94f1c1c",
+  "label": "baseline",
+  "script": "probe.py",
+  "python": "3.14.7",
+  "git": {
+   "commit": "03908d5defc6a2e79d757ea61c889985b1d11ce8",
+   "dirty": false,
+   "untracked_files": false
+  },
+  "outcome": "completed",
+  "exit_code": 0,
+  "exception_type": null,
+  "wall_duration_ns": 93183600,
+  "complete": false,
+  "truncated": true,
+  "totals": {
+   "calls": 7990,
+   "functions": 35,
+   "edges": 36,
+   "max_depth": 5,
+   "exceptions": 0
+  },
+  "reliability": {
+   "reliable": true,
+   "timeline_truncated": true,
+   "recorded_invocations": 0,
+   "dropped_invocations": 8006,
+   "issues": []
+  }
+ },
+ "modified": {
+  "run_id": "2a3cb272-533b-4f3f-adeb-889d2334618e",
+  "label": "modified",
+  "script": "probe.py",
+  "python": "3.14.7",
+  "git": {
+   "commit": "256ee2e69802e3b6edebfc6f61694cab7e0dec16",
+   "dirty": false,
+   "untracked_files": false
+  },
+  "outcome": "completed",
+  "exit_code": 0,
+  "exception_type": null,
+  "wall_duration_ns": 132657000,
+  "complete": false,
+  "truncated": true,
+  "totals": {
+   "calls": 14056,
+   "functions": 56,
+   "edges": 70,
+   "max_depth": 6,
+   "exceptions": 0
+  },
+  "reliability": {
+   "reliable": true,
+   "timeline_truncated": true,
+   "recorded_invocations": 0,
+   "dropped_invocations": 14314,
+   "issues": []
+  }
+ },
+ "summary": {
+  "verdict": "regression",
+  "same_recording": false,
+  "identical_structure": false,
+  "worst_regression_severity": "low",
+  "worst_inconclusive_severity": null,
+  "inconclusive_findings": 0,
+  "advisory_findings": 3,
+  "worst_advisory_severity": "low",
+  "findings_by_severity": {
+   "critical": 0,
+   "high": 0,
+   "medium": 0,
+   "low": 10,
+   "info": 64
+  },
+  "regressions": 7,
+  "improvements": 0,
+  "functions_added": 22,
+  "functions_removed": 1,
+  "functions_with_changed_calls": 1,
+  "edges_added": 36,
+  "edges_removed": 2,
+  "total_calls": {
+   "baseline": 7990,
+   "modified": 14056
+  },
+  "max_depth": {
+   "baseline": 5,
+   "modified": 6
+  }
+ },
+ "thresholds": {
+  "timing_min_relative": 0.5,
+  "timing_min_absolute_ns": 5000000,
+  "new_function_min_calls": 1000,
+  "new_function_min_share": 0.05,
+  "total_calls_min_added": 1000,
+  "total_calls_min_relative": 0.1
+ },
+ "caveats": [
+  "baseline trace timeline is truncated (8006 invocations dropped); aggregate counts still cover the whole run",
+  "modified trace timeline is truncated (14314 invocations dropped); aggregate counts still cover the whole run"
+ ],
+ "findings": [
+  {
+   "id": "d5be0673ff18",
+   "kind": "call_count_increased",
+   "severity": "low",
+   "direction": "regression",
+   "confidence": "deterministic",
+   "title": "dfcore/schema.py:_is_int is called 7850 times instead of 7658",
+   "function": "dfcore/schema.py:_is_int",
+   "location": {
+    "path": "dfcore/schema.py",
+    "line": 220,
+    "qualname": "_is_int"
+   },
+   "evidence": {
+    "baseline_calls": 7658,
+    "modified_calls": 7850,
+    "additional_calls": 192,
+    "ratio": 1.025071820318621,
+    "relative_change": 0.02507182031862105,
+    "relative_change_text": "+2.5%"
+   },
+   "rule": "call count increased below the medium threshold",
+   "inconclusive": false,
+   "inconclusive_reasons": []
+  },
+  {
+   "id": "795ba8a10122",
+   "kind": "excessive_new_function_calls",
+   "severity": "low",
+   "direction": "regression",
+   "confidence": "heuristic",
+   "title": "New function dfcore/schema.py:_in is called 2454 times",
+   "function": "dfcore/schema.py:_in",
+   "location": {
+    "path": "dfcore/schema.py",
+    "line": 241,
+    "qualname": "_in"
+   },
+   "evidence": {
+    "baseline_calls": 0,
+    "modified_calls": 2454,
+    "additional_calls": 2454,
+    "relative_change": null,
+    "relative_change_text": "n/a (baseline is 0)",
+    "share_of_modified_calls": 0.1746,
+    "share_of_call_growth": 0.4045,
+    "callers": [
+     {
+      "caller": "dfcore/schema.py:validate_trace",
+      "calls": 2448,
+      "caller_calls_modified": 6,
+      "caller_calls_baseline": 6,
+      "calls_per_caller_call": 408.0
+     },
+     {
+      "caller": "dfcore/schema.py:_validate_status",
+      "calls": 6,
+      "caller_calls_modified": 6,
+      "caller_calls_baseline": null,
+      "calls_per_caller_call": 1.0
+     }
+    ],
+    "removed_functions_in_same_file": [
+     {
+      "function": "dfcore/schema.py:validate_trace.<locals>.<genexpr>",
+      "baseline_calls": 59
+     }
+    ],
+    "removed_calls_in_same_file": 59,
+    "pattern": "new_work_or_extraction"
+   },
+   "rule": "advisory: a function absent from the baseline with >= 1000 calls and >= 5% of all calls is low; >= 10000 calls and >= 10% is medium; info when removed functions in the same file had >= 50% as many calls. Added per-item work and an extracted helper look the same in call counts, so this never gates",
+   "advisory": true,
+   "inconclusive": false,
+   "inconclusive_reasons": []
+  },
+  {
+   "id": "973f76914eb5",
+   "kind": "excessive_new_function_calls",
+   "severity": "low",
+   "direction": "regression",
+   "confidence": "heuristic",
+   "title": "New function dfcore/schema.py:_is_count is called 2942 times",
+   "function": "dfcore/schema.py:_is_count",
+   "location": {
+    "path": "dfcore/schema.py",
+    "line": 224,
+    "qualname": "_is_count"
+   },
+   "evidence": {
+    "baseline_calls": 0,
+    "modified_calls": 2942,
+    "additional_calls": 2942,
+    "relative_change": null,
+    "relative_change_text": "n/a (baseline is 0)",
+    "share_of_modified_calls": 0.2093,
+    "share_of_call_growth": 0.485,
+    "callers": [
+     {
+      "caller": "dfcore/schema.py:validate_trace",
+      "calls": 2893,
+      "caller_calls_modified": 6,
+      "caller_calls_baseline": 6,
+      "calls_per_caller_call": 482.167
+     },
+     {
+      "caller": "dfcore/schema.py:_validate_completeness",
+      "calls": 36,
+      "caller_calls_modified": 6,
+      "caller_calls_baseline": null,
+      "calls_per_caller_call": 6.0
+     },
+     {
+      "caller": "dfcore/schema.py:_validate_run",
+      "calls": 6,
+      "caller_calls_modified": 6,
+      "caller_calls_baseline": null,
+      "calls_per_caller_call": 1.0
+     },
+     {
+      "caller": "dfcore/schema.py:_validate_status",
+      "calls": 6,
+      "caller_calls_modified": 6,
+      "caller_calls_baseline": null,
+      "calls_per_caller_call": 1.0
+     },
+     {
+      "caller": "dfcore/schema.py:validate_trace.<locals>.<genexpr>@1",
+      "calls": 1,
+      "caller_calls_modified": 59,
+      "caller_calls_baseline": null,
+      "calls_per_caller_call": 0.017
+     }
+    ],
+    "removed_functions_in_same_file": [
+     {
+      "function": "dfcore/schema.py:validate_trace.<locals>.<genexpr>",
+      "baseline_calls": 59
+     }
+    ],
+    "removed_calls_in_same_file": 59,
+    "pattern": "new_work_or_extraction"
+   },
+   "rule": "advisory: a function absent from the baseline with >= 1000 calls and >= 5% of all calls is low; >= 10000 calls and >= 10% is medium; info when removed functions in the same file had >= 50% as many calls. Added per-item work and an extracted helper look the same in call counts, so this never gates",
+   "advisory": true,
+   "inconclusive": false,
+   "inconclusive_reasons": []
+  },
+  {
+   "id": "3618c3a4dd6c",
+   "kind": "inclusive_time_increased",
+   "severity": "low",
+   "direction": "regression",
+   "confidence": "unconfirmed",
+   "title": "probe.py:load took 65.82 ms instead of 39.59 ms (instrumented)",
+   "function": "probe.py:load",
+   "location": {
+    "path": "probe.py",
+    "line": 16,
+    "qualname": "load"
+   },
+   "evidence": {
+    "baseline_inclusive_ns": 39591100,
+    "modified_inclusive_ns": 65815200,
+    "delta_ns": 26224100,
+    "relative_change": 0.6623736142718945,
+    "relative_change_text": "+66.2%"
+   },
+   "rule": "|delta| >= 5 ms and |relative| >= 50%; single instrumented run per side, so severity is capped at low until confirmed by repeated benchmarks",
+   "inconclusive": false,
+   "inconclusive_reasons": []
+  },
+  {
+   "id": "607be82bc47f",
+   "kind": "inclusive_time_increased",
+   "severity": "low",
+   "direction": "regression",
+   "confidence": "unconfirmed",
+   "title": "dfcore/schema.py:validate_trace took 58.08 ms instead of 32.60 ms (instrumented)",
+   "function": "dfcore/schema.py:validate_trace",
+   "location": {
+    "path": "dfcore/schema.py",
+    "line": 384,
+    "qualname": "validate_trace"
+   },
+   "evidence": {
+    "baseline_inclusive_ns": 32596600,
+    "modified_inclusive_ns": 58077800,
+    "delta_ns": 25481200,
+    "relative_change": 0.7817134302350552,
+    "relative_change_text": "+78.2%"
+   },
+   "rule": "|delta| >= 5 ms and |relative| >= 50%; single instrumented run per side, so severity is capped at low until confirmed by repeated benchmarks",
+   "inconclusive": false,
+   "inconclusive_reasons": []
+  },
+  {
+   "id": "bc80930d9d07",
+   "kind": "inclusive_time_increased",
+   "severity": "low",
+   "direction": "regression",
+   "confidence": "unconfirmed",
+   "title": "probe.py:main took 69.67 ms instead of 42.60 ms (instrumented)",
+   "function": "probe.py:main",
+   "location": {
+    "path": "probe.py",
+    "line": 22,
+    "qualname": "main"
+   },
+   "evidence": {
+    "baseline_inclusive_ns": 42600200,
+    "modified_inclusive_ns": 69668700,
+    "delta_ns": 27068500,
+    "relative_change": 0.6354078149867841,
+    "relative_change_text": "+63.5%"
+   },
+   "rule": "|delta| >= 5 ms and |relative| >= 50%; single instrumented run per side, so severity is capped at low until confirmed by repeated benchmarks",
+   "inconclusive": false,
+   "inconclusive_reasons": []
+  },
+  {
+   "id": "e7f522ef1905",
+   "kind": "inclusive_time_increased",
+   "severity": "low",
+   "direction": "regression",
+   "confidence": "unconfirmed",
+   "title": "probe.py:<module> took 124.63 ms instead of 82.78 ms (instrumented)",
+   "function": "probe.py:<module>",
+   "location": {
+    "path": "probe.py",
+    "line": 1,
+    "qualname": "<module>"
+   },
+   "evidence": {
+    "baseline_inclusive_ns": 82775700,
+    "modified_inclusive_ns": 124632300,
+    "delta_ns": 41856600,
+    "relative_change": 0.5056628938202878,
+    "relative_change_text": "+50.6%"
+   },
+   "rule": "|delta| >= 5 ms and |relative| >= 50%; single instrumented run per side, so severity is capped at low until confirmed by repeated benchmarks",
+   "inconclusive": false,
+   "inconclusive_reasons": []
+  },
+  {
+   "id": "7cf58cfdc804",
+   "kind": "max_depth_increased",
+   "severity": "low",
+   "direction": "regression",
+   "confidence": "deterministic",
+   "title": "dfcore/schema.py:_is_int reaches call depth 6 instead of 5",
+   "function": "dfcore/schema.py:_is_int",
+   "location": {
+    "path": "dfcore/schema.py",
+    "line": 220,
+    "qualname": "_is_int"
+   },
+   "evidence": {
+    "baseline_max_depth": 5,
+    "modified_max_depth": 6,
+    "delta": 1
+   },
+   "rule": "maximum call depth grew by fewer than 10 frames",
+   "inconclusive": false,
+   "inconclusive_reasons": []
+  },
+  {
+   "id": "90cda8dd3cd5",
+   "kind": "max_depth_increased",
+   "severity": "low",
+   "direction": "regression",
+   "confidence": "deterministic",
+   "title": "dfcore/schema.py:_is_safe_relative_path reaches call depth 5 instead of 4",
+   "function": "dfcore/schema.py:_is_safe_relative_path",
+   "location": {
+    "path": "dfcore/schema.py",
+    "line": 246,
+    "qualname": "_is_safe_relative_path"
+   },
+   "evidence": {
+    "baseline_max_depth": 4,
+    "modified_max_depth": 5,
+    "delta": 1
+   },
+   "rule": "maximum call depth grew by fewer than 10 frames",
+   "inconclusive": false,
+   "inconclusive_reasons": []
+  },
+  {
+   "id": "161871d6f088",
+   "kind": "total_calls_increased",
+   "severity": "low",
+   "direction": "regression",
+   "confidence": "heuristic",
+   "title": "The program makes 14056 calls instead of 7990",
+   "function": null,
+   "location": null,
+   "evidence": {
+    "baseline_calls": 7990,
+    "modified_calls": 14056,
+    "additional_calls": 6066,
+    "ratio": 1.7591989987484355,
+    "relative_change": 0.7591989987484355,
+    "relative_change_text": "+75.9%",
+    "calls_in_new_functions": 5933,
+    "calls_added_to_existing_functions": 192,
+    "top_contributors": [
+     {
+      "function": "dfcore/schema.py:_is_count",
+      "status": "added",
+      "baseline_calls": 0,
+      "modified_calls": 2942,
+      "additional_calls": 2942,
+      "share_of_call_growth": 0.485
+     },
+     {
+      "function": "dfcore/schema.py:_in",
+      "status": "added",
+      "baseline_calls": 0,
+      "modified_calls": 2454,
+      "additional_calls": 2454,
+      "share_of_call_growth": 0.4045
+     },
+     {
+      "function": "dfcore/schema.py:_is_text",
+      "status": "added",
+      "baseline_calls": 0,
+      "modified_calls": 220,
+      "additional_calls": 220,
+      "share_of_call_growth": 0.0363
+     },
+     {
+      "function": "dfcore/schema.py:_is_int",
+      "status": "common",
+      "baseline_calls": 7658,
+      "modified_calls": 7850,
+      "additional_calls": 192,
+      "share_of_call_growth": 0.0317
+     },
+     {
+      "function": "dfcore/schema.py:_is_safe_relative_path.<locals>.<genexpr>",
+      "status": "added",
+      "baseline_calls": 0,
+      "modified_calls": 65,
+      "additional_calls": 65,
+      "share_of_call_growth": 0.0107
+     }
+    ]
+   },
+   "rule": "advisory: >= 1000 more recorded calls and >= 10% more than the baseline is low; >= 10000 and >= 50% is medium. Refactors that split code into helpers also add calls, so this never gates",
+   "advisory": true,
+   "inconclusive": false,
+   "inconclusive_reasons": []
+  },
+  {
+   "id": "01dd78414b47",
+   "kind": "edge_added",
+   "severity": "info",
+   "direction": "neutral",
+   "confidence": "deterministic",
+   "title": "New call path: dfcore/schema.py:<module> -> dfcore/schema.py:_Problems",
+   "function": "dfcore/schema.py:_Problems",
+   "location": {
+    "path": "dfcore/schema.py",
+    "line": 261,
+    "qualname": "_Problems"
+   },
+   "evidence": {
+    "caller": "dfcore/schema.py:<module>",
+    "callee": "dfcore/schema.py:_Problems",
+    "baseline_calls": 0,
+    "modified_calls": 1
+   },
+   "rule": "a caller->callee relationship seen only in the modified run",
+   "inconclusive": false,
+   "inconclusive_reasons": []
+  },
+  {
+   "id": "0634db2867c2",
+   "kind": "edge_added",
+   "severity": "info",
+   "direction": "neutral",
+   "confidence": "deterministic",
+   "title": "New call path: dfcore/schema.py:validate_trace -> dfcore/schema.py:_is_text",
+   "function": "dfcore/schema.py:_is_text",
+   "location": {
+    "path": "dfcore/schema.py",
+    "line": 228,
+    "qualname": "_is_text"
+   },
+   "evidence": {
+    "caller": "dfcore/schema.py:validate_trace",
+    "callee": "dfcore/schema.py:_is_text",
+    "baseline_calls": 0,
+    "modified_calls": 118
+   },
+   "rule": "a caller->callee relationship seen only in the modified run",
+   "inconclusive": false,
+   "inconclusive_reasons": []
+  },
+  {
+   "id": "0b8127f8b754",
+   "kind": "edge_added",
+   "severity": "info",
+   "direction": "neutral",
+   "confidence": "deterministic",
+   "title": "New call path: dfcore/schema.py:validate_trace -> dfcore/schema.py:_is_count",
+   "function": "dfcore/schema.py:_is_count",
+   "location": {
+    "path": "dfcore/schema.py",
+    "line": 224,
+    "qualname": "_is_count"
+   },
+   "evidence": {
+    "caller": "dfcore/schema.py:validate_trace",
+    "callee": "dfcore/schema.py:_is_count",
+    "baseline_calls": 0,
+    "modified_calls": 2893
+   },
+   "rule": "a caller->callee relationship seen only in the modified run",
+   "inconclusive": false,
+   "inconclusive_reasons": []
+  },
+  {
+   "id": "0dffa80d4bf5",
+   "kind": "edge_added",
+   "severity": "info",
+   "direction": "neutral",
+   "confidence": "deterministic",
+   "title": "New call path: dfcore/schema.py:_validate_status -> dfcore/schema.py:_in",
+   "function": "dfcore/schema.py:_in",
+   "location": {
+    "path": "dfcore/schema.py",
+    "line": 241,
+    "qualname": "_in"
+   },
+   "evidence": {
+    "caller": "dfcore/schema.py:_validate_status",
+    "callee": "dfcore/schema.py:_in",
+    "baseline_calls": 0,
+    "modified_calls": 6
+   },
+   "rule": "a caller->callee relationship seen only in the modified run",
+   "inconclusive": false,
+   "inconclusive_reasons": []
+  },
+  {
+   "id": "184b92d55e69",
+   "kind": "edge_added",
+   "severity": "info",
+   "direction": "neutral",
+   "confidence": "deterministic",
+   "title": "New call path: dfcore/schema.py:_validate_run -> dfcore/schema.py:_is_safe_relative_path",
+   "function": "dfcore/schema.py:_is_safe_relative_path",
+   "location": {
+    "path": "dfcore/schema.py",
+    "line": 246,
+    "qualname": "_is_safe_relative_path"
+   },
+   "evidence": {
+    "caller": "dfcore/schema.py:_validate_run",
+    "callee": "dfcore/schema.py:_is_safe_relative_path",
+    "baseline_calls": 0,
+    "modified_calls": 6
+   },
+   "rule": "a caller->callee relationship seen only in the modified run",
+   "inconclusive": false,
+   "inconclusive_reasons": []
+  },
+  {
+   "id": "19ac013e370e",
+   "kind": "edge_added",
+   "severity": "info",
+   "direction": "neutral",
+   "confidence": "deterministic",
+   "title": "New call path: dfcore/schema.py:_validate_run -> dfcore/schema.py:_is_text",
+   "function": "dfcore/schema.py:_is_text",
+   "location": {
+    "path": "dfcore/schema.py",
+    "line": 228,
+    "qualname": "_is_text"
+   },
+   "evidence": {
+    "caller": "dfcore/schema.py:_validate_run",
+    "callee": "dfcore/schema.py:_is_text",
+    "baseline_calls": 0,
+    "modified_calls": 6
+   },
+   "rule": "a caller->callee relationship seen only in the modified run",
+   "inconclusive": false,
+   "inconclusive_reasons": []
+  },
+  {
+   "id": "1b6d65a920ba",
+   "kind": "edge_added",
+   "severity": "info",
+   "direction": "neutral",
+   "confidence": "deterministic",
+   "title": "New call path: dfcore/schema.py:_is_count -> dfcore/schema.py:_is_int",
+   "function": "dfcore/schema.py:_is_int",
+   "location": {
+    "path": "dfcore/schema.py",
+    "line": 220,
+    "qualname": "_is_int"
+   },
+   "evidence": {
+    "caller": "dfcore/schema.py:_is_count",
+    "callee": "dfcore/schema.py:_is_int",
+    "baseline_calls": 0,
+    "modified_calls": 2942
+   },
+   "rule": "a caller->callee relationship seen only in the modified run",
+   "inconclusive": false,
+   "inconclusive_reasons": []
+  },
+  {
+   "id": "392540c6b9c4",
+   "kind": "edge_added",
+   "severity": "info",
+   "direction": "neutral",
+   "confidence": "deterministic",
+   "title": "New call path: dfcore/comparison.py:_finding_functions -> dfcore/comparison.py:base_function_id",
+   "function": "dfcore/comparison.py:base_function_id",
+   "location": {
+    "path": "dfcore/comparison.py",
+    "line": 196,
+    "qualname": "base_function_id"
+   },
+   "evidence": {
+    "caller": "dfcore/comparison.py:_finding_functions",
+    "callee": "dfcore/comparison.py:base_function_id",
+    "baseline_calls": 0,
+    "modified_calls": 17
+   },
+   "rule": "a caller->callee relationship seen only in the modified run",
+   "inconclusive": false,
+   "inconclusive_reasons": []
+  },
+  {
+   "id": "3dcba550141e",
+   "kind": "edge_added",
+   "severity": "info",
+   "direction": "neutral",
+   "confidence": "deterministic",
+   "title": "New call path: dfcore/schema.py:_validate_status -> dfcore/schema.py:_is_int",
+   "function": "dfcore/schema.py:_is_int",
+   "location": {
+    "path": "dfcore/schema.py",
+    "line": 220,
+    "qualname": "_is_int"
+   },
+   "evidence": {
+    "caller": "dfcore/schema.py:_validate_status",
+    "callee": "dfcore/schema.py:_is_int",
+    "baseline_calls": 0,
+    "modified_calls": 12
+   },
+   "rule": "a caller->callee relationship seen only in the modified run",
+   "inconclusive": false,
+   "inconclusive_reasons": []
+  },
+  {
+   "id": "3e1a875de25e",
+   "kind": "edge_added",
+   "severity": "info",
+   "direction": "neutral",
+   "confidence": "deterministic",
+   "title": "New call path: dfcore/schema.py:validate_trace -> dfcore/schema.py:_validate_completeness",
+   "function": "dfcore/schema.py:_validate_completeness",
+   "location": {
+    "path": "dfcore/schema.py",
+    "line": 345,
+    "qualname": "_validate_completeness"
+   },
+   "evidence": {
+    "caller": "dfcore/schema.py:validate_trace",
+    "callee": "dfcore/schema.py:_validate_completeness",
+    "baseline_calls": 0,
+    "modified_calls": 6
+   },
+   "rule": "a caller->callee relationship seen only in the modified run",
+   "inconclusive": false,
+   "inconclusive_reasons": []
+  },
+  {
+   "id": "40c33ccddb58",
+   "kind": "edge_added",
+   "severity": "info",
+   "direction": "neutral",
+   "confidence": "deterministic",
+   "title": "New call path: dfcore/comparison.py:_inconclusive_reasons -> dfcore/comparison.py:_finding_functions",
+   "function": "dfcore/comparison.py:_finding_functions",
+   "location": {
+    "path": "dfcore/comparison.py",
+    "line": 202,
+    "qualname": "_finding_functions"
+   },
+   "evidence": {
+    "caller": "dfcore/comparison.py:_inconclusive_reasons",
+    "callee": "dfcore/comparison.py:_finding_functions",
+    "baseline_calls": 0,
+    "modified_calls": 12
+   },
+   "rule": "a caller->callee relationship seen only in the modified run",
+   "inconclusive": false,
+   "inconclusive_reasons": []
+  },
+  {
+   "id": "51d2b2246998",
+   "kind": "edge_added",
+   "severity": "info",
+   "direction": "neutral",
+   "confidence": "deterministic",
+   "title": "New call path: dfcore/schema.py:validate_trace -> dfcore/schema.py:_Problems.__init__",
+   "function": "dfcore/schema.py:_Problems.__init__",
+   "location": {
+    "path": "dfcore/schema.py",
+    "line": 264,
+    "qualname": "_Problems.__init__"
+   },
+   "evidence": {
+    "caller": "dfcore/schema.py:validate_trace",
+    "callee": "dfcore/schema.py:_Problems.__init__",
+    "baseline_calls": 0,
+    "modified_calls": 6
+   },
+   "rule": "a caller->callee relationship seen only in the modified run",
+   "inconclusive": false,
+   "inconclusive_reasons": []
+  },
+  {
+   "id": "559edc17e41b",
+   "kind": "edge_added",
+   "severity": "info",
+   "direction": "neutral",
+   "confidence": "deterministic",
+   "title": "New call path: dfcore/comparison.py:compare_traces -> dfcore/comparison.py:compare_traces.<locals>.<genexpr>@7",
+   "function": "dfcore/comparison.py:compare_traces.<locals>.<genexpr>@7",
+   "location": {
+    "path": "dfcore/comparison.py",
+    "line": 662,
+    "qualname": "compare_traces.<locals>.<genexpr>"
+   },
+   "evidence": {
+    "caller": "dfcore/comparison.py:compare_traces",
+    "callee": "dfcore/comparison.py:compare_traces.<locals>.<genexpr>@7",
+    "baseline_calls": 0,
+    "modified_calls": 3
+   },
+   "rule": "a caller->callee relationship seen only in the modified run",
+   "inconclusive": false,
+   "inconclusive_reasons": []
+  },
+  {
+   "id": "596681771972",
+   "kind": "edge_added",
+   "severity": "info",
+   "direction": "neutral",
+   "confidence": "deterministic",
+   "title": "New call path: dfcore/comparison.py:compare_traces -> dfcore/comparison.py:compare_traces.<locals>.<genexpr>@8",
+   "function": "dfcore/comparison.py:compare_traces.<locals>.<genexpr>@8",
+   "location": {
+    "path": "dfcore/comparison.py",
+    "line": 663,
+    "qualname": "compare_traces.<locals>.<genexpr>"
+   },
+   "evidence": {
+    "caller": "dfcore/comparison.py:compare_traces",
+    "callee": "dfcore/comparison.py:compare_traces.<locals>.<genexpr>@8",
+    "baseline_calls": 0,
+    "modified_calls": 3
+   },
+   "rule": "a caller->callee relationship seen only in the modified run",
+   "inconclusive": false,
+   "inconclusive_reasons": []
+  },
+  {
+   "id": "612fad55f3c2",
+   "kind": "edge_added",
+   "severity": "info",
+   "direction": "neutral",
+   "confidence": "deterministic",
+   "title": "New call path: dfcore/schema.py:validate_trace -> dfcore/schema.py:validate_trace.<locals>.<genexpr>@1",
+   "function": "dfcore/schema.py:validate_trace.<locals>.<genexpr>@1",
+   "location": {
+    "path": "dfcore/schema.py",
+    "line": 579,
+    "qualname": "validate_trace.<locals>.<genexpr>"
+   },
+   "evidence": {
+    "caller": "dfcore/schema.py:validate_trace",
+    "callee": "dfcore/schema.py:validate_trace.<locals>.<genexpr>@1",
+    "baseline_calls": 0,
+    "modified_calls": 59
+   },
+   "rule": "a caller->callee relationship seen only in the modified run",
+   "inconclusive": false,
+   "inconclusive_reasons": []
+  },
+  {
+   "id": "678e0dec5234",
+   "kind": "edge_added",
+   "severity": "info",
+   "direction": "neutral",
+   "confidence": "deterministic",
+   "title": "New call path: dfcore/schema.py:validate_trace -> dfcore/schema.py:_validate_run",
+   "function": "dfcore/schema.py:_validate_run",
+   "location": {
+    "path": "dfcore/schema.py",
+    "line": 302,
+    "qualname": "_validate_run"
+   },
+   "evidence": {
+    "caller": "dfcore/schema.py:validate_trace",
+    "callee": "dfcore/schema.py:_validate_run",
+    "baseline_calls": 0,
+    "modified_calls": 6
+   },
+   "rule": "a caller->callee relationship seen only in the modified run",
+   "inconclusive": false,
+   "inconclusive_reasons": []
+  },
+  {
+   "id": "69ec3600dc45",
+   "kind": "edge_added",
+   "severity": "info",
+   "direction": "neutral",
+   "confidence": "deterministic",
+   "title": "New call path: dfcore/schema.py:validate_trace -> dfcore/schema.py:validate_trace.<locals>.<genexpr>@2",
+   "function": "dfcore/schema.py:validate_trace.<locals>.<genexpr>@2",
+   "location": {
+    "path": "dfcore/schema.py",
+    "line": 616,
+    "qualname": "validate_trace.<locals>.<genexpr>"
+   },
+   "evidence": {
+    "caller": "dfcore/schema.py:validate_trace",
+    "callee": "dfcore/schema.py:validate_trace.<locals>.<genexpr>@2",
+    "baseline_calls": 0,
+    "modified_calls": 6
+   },
+   "rule": "a caller->callee relationship seen only in the modified run",
+   "inconclusive": false,
+   "inconclusive_reasons": []
+  },
+  {
+   "id": "6c0559761fa1",
+   "kind": "edge_added",
+   "severity": "info",
+   "direction": "neutral",
+   "confidence": "deterministic",
+   "title": "New call path: dfcore/schema.py:_validate_run -> dfcore/schema.py:_is_count",
+   "function": "dfcore/schema.py:_is_count",
+   "location": {
+    "path": "dfcore/schema.py",
+    "line": 224,
+    "qualname": "_is_count"
+   },
+   "evidence": {
+    "caller": "dfcore/schema.py:_validate_run",
+    "callee": "dfcore/schema.py:_is_count",
+    "baseline_calls": 0,
+    "modified_calls": 6
+   },
+   "rule": "a caller->callee relationship seen only in the modified run",
+   "inconclusive": false,
+   "inconclusive_reasons": []
+  },
+  {
+   "id": "6c7a0bb85bef",
+   "kind": "edge_added",
+   "severity": "info",
+   "direction": "neutral",
+   "confidence": "deterministic",
+   "title": "New call path: dfcore/schema.py:_is_safe_relative_path -> dfcore/schema.py:_is_text",
+   "function": "dfcore/schema.py:_is_text",
+   "location": {
+    "path": "dfcore/schema.py",
+    "line": 228,
+    "qualname": "_is_text"
+   },
+   "evidence": {
+    "caller": "dfcore/schema.py:_is_safe_relative_path",
+    "callee": "dfcore/schema.py:_is_text",
+    "baseline_calls": 0,
+    "modified_calls": 65
+   },
+   "rule": "a caller->callee relationship seen only in the modified run",
+   "inconclusive": false,
+   "inconclusive_reasons": []
+  },
+  {
+   "id": "7974cea9cd74",
+   "kind": "edge_added",
+   "severity": "info",
+   "direction": "neutral",
+   "confidence": "deterministic",
+   "title": "New call path: dfcore/schema.py:_validate_status -> dfcore/schema.py:_is_count",
+   "function": "dfcore/schema.py:_is_count",
+   "location": {
+    "path": "dfcore/schema.py",
+    "line": 224,
+    "qualname": "_is_count"
+   },
+   "evidence": {
+    "caller": "dfcore/schema.py:_validate_status",
+    "callee": "dfcore/schema.py:_is_count",
+    "baseline_calls": 0,
+    "modified_calls": 6
+   },
+   "rule": "a caller->callee relationship seen only in the modified run",
+   "inconclusive": false,
+   "inconclusive_reasons": []
+  },
+  {
+   "id": "7d101ab1d071",
+   "kind": "edge_added",
+   "severity": "info",
+   "direction": "neutral",
+   "confidence": "deterministic",
+   "title": "New call path: dfcore/schema.py:_validate_run -> dfcore/schema.py:_opt_text",
+   "function": "dfcore/schema.py:_opt_text",
+   "location": {
+    "path": "dfcore/schema.py",
+    "line": 237,
+    "qualname": "_opt_text"
+   },
+   "evidence": {
+    "caller": "dfcore/schema.py:_validate_run",
+    "callee": "dfcore/schema.py:_opt_text",
+    "baseline_calls": 0,
+    "modified_calls": 30
+   },
+   "rule": "a caller->callee relationship seen only in the modified run",
+   "inconclusive": false,
+   "inconclusive_reasons": []
+  },
+  {
+   "id": "8be4d15c61ba",
+   "kind": "edge_added",
+   "severity": "info",
+   "direction": "neutral",
+   "confidence": "deterministic",
+   "title": "New call path: dfcore/schema.py:validate_trace.<locals>.<genexpr>@1 -> dfcore/schema.py:_is_count",
+   "function": "dfcore/schema.py:_is_count",
+   "location": {
+    "path": "dfcore/schema.py",
+    "line": 224,
+    "qualname": "_is_count"
+   },
+   "evidence": {
+    "caller": "dfcore/schema.py:validate_trace.<locals>.<genexpr>@1",
+    "callee": "dfcore/schema.py:_is_count",
+    "baseline_calls": 0,
+    "modified_calls": 1
+   },
+   "rule": "a caller->callee relationship seen only in the modified run",
+   "inconclusive": false,
+   "inconclusive_reasons": []
+  },
+  {
+   "id": "8ffdcf240c77",
+   "kind": "edge_added",
+   "severity": "info",
+   "direction": "neutral",
+   "confidence": "deterministic",
+   "title": "New call path: dfcore/schema.py:validate_trace -> dfcore/schema.py:_Problems.raise_if_any",
+   "function": "dfcore/schema.py:_Problems.raise_if_any",
+   "location": {
+    "path": "dfcore/schema.py",
+    "line": 274,
+    "qualname": "_Problems.raise_if_any"
+   },
+   "evidence": {
+    "caller": "dfcore/schema.py:validate_trace",
+    "callee": "dfcore/schema.py:_Problems.raise_if_any",
+    "baseline_calls": 0,
+    "modified_calls": 54
+   },
+   "rule": "a caller->callee relationship seen only in the modified run",
+   "inconclusive": false,
+   "inconclusive_reasons": []
+  },
+  {
+   "id": "93a9a8209905",
+   "kind": "edge_added",
+   "severity": "info",
+   "direction": "neutral",
+   "confidence": "deterministic",
+   "title": "New call path: dfcore/schema.py:validate_trace -> dfcore/schema.py:validate_trace.<locals>.<genexpr>@3",
+   "function": "dfcore/schema.py:validate_trace.<locals>.<genexpr>@3",
+   "location": {
+    "path": "dfcore/schema.py",
+    "line": 619,
+    "qualname": "validate_trace.<locals>.<genexpr>"
+   },
+   "evidence": {
+    "caller": "dfcore/schema.py:validate_trace",
+    "callee": "dfcore/schema.py:validate_trace.<locals>.<genexpr>@3",
+    "baseline_calls": 0,
+    "modified_calls": 6
+   },
+   "rule": "a caller->callee relationship seen only in the modified run",
+   "inconclusive": false,
+   "inconclusive_reasons": []
+  },
+  {
+   "id": "96cd493631ff",
+   "kind": "edge_added",
+   "severity": "info",
+   "direction": "neutral",
+   "confidence": "deterministic",
+   "title": "New call path: dfcore/schema.py:_validate_completeness -> dfcore/schema.py:_is_count",
+   "function": "dfcore/schema.py:_is_count",
+   "location": {
+    "path": "dfcore/schema.py",
+    "line": 224,
+    "qualname": "_is_count"
+   },
+   "evidence": {
+    "caller": "dfcore/schema.py:_validate_completeness",
+    "callee": "dfcore/schema.py:_is_count",
+    "baseline_calls": 0,
+    "modified_calls": 36
+   },
+   "rule": "a caller->callee relationship seen only in the modified run",
+   "inconclusive": false,
+   "inconclusive_reasons": []
+  },
+  {
+   "id": "a9541c7534b7",
+   "kind": "edge_added",
+   "severity": "info",
+   "direction": "neutral",
+   "confidence": "deterministic",
+   "title": "New call path: dfcore/comparison.py:compare_traces -> dfcore/comparison.py:trace_reliability",
+   "function": "dfcore/comparison.py:trace_reliability",
+   "location": {
+    "path": "dfcore/comparison.py",
+    "line": 128,
+    "qualname": "trace_reliability"
+   },
+   "evidence": {
+    "caller": "dfcore/comparison.py:compare_traces",
+    "callee": "dfcore/comparison.py:trace_reliability",
+    "baseline_calls": 0,
+    "modified_calls": 6
+   },
+   "rule": "a caller->callee relationship seen only in the modified run",
+   "inconclusive": false,
+   "inconclusive_reasons": []
+  },
+  {
+   "id": "b30b8ffad3bb",
+   "kind": "edge_added",
+   "severity": "info",
+   "direction": "neutral",
+   "confidence": "deterministic",
+   "title": "New call path: dfcore/schema.py:validate_trace -> dfcore/schema.py:validate_trace.<locals>.<genexpr>@4",
+   "function": "dfcore/schema.py:validate_trace.<locals>.<genexpr>@4",
+   "location": {
+    "path": "dfcore/schema.py",
+    "line": 620,
+    "qualname": "validate_trace.<locals>.<genexpr>"
+   },
+   "evidence": {
+    "caller": "dfcore/schema.py:validate_trace",
+    "callee": "dfcore/schema.py:validate_trace.<locals>.<genexpr>@4",
+    "baseline_calls": 0,
+    "modified_calls": 6
+   },
+   "rule": "a caller->callee relationship seen only in the modified run",
+   "inconclusive": false,
+   "inconclusive_reasons": []
+  },
+  {
+   "id": "bd3904185d51",
+   "kind": "edge_added",
+   "severity": "info",
+   "direction": "neutral",
+   "confidence": "deterministic",
+   "title": "New call path: dfcore/schema.py:_opt_text -> dfcore/schema.py:_is_text",
+   "function": "dfcore/schema.py:_is_text",
+   "location": {
+    "path": "dfcore/schema.py",
+    "line": 228,
+    "qualname": "_is_text"
+   },
+   "evidence": {
+    "caller": "dfcore/schema.py:_opt_text",
+    "callee": "dfcore/schema.py:_is_text",
+    "baseline_calls": 0,
+    "modified_calls": 30
+   },
+   "rule": "a caller->callee relationship seen only in the modified run",
+   "inconclusive": false,
+   "inconclusive_reasons": []
+  },
+  {
+   "id": "c9a0be8c83b5",
+   "kind": "edge_added",
+   "severity": "info",
+   "direction": "neutral",
+   "confidence": "deterministic",
+   "title": "New call path: dfcore/schema.py:_validate_status -> dfcore/schema.py:_opt_text",
+   "function": "dfcore/schema.py:_opt_text",
+   "location": {
+    "path": "dfcore/schema.py",
+    "line": 237,
+    "qualname": "_opt_text"
+   },
+   "evidence": {
+    "caller": "dfcore/schema.py:_validate_status",
+    "callee": "dfcore/schema.py:_opt_text",
+    "baseline_calls": 0,
+    "modified_calls": 6
+   },
+   "rule": "a caller->callee relationship seen only in the modified run",
+   "inconclusive": false,
+   "inconclusive_reasons": []
+  },
+  {
+   "id": "c9e23e13f4ae",
+   "kind": "edge_added",
+   "severity": "info",
+   "direction": "neutral",
+   "confidence": "deterministic",
+   "title": "New call path: dfcore/schema.py:_is_safe_relative_path -> dfcore/schema.py:_is_safe_relative_path.<locals>.<genexpr>",
+   "function": "dfcore/schema.py:_is_safe_relative_path.<locals>.<genexpr>",
+   "location": {
+    "path": "dfcore/schema.py",
+    "line": 255,
+    "qualname": "_is_safe_relative_path.<locals>.<genexpr>"
+   },
+   "evidence": {
+    "caller": "dfcore/schema.py:_is_safe_relative_path",
+    "callee": "dfcore/schema.py:_is_safe_relative_path.<locals>.<genexpr>",
+    "baseline_calls": 0,
+    "modified_calls": 65
+   },
+   "rule": "a caller->callee relationship seen only in the modified run",
+   "inconclusive": false,
+   "inconclusive_reasons": []
+  },
+  {
+   "id": "d157f59dc416",
+   "kind": "edge_added",
+   "severity": "info",
+   "direction": "neutral",
+   "confidence": "deterministic",
+   "title": "New call path: dfcore/schema.py:validate_trace -> dfcore/schema.py:_validate_status",
+   "function": "dfcore/schema.py:_validate_status",
+   "location": {
+    "path": "dfcore/schema.py",
+    "line": 328,
+    "qualname": "_validate_status"
+   },
+   "evidence": {
+    "caller": "dfcore/schema.py:validate_trace",
+    "callee": "dfcore/schema.py:_validate_status",
+    "baseline_calls": 0,
+    "modified_calls": 6
+   },
+   "rule": "a caller->callee relationship seen only in the modified run",
+   "inconclusive": false,
+   "inconclusive_reasons": []
+  },
+  {
+   "id": "daf0259afb59",
+   "kind": "edge_added",
+   "severity": "info",
+   "direction": "neutral",
+   "confidence": "deterministic",
+   "title": "New call path: dfcore/comparison.py:compare_traces -> dfcore/comparison.py:_inconclusive_reasons",
+   "function": "dfcore/comparison.py:_inconclusive_reasons",
+   "location": {
+    "path": "dfcore/comparison.py",
+    "line": 211,
+    "qualname": "_inconclusive_reasons"
+   },
+   "evidence": {
+    "caller": "dfcore/comparison.py:compare_traces",
+    "callee": "dfcore/comparison.py:_inconclusive_reasons",
+    "baseline_calls": 0,
+    "modified_calls": 12
+   },
+   "rule": "a caller->callee relationship seen only in the modified run",
+   "inconclusive": false,
+   "inconclusive_reasons": []
+  },
+  {
+   "id": "e5d22262ecf5",
+   "kind": "edge_added",
+   "severity": "info",
+   "direction": "neutral",
+   "confidence": "deterministic",
+   "title": "New call path: dfcore/schema.py:_validate_completeness -> dfcore/schema.py:_Problems.raise_if_any",
+   "function": "dfcore/schema.py:_Problems.raise_if_any",
+   "location": {
+    "path": "dfcore/schema.py",
+    "line": 274,
+    "qualname": "_Problems.raise_if_any"
+   },
+   "evidence": {
+    "caller": "dfcore/schema.py:_validate_completeness",
+    "callee": "dfcore/schema.py:_Problems.raise_if_any",
+    "baseline_calls": 0,
+    "modified_calls": 6
+   },
+   "rule": "a caller->callee relationship seen only in the modified run",
+   "inconclusive": false,
+   "inconclusive_reasons": []
+  },
+  {
+   "id": "e9c9726a0ec9",
+   "kind": "edge_added",
+   "severity": "info",
+   "direction": "neutral",
+   "confidence": "deterministic",
+   "title": "New call path: dfcore/comparison.py:<module> -> dfcore/limits.py:<module>",
+   "function": "dfcore/limits.py:<module>",
+   "location": {
+    "path": "dfcore/limits.py",
+    "line": 1,
+    "qualname": "<module>"
+   },
+   "evidence": {
+    "caller": "dfcore/comparison.py:<module>",
+    "callee": "dfcore/limits.py:<module>",
+    "baseline_calls": 0,
+    "modified_calls": 1
+   },
+   "rule": "a caller->callee relationship seen only in the modified run",
+   "inconclusive": false,
+   "inconclusive_reasons": []
+  },
+  {
+   "id": "f4d336a5382f",
+   "kind": "edge_added",
+   "severity": "info",
+   "direction": "neutral",
+   "confidence": "deterministic",
+   "title": "New call path: dfcore/schema.py:validate_trace.<locals>.<genexpr>@1 -> dfcore/schema.py:_is_text",
+   "function": "dfcore/schema.py:_is_text",
+   "location": {
+    "path": "dfcore/schema.py",
+    "line": 228,
+    "qualname": "_is_text"
+   },
+   "evidence": {
+    "caller": "dfcore/schema.py:validate_trace.<locals>.<genexpr>@1",
+    "callee": "dfcore/schema.py:_is_text",
+    "baseline_calls": 0,
+    "modified_calls": 1
+   },
+   "rule": "a caller->callee relationship seen only in the modified run",
+   "inconclusive": false,
+   "inconclusive_reasons": []
+  },
+  {
+   "id": "f4e9cad8d1e2",
+   "kind": "edge_added",
+   "severity": "info",
+   "direction": "neutral",
+   "confidence": "deterministic",
+   "title": "New call path: dfcore/schema.py:validate_trace -> dfcore/schema.py:_in",
+   "function": "dfcore/schema.py:_in",
+   "location": {
+    "path": "dfcore/schema.py",
+    "line": 241,
+    "qualname": "_in"
+   },
+   "evidence": {
+    "caller": "dfcore/schema.py:validate_trace",
+    "callee": "dfcore/schema.py:_in",
+    "baseline_calls": 0,
+    "modified_calls": 2448
+   },
+   "rule": "a caller->callee relationship seen only in the modified run",
+   "inconclusive": false,
+   "inconclusive_reasons": []
+  },
+  {
+   "id": "ba473ce75d3f",
+   "kind": "edge_removed",
+   "severity": "info",
+   "direction": "neutral",
+   "confidence": "deterministic",
+   "title": "Call path no longer taken: dfcore/schema.py:validate_trace -> dfcore/schema.py:validate_trace.<locals>.<genexpr>",
+   "function": "dfcore/schema.py:validate_trace.<locals>.<genexpr>",
+   "location": {
+    "path": "dfcore/schema.py",
+    "line": 397,
+    "qualname": "validate_trace.<locals>.<genexpr>"
+   },
+   "evidence": {
+    "caller": "dfcore/schema.py:validate_trace",
+    "callee": "dfcore/schema.py:validate_trace.<locals>.<genexpr>",
+    "baseline_calls": 59,
+    "modified_calls": 0
+   },
+   "rule": "a caller->callee relationship seen only in the baseline run",
+   "inconclusive": false,
+   "inconclusive_reasons": []
+  },
+  {
+   "id": "d0733148b786",
+   "kind": "edge_removed",
+   "severity": "info",
+   "direction": "neutral",
+   "confidence": "deterministic",
+   "title": "Call path no longer taken: dfcore/schema.py:validate_trace.<locals>.<genexpr> -> dfcore/schema.py:_is_int",
+   "function": "dfcore/schema.py:_is_int",
+   "location": {
+    "path": "dfcore/schema.py",
+    "line": 189,
+    "qualname": "_is_int"
+   },
+   "evidence": {
+    "caller": "dfcore/schema.py:validate_trace.<locals>.<genexpr>",
+    "callee": "dfcore/schema.py:_is_int",
+    "baseline_calls": 1,
+    "modified_calls": 0
+   },
+   "rule": "a caller->callee relationship seen only in the baseline run",
+   "inconclusive": false,
+   "inconclusive_reasons": []
+  },
+  {
+   "id": "0118bb073877",
+   "kind": "function_added",
+   "severity": "info",
+   "direction": "neutral",
+   "confidence": "deterministic",
+   "title": "New function executed: dfcore/schema.py:_in",
+   "function": "dfcore/schema.py:_in",
+   "location": {
+    "path": "dfcore/schema.py",
+    "line": 241,
+    "qualname": "_in"
+   },
+   "evidence": {
+    "baseline_calls": 0,
+    "modified_calls": 2454
+   },
+   "rule": "functions executed only in the modified run are reported as info",
+   "inconclusive": false,
+   "inconclusive_reasons": []
+  },
+  {
+   "id": "06e513a349d4",
+   "kind": "function_added",
+   "severity": "info",
+   "direction": "neutral",
+   "confidence": "deterministic",
+   "title": "New function executed: dfcore/schema.py:_Problems.__init__",
+   "function": "dfcore/schema.py:_Problems.__init__",
+   "location": {
+    "path": "dfcore/schema.py",
+    "line": 264,
+    "qualname": "_Problems.__init__"
+   },
+   "evidence": {
+    "baseline_calls": 0,
+    "modified_calls": 6
+   },
+   "rule": "functions executed only in the modified run are reported as info",
+   "inconclusive": false,
+   "inconclusive_reasons": []
+  },
+  {
+   "id": "0ab4b7c856ac",
+   "kind": "function_added",
+   "severity": "info",
+   "direction": "neutral",
+   "confidence": "deterministic",
+   "title": "New function executed: dfcore/comparison.py:_inconclusive_reasons",
+   "function": "dfcore/comparison.py:_inconclusive_reasons",
+   "location": {
+    "path": "dfcore/comparison.py",
+    "line": 211,
+    "qualname": "_inconclusive_reasons"
+   },
+   "evidence": {
+    "baseline_calls": 0,
+    "modified_calls": 12
+   },
+   "rule": "functions executed only in the modified run are reported as info",
+   "inconclusive": false,
+   "inconclusive_reasons": []
+  },
+  {
+   "id": "0f4d6dbecebb",
+   "kind": "function_added",
+   "severity": "info",
+   "direction": "neutral",
+   "confidence": "deterministic",
+   "title": "New function executed: dfcore/limits.py:<module>",
+   "function": "dfcore/limits.py:<module>",
+   "location": {
+    "path": "dfcore/limits.py",
+    "line": 1,
+    "qualname": "<module>"
+   },
+   "evidence": {
+    "baseline_calls": 0,
+    "modified_calls": 1
+   },
+   "rule": "functions executed only in the modified run are reported as info",
+   "inconclusive": false,
+   "inconclusive_reasons": []
+  },
+  {
+   "id": "16363f53db6b",
+   "kind": "function_added",
+   "severity": "info",
+   "direction": "neutral",
+   "confidence": "deterministic",
+   "title": "New function executed: dfcore/comparison.py:trace_reliability",
+   "function": "dfcore/comparison.py:trace_reliability",
+   "location": {
+    "path": "dfcore/comparison.py",
+    "line": 128,
+    "qualname": "trace_reliability"
+   },
+   "evidence": {
+    "baseline_calls": 0,
+    "modified_calls": 6
+   },
+   "rule": "functions executed only in the modified run are reported as info",
+   "inconclusive": false,
+   "inconclusive_reasons": []
+  },
+  {
+   "id": "16afbe10c6d0",
+   "kind": "function_added",
+   "severity": "info",
+   "direction": "neutral",
+   "confidence": "deterministic",
+   "title": "New function executed: dfcore/schema.py:_is_count",
+   "function": "dfcore/schema.py:_is_count",
+   "location": {
+    "path": "dfcore/schema.py",
+    "line": 224,
+    "qualname": "_is_count"
+   },
+   "evidence": {
+    "baseline_calls": 0,
+    "modified_calls": 2942
+   },
+   "rule": "functions executed only in the modified run are reported as info",
+   "inconclusive": false,
+   "inconclusive_reasons": []
+  },
+  {
+   "id": "206e2a5c20a8",
+   "kind": "function_added",
+   "severity": "info",
+   "direction": "neutral",
+   "confidence": "deterministic",
+   "title": "New function executed: dfcore/comparison.py:compare_traces.<locals>.<genexpr>@8",
+   "function": "dfcore/comparison.py:compare_traces.<locals>.<genexpr>@8",
+   "location": {
+    "path": "dfcore/comparison.py",
+    "line": 663,
+    "qualname": "compare_traces.<locals>.<genexpr>"
+   },
+   "evidence": {
+    "baseline_calls": 0,
+    "modified_calls": 3
+   },
+   "rule": "functions executed only in the modified run are reported as info",
+   "inconclusive": false,
+   "inconclusive_reasons": []
+  },
+  {
+   "id": "22ff8222a663",
+   "kind": "function_added",
+   "severity": "info",
+   "direction": "neutral",
+   "confidence": "deterministic",
+   "title": "New function executed: dfcore/schema.py:_Problems",
+   "function": "dfcore/schema.py:_Problems",
+   "location": {
+    "path": "dfcore/schema.py",
+    "line": 261,
+    "qualname": "_Problems"
+   },
+   "evidence": {
+    "baseline_calls": 0,
+    "modified_calls": 1
+   },
+   "rule": "functions executed only in the modified run are reported as info",
+   "inconclusive": false,
+   "inconclusive_reasons": []
+  },
+  {
+   "id": "246d935db302",
+   "kind": "function_added",
+   "severity": "info",
+   "direction": "neutral",
+   "confidence": "deterministic",
+   "title": "New function executed: dfcore/schema.py:_validate_run",
+   "function": "dfcore/schema.py:_validate_run",
+   "location": {
+    "path": "dfcore/schema.py",
+    "line": 302,
+    "qualname": "_validate_run"
+   },
+   "evidence": {
+    "baseline_calls": 0,
+    "modified_calls": 6
+   },
+   "rule": "functions executed only in the modified run are reported as info",
+   "inconclusive": false,
+   "inconclusive_reasons": []
+  },
+  {
+   "id": "5399240b8bd6",
+   "kind": "function_added",
+   "severity": "info",
+   "direction": "neutral",
+   "confidence": "deterministic",
+   "title": "New function executed: dfcore/schema.py:_is_safe_relative_path.<locals>.<genexpr>",
+   "function": "dfcore/schema.py:_is_safe_relative_path.<locals>.<genexpr>",
+   "location": {
+    "path": "dfcore/schema.py",
+    "line": 255,
+    "qualname": "_is_safe_relative_path.<locals>.<genexpr>"
+   },
+   "evidence": {
+    "baseline_calls": 0,
+    "modified_calls": 65
+   },
+   "rule": "functions executed only in the modified run are reported as info",
+   "inconclusive": false,
+   "inconclusive_reasons": []
+  },
+  {
+   "id": "7074973addc9",
+   "kind": "function_added",
+   "severity": "info",
+   "direction": "neutral",
+   "confidence": "deterministic",
+   "title": "New function executed: dfcore/schema.py:_Problems.raise_if_any",
+   "function": "dfcore/schema.py:_Problems.raise_if_any",
+   "location": {
+    "path": "dfcore/schema.py",
+    "line": 274,
+    "qualname": "_Problems.raise_if_any"
+   },
+   "evidence": {
+    "baseline_calls": 0,
+    "modified_calls": 60
+   },
+   "rule": "functions executed only in the modified run are reported as info",
+   "inconclusive": false,
+   "inconclusive_reasons": []
+  },
+  {
+   "id": "79a45f29f728",
+   "kind": "function_added",
+   "severity": "info",
+   "direction": "neutral",
+   "confidence": "deterministic",
+   "title": "New function executed: dfcore/comparison.py:_finding_functions",
+   "function": "dfcore/comparison.py:_finding_functions",
+   "location": {
+    "path": "dfcore/comparison.py",
+    "line": 202,
+    "qualname": "_finding_functions"
+   },
+   "evidence": {
+    "baseline_calls": 0,
+    "modified_calls": 12
+   },
+   "rule": "functions executed only in the modified run are reported as info",
+   "inconclusive": false,
+   "inconclusive_reasons": []
+  },
+  {
+   "id": "8481e4363969",
+   "kind": "function_added",
+   "severity": "info",
+   "direction": "neutral",
+   "confidence": "deterministic",
+   "title": "New function executed: dfcore/schema.py:_opt_text",
+   "function": "dfcore/schema.py:_opt_text",
+   "location": {
+    "path": "dfcore/schema.py",
+    "line": 237,
+    "qualname": "_opt_text"
+   },
+   "evidence": {
+    "baseline_calls": 0,
+    "modified_calls": 36
+   },
+   "rule": "functions executed only in the modified run are reported as info",
+   "inconclusive": false,
+   "inconclusive_reasons": []
+  },
+  {
+   "id": "84e6a7355146",
+   "kind": "function_added",
+   "severity": "info",
+   "direction": "neutral",
+   "confidence": "deterministic",
+   "title": "New function executed: dfcore/schema.py:_validate_completeness",
+   "function": "dfcore/schema.py:_validate_completeness",
+   "location": {
+    "path": "dfcore/schema.py",
+    "line": 345,
+    "qualname": "_validate_completeness"
+   },
+   "evidence": {
+    "baseline_calls": 0,
+    "modified_calls": 6
+   },
+   "rule": "functions executed only in the modified run are reported as info",
+   "inconclusive": false,
+   "inconclusive_reasons": []
+  },
+  {
+   "id": "8d0467f109c1",
+   "kind": "function_added",
+   "severity": "info",
+   "direction": "neutral",
+   "confidence": "deterministic",
+   "title": "New function executed: dfcore/schema.py:_validate_status",
+   "function": "dfcore/schema.py:_validate_status",
+   "location": {
+    "path": "dfcore/schema.py",
+    "line": 328,
+    "qualname": "_validate_status"
+   },
+   "evidence": {
+    "baseline_calls": 0,
+    "modified_calls": 6
+   },
+   "rule": "functions executed only in the modified run are reported as info",
+   "inconclusive": false,
+   "inconclusive_reasons": []
+  },
+  {
+   "id": "a29e670d467a",
+   "kind": "function_added",
+   "severity": "info",
+   "direction": "neutral",
+   "confidence": "deterministic",
+   "title": "New function executed: dfcore/schema.py:validate_trace.<locals>.<genexpr>@3",
+   "function": "dfcore/schema.py:validate_trace.<locals>.<genexpr>@3",
+   "location": {
+    "path": "dfcore/schema.py",
+    "line": 619,
+    "qualname": "validate_trace.<locals>.<genexpr>"
+   },
+   "evidence": {
+    "baseline_calls": 0,
+    "modified_calls": 6
+   },
+   "rule": "functions executed only in the modified run are reported as info",
+   "inconclusive": false,
+   "inconclusive_reasons": []
+  },
+  {
+   "id": "a3ba19f6b944",
+   "kind": "function_added",
+   "severity": "info",
+   "direction": "neutral",
+   "confidence": "deterministic",
+   "title": "New function executed: dfcore/schema.py:validate_trace.<locals>.<genexpr>@1",
+   "function": "dfcore/schema.py:validate_trace.<locals>.<genexpr>@1",
+   "location": {
+    "path": "dfcore/schema.py",
+    "line": 579,
+    "qualname": "validate_trace.<locals>.<genexpr>"
+   },
+   "evidence": {
+    "baseline_calls": 0,
+    "modified_calls": 59
+   },
+   "rule": "functions executed only in the modified run are reported as info",
+   "inconclusive": false,
+   "inconclusive_reasons": []
+  },
+  {
+   "id": "cc35cc317c82",
+   "kind": "function_added",
+   "severity": "info",
+   "direction": "neutral",
+   "confidence": "deterministic",
+   "title": "New function executed: dfcore/schema.py:validate_trace.<locals>.<genexpr>@4",
+   "function": "dfcore/schema.py:validate_trace.<locals>.<genexpr>@4",
+   "location": {
+    "path": "dfcore/schema.py",
+    "line": 620,
+    "qualname": "validate_trace.<locals>.<genexpr>"
+   },
+   "evidence": {
+    "baseline_calls": 0,
+    "modified_calls": 6
+   },
+   "rule": "functions executed only in the modified run are reported as info",
+   "inconclusive": false,
+   "inconclusive_reasons": []
+  },
+  {
+   "id": "d39b4dde7df5",
+   "kind": "function_added",
+   "severity": "info",
+   "direction": "neutral",
+   "confidence": "deterministic",
+   "title": "New function executed: dfcore/comparison.py:compare_traces.<locals>.<genexpr>@7",
+   "function": "dfcore/comparison.py:compare_traces.<locals>.<genexpr>@7",
+   "location": {
+    "path": "dfcore/comparison.py",
+    "line": 662,
+    "qualname": "compare_traces.<locals>.<genexpr>"
+   },
+   "evidence": {
+    "baseline_calls": 0,
+    "modified_calls": 3
+   },
+   "rule": "functions executed only in the modified run are reported as info",
+   "inconclusive": false,
+   "inconclusive_reasons": []
+  },
+  {
+   "id": "df36108eb130",
+   "kind": "function_added",
+   "severity": "info",
+   "direction": "neutral",
+   "confidence": "deterministic",
+   "title": "New function executed: dfcore/comparison.py:base_function_id",
+   "function": "dfcore/comparison.py:base_function_id",
+   "location": {
+    "path": "dfcore/comparison.py",
+    "line": 196,
+    "qualname": "base_function_id"
+   },
+   "evidence": {
+    "baseline_calls": 0,
+    "modified_calls": 17
+   },
+   "rule": "functions executed only in the modified run are reported as info",
+   "inconclusive": false,
+   "inconclusive_reasons": []
+  },
+  {
+   "id": "ed2301dc3c79",
+   "kind": "function_added",
+   "severity": "info",
+   "direction": "neutral",
+   "confidence": "deterministic",
+   "title": "New function executed: dfcore/schema.py:validate_trace.<locals>.<genexpr>@2",
+   "function": "dfcore/schema.py:validate_trace.<locals>.<genexpr>@2",
+   "location": {
+    "path": "dfcore/schema.py",
+    "line": 616,
+    "qualname": "validate_trace.<locals>.<genexpr>"
+   },
+   "evidence": {
+    "baseline_calls": 0,
+    "modified_calls": 6
+   },
+   "rule": "functions executed only in the modified run are reported as info",
+   "inconclusive": false,
+   "inconclusive_reasons": []
+  },
+  {
+   "id": "f691a5f2a0d4",
+   "kind": "function_added",
+   "severity": "info",
+   "direction": "neutral",
+   "confidence": "deterministic",
+   "title": "New function executed: dfcore/schema.py:_is_text",
+   "function": "dfcore/schema.py:_is_text",
+   "location": {
+    "path": "dfcore/schema.py",
+    "line": 228,
+    "qualname": "_is_text"
+   },
+   "evidence": {
+    "baseline_calls": 0,
+    "modified_calls": 220
+   },
+   "rule": "functions executed only in the modified run are reported as info",
+   "inconclusive": false,
+   "inconclusive_reasons": []
+  },
+  {
+   "id": "8813ea47b543",
+   "kind": "function_removed",
+   "severity": "info",
+   "direction": "neutral",
+   "confidence": "deterministic",
+   "title": "Function no longer executed: dfcore/schema.py:validate_trace.<locals>.<genexpr>",
+   "function": "dfcore/schema.py:validate_trace.<locals>.<genexpr>",
+   "location": {
+    "path": "dfcore/schema.py",
+    "line": 397,
+    "qualname": "validate_trace.<locals>.<genexpr>"
+   },
+   "evidence": {
+    "baseline_calls": 59,
+    "modified_calls": 0
+   },
+   "rule": "functions executed only in the baseline run are reported as info",
+   "inconclusive": false,
+   "inconclusive_reasons": []
+  },
+  {
+   "id": "3692c404d1bf",
+   "kind": "possible_rename",
+   "severity": "info",
+   "direction": "neutral",
+   "confidence": "heuristic",
+   "title": "dfcore/schema.py:validate_trace.<locals>.<genexpr> may have been renamed or moved to dfcore/comparison.py:compare_traces.<locals>.<genexpr>@8",
+   "function": "dfcore/comparison.py:compare_traces.<locals>.<genexpr>@8",
+   "location": {
+    "path": "dfcore/comparison.py",
+    "line": 663,
+    "qualname": "compare_traces.<locals>.<genexpr>"
+   },
+   "evidence": {
+    "removed": "dfcore/schema.py:validate_trace.<locals>.<genexpr>",
+    "added": "dfcore/comparison.py:compare_traces.<locals>.<genexpr>@8",
+    "reason": "same function name in a different file",
+    "baseline_calls": 59,
+    "modified_calls": 3
+   },
+   "rule": "heuristic only: identities are path:qualname, so a rename appears as one removed and one added function",
+   "inconclusive": false,
+   "inconclusive_reasons": []
+  },
+  {
+   "id": "46798d38afa3",
+   "kind": "possible_rename",
+   "severity": "info",
+   "direction": "neutral",
+   "confidence": "heuristic",
+   "title": "dfcore/schema.py:validate_trace.<locals>.<genexpr> may have been renamed or moved to dfcore/comparison.py:compare_traces.<locals>.<genexpr>@7",
+   "function": "dfcore/comparison.py:compare_traces.<locals>.<genexpr>@7",
+   "location": {
+    "path": "dfcore/comparison.py",
+    "line": 662,
+    "qualname": "compare_traces.<locals>.<genexpr>"
+   },
+   "evidence": {
+    "removed": "dfcore/schema.py:validate_trace.<locals>.<genexpr>",
+    "added": "dfcore/comparison.py:compare_traces.<locals>.<genexpr>@7",
+    "reason": "same function name in a different file",
+    "baseline_calls": 59,
+    "modified_calls": 3
+   },
+   "rule": "heuristic only: identities are path:qualname, so a rename appears as one removed and one added function",
+   "inconclusive": false,
+   "inconclusive_reasons": []
+  },
+  {
+   "id": "6efa3bafeb7d",
+   "kind": "possible_rename",
+   "severity": "info",
+   "direction": "neutral",
+   "confidence": "heuristic",
+   "title": "dfcore/schema.py:validate_trace.<locals>.<genexpr> may have been renamed or moved to dfcore/schema.py:validate_trace.<locals>.<genexpr>@1",
+   "function": "dfcore/schema.py:validate_trace.<locals>.<genexpr>@1",
+   "location": {
+    "path": "dfcore/schema.py",
+    "line": 579,
+    "qualname": "validate_trace.<locals>.<genexpr>"
+   },
+   "evidence": {
+    "removed": "dfcore/schema.py:validate_trace.<locals>.<genexpr>",
+    "added": "dfcore/schema.py:validate_trace.<locals>.<genexpr>@1",
+    "reason": "same file, same call count and same callers",
+    "baseline_calls": 59,
+    "modified_calls": 59
+   },
+   "rule": "heuristic only: identities are path:qualname, so a rename appears as one removed and one added function",
+   "inconclusive": false,
+   "inconclusive_reasons": []
+  }
+ ],
+ "functions": [
+  {
+   "function": "dfcore/__init__.py:<module>",
+   "status": "common",
+   "baseline": {
+    "calls": 1,
+    "resumes": 0,
+    "inclusive_ns": 13700,
+    "self_ns": 13700,
+    "max_depth": 1,
+    "exceptions": {}
+   },
+   "modified": {
+    "calls": 1,
+    "resumes": 0,
+    "inclusive_ns": 11700,
+    "self_ns": 11700,
+    "max_depth": 1,
+    "exceptions": {}
+   },
+   "location": {
+    "path": "dfcore/__init__.py",
+    "line": 1,
+    "qualname": "<module>"
+   }
+  },
+  {
+   "function": "dfcore/comparison.py:<module>",
+   "status": "common",
+   "baseline": {
+    "calls": 1,
+    "resumes": 0,
+    "inclusive_ns": 4206100,
+    "self_ns": 4190800,
+    "max_depth": 1,
+    "exceptions": {}
+   },
+   "modified": {
+    "calls": 1,
+    "resumes": 0,
+    "inclusive_ns": 7047100,
+    "self_ns": 7018000,
+    "max_depth": 1,
+    "exceptions": {}
+   },
+   "location": {
+    "path": "dfcore/comparison.py",
+    "line": 1,
+    "qualname": "<module>"
+   }
+  },
+  {
+   "function": "dfcore/comparison.py:Thresholds",
+   "status": "common",
+   "baseline": {
+    "calls": 1,
+    "resumes": 0,
+    "inclusive_ns": 15300,
+    "self_ns": 15300,
+    "max_depth": 2,
+    "exceptions": {}
+   },
+   "modified": {
+    "calls": 1,
+    "resumes": 0,
+    "inclusive_ns": 9900,
+    "self_ns": 9900,
+    "max_depth": 2,
+    "exceptions": {}
+   },
+   "location": {
+    "path": "dfcore/comparison.py",
+    "line": 41,
+    "qualname": "Thresholds"
+   }
+  },
+  {
+   "function": "dfcore/comparison.py:_call_increase_severity",
+   "status": "common",
+   "baseline": {
+    "calls": 3,
+    "resumes": 0,
+    "inclusive_ns": 11600,
+    "self_ns": 11600,
+    "max_depth": 3,
+    "exceptions": {}
+   },
+   "modified": {
+    "calls": 3,
+    "resumes": 0,
+    "inclusive_ns": 11300,
+    "self_ns": 11300,
+    "max_depth": 3,
+    "exceptions": {}
+   },
+   "location": {
+    "path": "dfcore/comparison.py",
+    "line": 62,
+    "qualname": "_call_increase_severity"
+   }
+  },
+  {
+   "function": "dfcore/comparison.py:_edges",
+   "status": "common",
+   "baseline": {
+    "calls": 6,
+    "resumes": 0,
+    "inclusive_ns": 44300,
+    "self_ns": 44300,
+    "max_depth": 3,
+    "exceptions": {}
+   },
+   "modified": {
+    "calls": 6,
+    "resumes": 0,
+    "inclusive_ns": 42800,
+    "self_ns": 42800,
+    "max_depth": 3,
+    "exceptions": {}
+   },
+   "location": {
+    "path": "dfcore/comparison.py",
+    "line": 82,
+    "qualname": "_edges"
+   }
+  },
+  {
+   "function": "dfcore/comparison.py:_finding_functions",
+   "status": "added",
+   "baseline": null,
+   "modified": {
+    "calls": 12,
+    "resumes": 0,
+    "inclusive_ns": 149900,
+    "self_ns": 110300,
+    "max_depth": 4,
+    "exceptions": {}
+   },
+   "location": {
+    "path": "dfcore/comparison.py",
+    "line": 202,
+    "qualname": "_finding_functions"
+   }
+  },
+  {
+   "function": "dfcore/comparison.py:_finding_id",
+   "status": "common",
+   "baseline": {
+    "calls": 12,
+    "resumes": 0,
+    "inclusive_ns": 193200,
+    "self_ns": 193200,
+    "max_depth": 4,
+    "exceptions": {}
+   },
+   "modified": {
+    "calls": 12,
+    "resumes": 0,
+    "inclusive_ns": 237500,
+    "self_ns": 237500,
+    "max_depth": 4,
+    "exceptions": {}
+   },
+   "location": {
+    "path": "dfcore/comparison.py",
+    "line": 58,
+    "qualname": "_finding_id"
+   }
+  },
+  {
+   "function": "dfcore/comparison.py:_function_meta",
+   "status": "common",
+   "baseline": {
+    "calls": 6,
+    "resumes": 0,
+    "inclusive_ns": 34700,
+    "self_ns": 34700,
+    "max_depth": 3,
+    "exceptions": {}
+   },
+   "modified": {
+    "calls": 6,
+    "resumes": 0,
+    "inclusive_ns": 38500,
+    "self_ns": 38500,
+    "max_depth": 3,
+    "exceptions": {}
+   },
+   "location": {
+    "path": "dfcore/comparison.py",
+    "line": 78,
+    "qualname": "_function_meta"
+   }
+  },
+  {
+   "function": "dfcore/comparison.py:_inconclusive_reasons",
+   "status": "added",
+   "baseline": null,
+   "modified": {
+    "calls": 12,
+    "resumes": 0,
+    "inclusive_ns": 271000,
+    "self_ns": 121100,
+    "max_depth": 3,
+    "exceptions": {}
+   },
+   "location": {
+    "path": "dfcore/comparison.py",
+    "line": 211,
+    "qualname": "_inconclusive_reasons"
+   }
+  },
+  {
+   "function": "dfcore/comparison.py:_location",
+   "status": "common",
+   "baseline": {
+    "calls": 36,
+    "resumes": 0,
+    "inclusive_ns": 78400,
+    "self_ns": 78400,
+    "max_depth": 3,
+    "exceptions": {}
+   },
+   "modified": {
+    "calls": 36,
+    "resumes": 0,
+    "inclusive_ns": 86000,
+    "self_ns": 86000,
+    "max_depth": 3,
+    "exceptions": {}
+   },
+   "location": {
+    "path": "dfcore/comparison.py",
+    "line": 227,
+    "qualname": "_location"
+   }
+  },
+  {
+   "function": "dfcore/comparison.py:_pct",
+   "status": "common",
+   "baseline": {
+    "calls": 3,
+    "resumes": 0,
+    "inclusive_ns": 28800,
+    "self_ns": 28800,
+    "max_depth": 3,
+    "exceptions": {}
+   },
+   "modified": {
+    "calls": 3,
+    "resumes": 0,
+    "inclusive_ns": 36300,
+    "self_ns": 36300,
+    "max_depth": 3,
+    "exceptions": {}
+   },
+   "location": {
+    "path": "dfcore/comparison.py",
+    "line": 54,
+    "qualname": "_pct"
+   }
+  },
+  {
+   "function": "dfcore/comparison.py:_ratio",
+   "status": "common",
+   "baseline": {
+    "calls": 34,
+    "resumes": 0,
+    "inclusive_ns": 64000,
+    "self_ns": 64000,
+    "max_depth": 3,
+    "exceptions": {}
+   },
+   "modified": {
+    "calls": 34,
+    "resumes": 0,
+    "inclusive_ns": 67100,
+    "self_ns": 67100,
+    "max_depth": 3,
+    "exceptions": {}
+   },
+   "location": {
+    "path": "dfcore/comparison.py",
+    "line": 47,
+    "qualname": "_ratio"
+   }
+  },
+  {
+   "function": "dfcore/comparison.py:_run_summary",
+   "status": "common",
+   "baseline": {
+    "calls": 6,
+    "resumes": 0,
+    "inclusive_ns": 44100,
+    "self_ns": 44100,
+    "max_depth": 3,
+    "exceptions": {}
+   },
+   "modified": {
+    "calls": 6,
+    "resumes": 0,
+    "inclusive_ns": 41900,
+    "self_ns": 41900,
+    "max_depth": 3,
+    "exceptions": {}
+   },
+   "location": {
+    "path": "dfcore/comparison.py",
+    "line": 86,
+    "qualname": "_run_summary"
+   }
+  },
+  {
+   "function": "dfcore/comparison.py:base_function_id",
+   "status": "added",
+   "baseline": null,
+   "modified": {
+    "calls": 17,
+    "resumes": 0,
+    "inclusive_ns": 39600,
+    "self_ns": 39600,
+    "max_depth": 5,
+    "exceptions": {}
+   },
+   "location": {
+    "path": "dfcore/comparison.py",
+    "line": 196,
+    "qualname": "base_function_id"
+   }
+  },
+  {
+   "function": "dfcore/comparison.py:compare_traces",
+   "status": "common",
+   "baseline": {
+    "calls": 3,
+    "resumes": 0,
+    "inclusive_ns": 1977900,
+    "self_ns": 1206400,
+    "max_depth": 2,
+    "exceptions": {}
+   },
+   "modified": {
+    "calls": 3,
+    "resumes": 0,
+    "inclusive_ns": 2564100,
+    "self_ns": 1390500,
+    "max_depth": 2,
+    "exceptions": {}
+   },
+   "location": {
+    "path": "dfcore/comparison.py",
+    "line": 233,
+    "qualname": "compare_traces"
+   }
+  },
+  {
+   "function": "dfcore/comparison.py:compare_traces.<locals>.<genexpr>@1",
+   "status": "common",
+   "baseline": {
+    "calls": 3,
+    "resumes": 4,
+    "inclusive_ns": 17700,
+    "self_ns": 17700,
+    "max_depth": 3,
+    "exceptions": {}
+   },
+   "modified": {
+    "calls": 3,
+    "resumes": 4,
+    "inclusive_ns": 14100,
+    "self_ns": 14100,
+    "max_depth": 3,
+    "exceptions": {}
+   },
+   "location": {
+    "path": "dfcore/comparison.py",
+    "line": 625,
+    "qualname": "compare_traces.<locals>.<genexpr>"
+   }
+  },
+  {
+   "function": "dfcore/comparison.py:compare_traces.<locals>.<genexpr>@2",
+   "status": "common",
+   "baseline": {
+    "calls": 3,
+    "resumes": 3,
+    "inclusive_ns": 26700,
+    "self_ns": 26700,
+    "max_depth": 3,
+    "exceptions": {}
+   },
+   "modified": {
+    "calls": 3,
+    "resumes": 0,
+    "inclusive_ns": 6200,
+    "self_ns": 6200,
+    "max_depth": 3,
+    "exceptions": {}
+   },
+   "location": {
+    "path": "dfcore/comparison.py",
+    "line": 626,
+    "qualname": "compare_traces.<locals>.<genexpr>"
+   }
+  },
+  {
+   "function": "dfcore/comparison.py:compare_traces.<locals>.<genexpr>@3",
+   "status": "common",
+   "baseline": {
+    "calls": 3,
+    "resumes": 0,
+    "inclusive_ns": 9300,
+    "self_ns": 9300,
+    "max_depth": 3,
+    "exceptions": {}
+   },
+   "modified": {
+    "calls": 3,
+    "resumes": 3,
+    "inclusive_ns": 25500,
+    "self_ns": 25500,
+    "max_depth": 3,
+    "exceptions": {}
+   },
+   "location": {
+    "path": "dfcore/comparison.py",
+    "line": 645,
+    "qualname": "compare_traces.<locals>.<genexpr>"
+   }
+  },
+  {
+   "function": "dfcore/comparison.py:compare_traces.<locals>.<genexpr>@4",
+   "status": "common",
+   "baseline": {
+    "calls": 3,
+    "resumes": 3,
+    "inclusive_ns": 32500,
+    "self_ns": 32500,
+    "max_depth": 3,
+    "exceptions": {}
+   },
+   "modified": {
+    "calls": 3,
+    "resumes": 0,
+    "inclusive_ns": 8100,
+    "self_ns": 8100,
+    "max_depth": 3,
+    "exceptions": {}
+   },
+   "location": {
+    "path": "dfcore/comparison.py",
+    "line": 651,
+    "qualname": "compare_traces.<locals>.<genexpr>"
+   }
+  },
+  {
+   "function": "dfcore/comparison.py:compare_traces.<locals>.<genexpr>@5",
+   "status": "common",
+   "baseline": {
+    "calls": 3,
+    "resumes": 2,
+    "inclusive_ns": 13100,
+    "self_ns": 13100,
+    "max_depth": 3,
+    "exceptions": {}
+   },
+   "modified": {
+    "calls": 3,
+    "resumes": 0,
+    "inclusive_ns": 7600,
+    "self_ns": 7600,
+    "max_depth": 3,
+    "exceptions": {}
+   },
+   "location": {
+    "path": "dfcore/comparison.py",
+    "line": 654,
+    "qualname": "compare_traces.<locals>.<genexpr>"
+   }
+  },
+  {
+   "function": "dfcore/comparison.py:compare_traces.<locals>.<genexpr>@6",
+   "status": "common",
+   "baseline": {
+    "calls": 3,
+    "resumes": 3,
+    "inclusive_ns": 13200,
+    "self_ns": 13200,
+    "max_depth": 3,
+    "exceptions": {}
+   },
+   "modified": {
+    "calls": 3,
+    "resumes": 3,
+    "inclusive_ns": 44700,
+    "self_ns": 44700,
+    "max_depth": 3,
+    "exceptions": {}
+   },
+   "location": {
+    "path": "dfcore/comparison.py",
+    "line": 657,
+    "qualname": "compare_traces.<locals>.<genexpr>"
+   }
+  },
+  {
+   "function": "dfcore/comparison.py:compare_traces.<locals>.<genexpr>@7",
+   "status": "added",
+   "baseline": null,
+   "modified": {
+    "calls": 3,
+    "resumes": 2,
+    "inclusive_ns": 17600,
+    "self_ns": 17600,
+    "max_depth": 3,
+    "exceptions": {}
+   },
+   "location": {
+    "path": "dfcore/comparison.py",
+    "line": 662,
+    "qualname": "compare_traces.<locals>.<genexpr>"
+   }
+  },
+  {
+   "function": "dfcore/comparison.py:compare_traces.<locals>.<genexpr>@8",
+   "status": "added",
+   "baseline": null,
+   "modified": {
+    "calls": 3,
+    "resumes": 3,
+    "inclusive_ns": 15600,
+    "self_ns": 15600,
+    "max_depth": 3,
+    "exceptions": {}
+   },
+   "location": {
+    "path": "dfcore/comparison.py",
+    "line": 663,
+    "qualname": "compare_traces.<locals>.<genexpr>"
+   }
+  },
+  {
+   "function": "dfcore/comparison.py:compare_traces.<locals>.<lambda>@1",
+   "status": "common",
+   "baseline": {
+    "calls": 33,
+    "resumes": 0,
+    "inclusive_ns": 52200,
+    "self_ns": 52200,
+    "max_depth": 3,
+    "exceptions": {}
+   },
+   "modified": {
+    "calls": 33,
+    "resumes": 0,
+    "inclusive_ns": 58100,
+    "self_ns": 58100,
+    "max_depth": 3,
+    "exceptions": {}
+   },
+   "location": {
+    "path": "dfcore/comparison.py",
+    "line": 567,
+    "qualname": "compare_traces.<locals>.<lambda>"
+   }
+  },
+  {
+   "function": "dfcore/comparison.py:compare_traces.<locals>.<lambda>@2",
+   "status": "common",
+   "baseline": {
+    "calls": 12,
+    "resumes": 0,
+    "inclusive_ns": 33500,
+    "self_ns": 33500,
+    "max_depth": 3,
+    "exceptions": {}
+   },
+   "modified": {
+    "calls": 12,
+    "resumes": 0,
+    "inclusive_ns": 24000,
+    "self_ns": 24000,
+    "max_depth": 3,
+    "exceptions": {}
+   },
+   "location": {
+    "path": "dfcore/comparison.py",
+    "line": 618,
+    "qualname": "compare_traces.<locals>.<lambda>"
+   }
+  },
+  {
+   "function": "dfcore/comparison.py:compare_traces.<locals>.add",
+   "status": "common",
+   "baseline": {
+    "calls": 12,
+    "resumes": 0,
+    "inclusive_ns": 267400,
+    "self_ns": 74200,
+    "max_depth": 3,
+    "exceptions": {}
+   },
+   "modified": {
+    "calls": 12,
+    "resumes": 0,
+    "inclusive_ns": 310800,
+    "self_ns": 73300,
+    "max_depth": 3,
+    "exceptions": {}
+   },
+   "location": {
+    "path": "dfcore/comparison.py",
+    "line": 248,
+    "qualname": "compare_traces.<locals>.add"
+   }
+  },
+  {
+   "function": "dfcore/comparison.py:trace_reliability",
+   "status": "added",
+   "baseline": null,
+   "modified": {
+    "calls": 6,
+    "resumes": 0,
+    "inclusive_ns": 46400,
+    "self_ns": 46400,
+    "max_depth": 3,
+    "exceptions": {}
+   },
+   "location": {
+    "path": "dfcore/comparison.py",
+    "line": 128,
+    "qualname": "trace_reliability"
+   }
+  },
+  {
+   "function": "dfcore/limits.py:<module>",
+   "status": "added",
+   "baseline": null,
+   "modified": {
+    "calls": 1,
+    "resumes": 0,
+    "inclusive_ns": 19200,
+    "self_ns": 19200,
+    "max_depth": 2,
+    "exceptions": {}
+   },
+   "location": {
+    "path": "dfcore/limits.py",
+    "line": 1,
+    "qualname": "<module>"
+   }
+  },
+  {
+   "function": "dfcore/recorder.py:<module>",
+   "status": "common",
+   "baseline": {
+    "calls": 1,
+    "resumes": 0,
+    "inclusive_ns": 2291800,
+    "self_ns": 2243600,
+    "max_depth": 2,
+    "exceptions": {}
+   },
+   "modified": {
+    "calls": 1,
+    "resumes": 0,
+    "inclusive_ns": 2206800,
+    "self_ns": 2157500,
+    "max_depth": 2,
+    "exceptions": {}
+   },
+   "location": {
+    "path": "dfcore/recorder.py",
+    "line": 1,
+    "qualname": "<module>"
+   }
+  },
+  {
+   "function": "dfcore/recorder.py:Recorder",
+   "status": "common",
+   "baseline": {
+    "calls": 1,
+    "resumes": 0,
+    "inclusive_ns": 26200,
+    "self_ns": 26200,
+    "max_depth": 3,
+    "exceptions": {}
+   },
+   "modified": {
+    "calls": 1,
+    "resumes": 0,
+    "inclusive_ns": 28200,
+    "self_ns": 28200,
+    "max_depth": 3,
+    "exceptions": {}
+   },
+   "location": {
+    "path": "dfcore/recorder.py",
+    "line": 113,
+    "qualname": "Recorder"
+   }
+  },
+  {
+   "function": "dfcore/recorder.py:RecorderError",
+   "status": "common",
+   "baseline": {
+    "calls": 1,
+    "resumes": 0,
+    "inclusive_ns": 4600,
+    "self_ns": 4600,
+    "max_depth": 3,
+    "exceptions": {}
+   },
+   "modified": {
+    "calls": 1,
+    "resumes": 0,
+    "inclusive_ns": 4500,
+    "self_ns": 4500,
+    "max_depth": 3,
+    "exceptions": {}
+   },
+   "location": {
+    "path": "dfcore/recorder.py",
+    "line": 92,
+    "qualname": "RecorderError"
+   }
+  },
+  {
+   "function": "dfcore/recorder.py:_Aggregate",
+   "status": "common",
+   "baseline": {
+    "calls": 1,
+    "resumes": 0,
+    "inclusive_ns": 12000,
+    "self_ns": 12000,
+    "max_depth": 3,
+    "exceptions": {}
+   },
+   "modified": {
+    "calls": 1,
+    "resumes": 0,
+    "inclusive_ns": 11800,
+    "self_ns": 11800,
+    "max_depth": 3,
+    "exceptions": {}
+   },
+   "location": {
+    "path": "dfcore/recorder.py",
+    "line": 103,
+    "qualname": "_Aggregate"
+   }
+  },
+  {
+   "function": "dfcore/recorder.py:_FunctionKey",
+   "status": "common",
+   "baseline": {
+    "calls": 1,
+    "resumes": 0,
+    "inclusive_ns": 5400,
+    "self_ns": 5400,
+    "max_depth": 3,
+    "exceptions": {}
+   },
+   "modified": {
+    "calls": 1,
+    "resumes": 0,
+    "inclusive_ns": 4800,
+    "self_ns": 4800,
+    "max_depth": 3,
+    "exceptions": {}
+   },
+   "location": {
+    "path": "dfcore/recorder.py",
+    "line": 96,
+    "qualname": "_FunctionKey"
+   }
+  },
+  {
+   "function": "dfcore/schema.py:<module>",
+   "status": "common",
+   "baseline": {
+    "calls": 1,
+    "resumes": 0,
+    "inclusive_ns": 10335100,
+    "self_ns": 8037300,
+    "max_depth": 1,
+    "exceptions": {}
+   },
+   "modified": {
+    "calls": 1,
+    "resumes": 0,
+    "inclusive_ns": 12523700,
+    "self_ns": 10304700,
+    "max_depth": 1,
+    "exceptions": {}
+   },
+   "location": {
+    "path": "dfcore/schema.py",
+    "line": 1,
+    "qualname": "<module>"
+   }
+  },
+  {
+   "function": "dfcore/schema.py:TraceValidationError",
+   "status": "common",
+   "baseline": {
+    "calls": 1,
+    "resumes": 0,
+    "inclusive_ns": 6000,
+    "self_ns": 6000,
+    "max_depth": 2,
+    "exceptions": {}
+   },
+   "modified": {
+    "calls": 1,
+    "resumes": 0,
+    "inclusive_ns": 6100,
+    "self_ns": 6100,
+    "max_depth": 2,
+    "exceptions": {}
+   },
+   "location": {
+    "path": "dfcore/schema.py",
+    "line": 40,
+    "qualname": "TraceValidationError"
+   }
+  },
+  {
+   "function": "dfcore/schema.py:_Problems",
+   "status": "added",
+   "baseline": null,
+   "modified": {
+    "calls": 1,
+    "resumes": 0,
+    "inclusive_ns": 6100,
+    "self_ns": 6100,
+    "max_depth": 2,
+    "exceptions": {}
+   },
+   "location": {
+    "path": "dfcore/schema.py",
+    "line": 261,
+    "qualname": "_Problems"
+   }
+  },
+  {
+   "function": "dfcore/schema.py:_Problems.__init__",
+   "status": "added",
+   "baseline": null,
+   "modified": {
+    "calls": 6,
+    "resumes": 0,
+    "inclusive_ns": 20100,
+    "self_ns": 20100,
+    "max_depth": 4,
+    "exceptions": {}
+   },
+   "location": {
+    "path": "dfcore/schema.py",
+    "line": 264,
+    "qualname": "_Problems.__init__"
+   }
+  },
+  {
+   "function": "dfcore/schema.py:_Problems.raise_if_any",
+   "status": "added",
+   "baseline": null,
+   "modified": {
+    "calls": 60,
+    "resumes": 0,
+    "inclusive_ns": 116500,
+    "self_ns": 116500,
+    "max_depth": 5,
+    "exceptions": {}
+   },
+   "location": {
+    "path": "dfcore/schema.py",
+    "line": 274,
+    "qualname": "_Problems.raise_if_any"
+   }
+  },
+  {
+   "function": "dfcore/schema.py:_in",
+   "status": "added",
+   "baseline": null,
+   "modified": {
+    "calls": 2454,
+    "resumes": 0,
+    "inclusive_ns": 3804800,
+    "self_ns": 3804800,
+    "max_depth": 5,
+    "exceptions": {}
+   },
+   "location": {
+    "path": "dfcore/schema.py",
+    "line": 241,
+    "qualname": "_in"
+   }
+  },
+  {
+   "function": "dfcore/schema.py:_is_count",
+   "status": "added",
+   "baseline": null,
+   "modified": {
+    "calls": 2942,
+    "resumes": 0,
+    "inclusive_ns": 16306700,
+    "self_ns": 10709900,
+    "max_depth": 5,
+    "exceptions": {}
+   },
+   "location": {
+    "path": "dfcore/schema.py",
+    "line": 224,
+    "qualname": "_is_count"
+   }
+  },
+  {
+   "function": "dfcore/schema.py:_is_int",
+   "status": "common",
+   "baseline": {
+    "calls": 7658,
+    "resumes": 0,
+    "inclusive_ns": 11868400,
+    "self_ns": 11868400,
+    "max_depth": 5,
+    "exceptions": {}
+   },
+   "modified": {
+    "calls": 7850,
+    "resumes": 0,
+    "inclusive_ns": 13339900,
+    "self_ns": 13339900,
+    "max_depth": 6,
+    "exceptions": {}
+   },
+   "location": {
+    "path": "dfcore/schema.py",
+    "line": 220,
+    "qualname": "_is_int"
+   }
+  },
+  {
+   "function": "dfcore/schema.py:_is_safe_relative_path",
+   "status": "common",
+   "baseline": {
+    "calls": 65,
+    "resumes": 0,
+    "inclusive_ns": 1628900,
+    "self_ns": 1628900,
+    "max_depth": 4,
+    "exceptions": {}
+   },
+   "modified": {
+    "calls": 65,
+    "resumes": 0,
+    "inclusive_ns": 2269800,
+    "self_ns": 1905100,
+    "max_depth": 5,
+    "exceptions": {}
+   },
+   "location": {
+    "path": "dfcore/schema.py",
+    "line": 246,
+    "qualname": "_is_safe_relative_path"
+   }
+  },
+  {
+   "function": "dfcore/schema.py:_is_safe_relative_path.<locals>.<genexpr>",
+   "status": "added",
+   "baseline": null,
+   "modified": {
+    "calls": 65,
+    "resumes": 65,
+    "inclusive_ns": 226700,
+    "self_ns": 226700,
+    "max_depth": 6,
+    "exceptions": {}
+   },
+   "location": {
+    "path": "dfcore/schema.py",
+    "line": 255,
+    "qualname": "_is_safe_relative_path.<locals>.<genexpr>"
+   }
+  },
+  {
+   "function": "dfcore/schema.py:_is_text",
+   "status": "added",
+   "baseline": null,
+   "modified": {
+    "calls": 220,
+    "resumes": 0,
+    "inclusive_ns": 515700,
+    "self_ns": 515700,
+    "max_depth": 6,
+    "exceptions": {}
+   },
+   "location": {
+    "path": "dfcore/schema.py",
+    "line": 228,
+    "qualname": "_is_text"
+   }
+  },
+  {
+   "function": "dfcore/schema.py:_opt_text",
+   "status": "added",
+   "baseline": null,
+   "modified": {
+    "calls": 36,
+    "resumes": 0,
+    "inclusive_ns": 220300,
+    "self_ns": 135000,
+    "max_depth": 5,
+    "exceptions": {}
+   },
+   "location": {
+    "path": "dfcore/schema.py",
+    "line": 237,
+    "qualname": "_opt_text"
+   }
+  },
+  {
+   "function": "dfcore/schema.py:_validate_completeness",
+   "status": "added",
+   "baseline": null,
+   "modified": {
+    "calls": 6,
+    "resumes": 0,
+    "inclusive_ns": 400600,
+    "self_ns": 200600,
+    "max_depth": 4,
+    "exceptions": {}
+   },
+   "location": {
+    "path": "dfcore/schema.py",
+    "line": 345,
+    "qualname": "_validate_completeness"
+   }
+  },
+  {
+   "function": "dfcore/schema.py:_validate_run",
+   "status": "added",
+   "baseline": null,
+   "modified": {
+    "calls": 6,
+    "resumes": 0,
+    "inclusive_ns": 938300,
+    "self_ns": 199700,
+    "max_depth": 4,
+    "exceptions": {}
+   },
+   "location": {
+    "path": "dfcore/schema.py",
+    "line": 302,
+    "qualname": "_validate_run"
+   }
+  },
+  {
+   "function": "dfcore/schema.py:_validate_status",
+   "status": "added",
+   "baseline": null,
+   "modified": {
+    "calls": 6,
+    "resumes": 0,
+    "inclusive_ns": 186600,
+    "self_ns": 108200,
+    "max_depth": 4,
+    "exceptions": {}
+   },
+   "location": {
+    "path": "dfcore/schema.py",
+    "line": 328,
+    "qualname": "_validate_status"
+   }
+  },
+  {
+   "function": "dfcore/schema.py:validate_trace",
+   "status": "common",
+   "baseline": {
+    "calls": 6,
+    "resumes": 0,
+    "inclusive_ns": 32596600,
+    "self_ns": 18974400,
+    "max_depth": 3,
+    "exceptions": {}
+   },
+   "modified": {
+    "calls": 6,
+    "resumes": 0,
+    "inclusive_ns": 58077800,
+    "self_ns": 26266300,
+    "max_depth": 3,
+    "exceptions": {}
+   },
+   "location": {
+    "path": "dfcore/schema.py",
+    "line": 384,
+    "qualname": "validate_trace"
+   }
+  },
+  {
+   "function": "dfcore/schema.py:validate_trace.<locals>.<genexpr>",
+   "status": "removed",
+   "baseline": {
+    "calls": 59,
+    "resumes": 1,
+    "inclusive_ns": 127800,
+    "self_ns": 124900,
+    "max_depth": 4,
+    "exceptions": {}
+   },
+   "modified": null,
+   "location": {
+    "path": "dfcore/schema.py",
+    "line": 397,
+    "qualname": "validate_trace.<locals>.<genexpr>"
+   }
+  },
+  {
+   "function": "dfcore/schema.py:validate_trace.<locals>.<genexpr>@1",
+   "status": "added",
+   "baseline": null,
+   "modified": {
+    "calls": 59,
+    "resumes": 1,
+    "inclusive_ns": 140500,
+    "self_ns": 130200,
+    "max_depth": 4,
+    "exceptions": {}
+   },
+   "location": {
+    "path": "dfcore/schema.py",
+    "line": 579,
+    "qualname": "validate_trace.<locals>.<genexpr>"
+   }
+  },
+  {
+   "function": "dfcore/schema.py:validate_trace.<locals>.<genexpr>@2",
+   "status": "added",
+   "baseline": null,
+   "modified": {
+    "calls": 6,
+    "resumes": 59,
+    "inclusive_ns": 110900,
+    "self_ns": 110900,
+    "max_depth": 4,
+    "exceptions": {}
+   },
+   "location": {
+    "path": "dfcore/schema.py",
+    "line": 616,
+    "qualname": "validate_trace.<locals>.<genexpr>"
+   }
+  },
+  {
+   "function": "dfcore/schema.py:validate_trace.<locals>.<genexpr>@3",
+   "status": "added",
+   "baseline": null,
+   "modified": {
+    "calls": 6,
+    "resumes": 59,
+    "inclusive_ns": 147700,
+    "self_ns": 147700,
+    "max_depth": 4,
+    "exceptions": {}
+   },
+   "location": {
+    "path": "dfcore/schema.py",
+    "line": 619,
+    "qualname": "validate_trace.<locals>.<genexpr>"
+   }
+  },
+  {
+   "function": "dfcore/schema.py:validate_trace.<locals>.<genexpr>@4",
+   "status": "added",
+   "baseline": null,
+   "modified": {
+    "calls": 6,
+    "resumes": 59,
+    "inclusive_ns": 140500,
+    "self_ns": 140500,
+    "max_depth": 4,
+    "exceptions": {}
+   },
+   "location": {
+    "path": "dfcore/schema.py",
+    "line": 620,
+    "qualname": "validate_trace.<locals>.<genexpr>"
+   }
+  },
+  {
+   "function": "probe.py:<module>",
+   "status": "common",
+   "baseline": {
+    "calls": 1,
+    "resumes": 0,
+    "inclusive_ns": 82775700,
+    "self_ns": 25620600,
+    "max_depth": 0,
+    "exceptions": {}
+   },
+   "modified": {
+    "calls": 1,
+    "resumes": 0,
+    "inclusive_ns": 124632300,
+    "self_ns": 35381100,
+    "max_depth": 0,
+    "exceptions": {}
+   },
+   "location": {
+    "path": "probe.py",
+    "line": 1,
+    "qualname": "<module>"
+   }
+  },
+  {
+   "function": "probe.py:load",
+   "status": "common",
+   "baseline": {
+    "calls": 6,
+    "resumes": 0,
+    "inclusive_ns": 39591100,
+    "self_ns": 6994500,
+    "max_depth": 2,
+    "exceptions": {}
+   },
+   "modified": {
+    "calls": 6,
+    "resumes": 0,
+    "inclusive_ns": 65815200,
+    "self_ns": 7737400,
+    "max_depth": 2,
+    "exceptions": {}
+   },
+   "location": {
+    "path": "probe.py",
+    "line": 16,
+    "qualname": "load"
+   }
+  },
+  {
+   "function": "probe.py:main",
+   "status": "common",
+   "baseline": {
+    "calls": 1,
+    "resumes": 0,
+    "inclusive_ns": 42600200,
+    "self_ns": 1031200,
+    "max_depth": 1,
+    "exceptions": {}
+   },
+   "modified": {
+    "calls": 1,
+    "resumes": 0,
+    "inclusive_ns": 69668700,
+    "self_ns": 1289400,
+    "max_depth": 1,
+    "exceptions": {}
+   },
+   "location": {
+    "path": "probe.py",
+    "line": 22,
+    "qualname": "main"
+   }
+  }
+ ],
+ "edges": [
+  {
+   "caller": null,
+   "callee": "probe.py:<module>",
+   "baseline_calls": 1,
+   "modified_calls": 1,
+   "status": "common"
+  },
+  {
+   "caller": "dfcore/comparison.py:<module>",
+   "callee": "dfcore/comparison.py:Thresholds",
+   "baseline_calls": 1,
+   "modified_calls": 1,
+   "status": "common"
+  },
+  {
+   "caller": "dfcore/comparison.py:<module>",
+   "callee": "dfcore/limits.py:<module>",
+   "baseline_calls": 0,
+   "modified_calls": 1,
+   "status": "added"
+  },
+  {
+   "caller": "dfcore/comparison.py:_finding_functions",
+   "callee": "dfcore/comparison.py:base_function_id",
+   "baseline_calls": 0,
+   "modified_calls": 17,
+   "status": "added"
+  },
+  {
+   "caller": "dfcore/comparison.py:_inconclusive_reasons",
+   "callee": "dfcore/comparison.py:_finding_functions",
+   "baseline_calls": 0,
+   "modified_calls": 12,
+   "status": "added"
+  },
+  {
+   "caller": "dfcore/comparison.py:compare_traces",
+   "callee": "dfcore/comparison.py:_call_increase_severity",
+   "baseline_calls": 3,
+   "modified_calls": 3,
+   "status": "common"
+  },
+  {
+   "caller": "dfcore/comparison.py:compare_traces",
+   "callee": "dfcore/comparison.py:_edges",
+   "baseline_calls": 6,
+   "modified_calls": 6,
+   "status": "common"
+  },
+  {
+   "caller": "dfcore/comparison.py:compare_traces",
+   "callee": "dfcore/comparison.py:_function_meta",
+   "baseline_calls": 6,
+   "modified_calls": 6,
+   "status": "common"
+  },
+  {
+   "caller": "dfcore/comparison.py:compare_traces",
+   "callee": "dfcore/comparison.py:_inconclusive_reasons",
+   "baseline_calls": 0,
+   "modified_calls": 12,
+   "status": "added"
+  },
+  {
+   "caller": "dfcore/comparison.py:compare_traces",
+   "callee": "dfcore/comparison.py:_location",
+   "baseline_calls": 36,
+   "modified_calls": 36,
+   "status": "common"
+  },
+  {
+   "caller": "dfcore/comparison.py:compare_traces",
+   "callee": "dfcore/comparison.py:_pct",
+   "baseline_calls": 3,
+   "modified_calls": 3,
+   "status": "common"
+  },
+  {
+   "caller": "dfcore/comparison.py:compare_traces",
+   "callee": "dfcore/comparison.py:_ratio",
+   "baseline_calls": 34,
+   "modified_calls": 34,
+   "status": "common"
+  },
+  {
+   "caller": "dfcore/comparison.py:compare_traces",
+   "callee": "dfcore/comparison.py:_run_summary",
+   "baseline_calls": 6,
+   "modified_calls": 6,
+   "status": "common"
+  },
+  {
+   "caller": "dfcore/comparison.py:compare_traces",
+   "callee": "dfcore/comparison.py:compare_traces.<locals>.<genexpr>@1",
+   "baseline_calls": 3,
+   "modified_calls": 3,
+   "status": "common"
+  },
+  {
+   "caller": "dfcore/comparison.py:compare_traces",
+   "callee": "dfcore/comparison.py:compare_traces.<locals>.<genexpr>@2",
+   "baseline_calls": 3,
+   "modified_calls": 3,
+   "status": "common"
+  },
+  {
+   "caller": "dfcore/comparison.py:compare_traces",
+   "callee": "dfcore/comparison.py:compare_traces.<locals>.<genexpr>@3",
+   "baseline_calls": 3,
+   "modified_calls": 3,
+   "status": "common"
+  },
+  {
+   "caller": "dfcore/comparison.py:compare_traces",
+   "callee": "dfcore/comparison.py:compare_traces.<locals>.<genexpr>@4",
+   "baseline_calls": 3,
+   "modified_calls": 3,
+   "status": "common"
+  },
+  {
+   "caller": "dfcore/comparison.py:compare_traces",
+   "callee": "dfcore/comparison.py:compare_traces.<locals>.<genexpr>@5",
+   "baseline_calls": 3,
+   "modified_calls": 3,
+   "status": "common"
+  },
+  {
+   "caller": "dfcore/comparison.py:compare_traces",
+   "callee": "dfcore/comparison.py:compare_traces.<locals>.<genexpr>@6",
+   "baseline_calls": 3,
+   "modified_calls": 3,
+   "status": "common"
+  },
+  {
+   "caller": "dfcore/comparison.py:compare_traces",
+   "callee": "dfcore/comparison.py:compare_traces.<locals>.<genexpr>@7",
+   "baseline_calls": 0,
+   "modified_calls": 3,
+   "status": "added"
+  },
+  {
+   "caller": "dfcore/comparison.py:compare_traces",
+   "callee": "dfcore/comparison.py:compare_traces.<locals>.<genexpr>@8",
+   "baseline_calls": 0,
+   "modified_calls": 3,
+   "status": "added"
+  },
+  {
+   "caller": "dfcore/comparison.py:compare_traces",
+   "callee": "dfcore/comparison.py:compare_traces.<locals>.<lambda>@1",
+   "baseline_calls": 33,
+   "modified_calls": 33,
+   "status": "common"
+  },
+  {
+   "caller": "dfcore/comparison.py:compare_traces",
+   "callee": "dfcore/comparison.py:compare_traces.<locals>.<lambda>@2",
+   "baseline_calls": 12,
+   "modified_calls": 12,
+   "status": "common"
+  },
+  {
+   "caller": "dfcore/comparison.py:compare_traces",
+   "callee": "dfcore/comparison.py:compare_traces.<locals>.add",
+   "baseline_calls": 12,
+   "modified_calls": 12,
+   "status": "common"
+  },
+  {
+   "caller": "dfcore/comparison.py:compare_traces",
+   "callee": "dfcore/comparison.py:trace_reliability",
+   "baseline_calls": 0,
+   "modified_calls": 6,
+   "status": "added"
+  },
+  {
+   "caller": "dfcore/comparison.py:compare_traces.<locals>.add",
+   "callee": "dfcore/comparison.py:_finding_id",
+   "baseline_calls": 12,
+   "modified_calls": 12,
+   "status": "common"
+  },
+  {
+   "caller": "dfcore/recorder.py:<module>",
+   "callee": "dfcore/recorder.py:Recorder",
+   "baseline_calls": 1,
+   "modified_calls": 1,
+   "status": "common"
+  },
+  {
+   "caller": "dfcore/recorder.py:<module>",
+   "callee": "dfcore/recorder.py:RecorderError",
+   "baseline_calls": 1,
+   "modified_calls": 1,
+   "status": "common"
+  },
+  {
+   "caller": "dfcore/recorder.py:<module>",
+   "callee": "dfcore/recorder.py:_Aggregate",
+   "baseline_calls": 1,
+   "modified_calls": 1,
+   "status": "common"
+  },
+  {
+   "caller": "dfcore/recorder.py:<module>",
+   "callee": "dfcore/recorder.py:_FunctionKey",
+   "baseline_calls": 1,
+   "modified_calls": 1,
+   "status": "common"
+  },
+  {
+   "caller": "dfcore/schema.py:<module>",
+   "callee": "dfcore/recorder.py:<module>",
+   "baseline_calls": 1,
+   "modified_calls": 1,
+   "status": "common"
+  },
+  {
+   "caller": "dfcore/schema.py:<module>",
+   "callee": "dfcore/schema.py:TraceValidationError",
+   "baseline_calls": 1,
+   "modified_calls": 1,
+   "status": "common"
+  },
+  {
+   "caller": "dfcore/schema.py:<module>",
+   "callee": "dfcore/schema.py:_Problems",
+   "baseline_calls": 0,
+   "modified_calls": 1,
+   "status": "added"
+  },
+  {
+   "caller": "dfcore/schema.py:_is_count",
+   "callee": "dfcore/schema.py:_is_int",
+   "baseline_calls": 0,
+   "modified_calls": 2942,
+   "status": "added"
+  },
+  {
+   "caller": "dfcore/schema.py:_is_safe_relative_path",
+   "callee": "dfcore/schema.py:_is_safe_relative_path.<locals>.<genexpr>",
+   "baseline_calls": 0,
+   "modified_calls": 65,
+   "status": "added"
+  },
+  {
+   "caller": "dfcore/schema.py:_is_safe_relative_path",
+   "callee": "dfcore/schema.py:_is_text",
+   "baseline_calls": 0,
+   "modified_calls": 65,
+   "status": "added"
+  },
+  {
+   "caller": "dfcore/schema.py:_opt_text",
+   "callee": "dfcore/schema.py:_is_text",
+   "baseline_calls": 0,
+   "modified_calls": 30,
+   "status": "added"
+  },
+  {
+   "caller": "dfcore/schema.py:_validate_completeness",
+   "callee": "dfcore/schema.py:_Problems.raise_if_any",
+   "baseline_calls": 0,
+   "modified_calls": 6,
+   "status": "added"
+  },
+  {
+   "caller": "dfcore/schema.py:_validate_completeness",
+   "callee": "dfcore/schema.py:_is_count",
+   "baseline_calls": 0,
+   "modified_calls": 36,
+   "status": "added"
+  },
+  {
+   "caller": "dfcore/schema.py:_validate_run",
+   "callee": "dfcore/schema.py:_is_count",
+   "baseline_calls": 0,
+   "modified_calls": 6,
+   "status": "added"
+  },
+  {
+   "caller": "dfcore/schema.py:_validate_run",
+   "callee": "dfcore/schema.py:_is_safe_relative_path",
+   "baseline_calls": 0,
+   "modified_calls": 6,
+   "status": "added"
+  },
+  {
+   "caller": "dfcore/schema.py:_validate_run",
+   "callee": "dfcore/schema.py:_is_text",
+   "baseline_calls": 0,
+   "modified_calls": 6,
+   "status": "added"
+  },
+  {
+   "caller": "dfcore/schema.py:_validate_run",
+   "callee": "dfcore/schema.py:_opt_text",
+   "baseline_calls": 0,
+   "modified_calls": 30,
+   "status": "added"
+  },
+  {
+   "caller": "dfcore/schema.py:_validate_status",
+   "callee": "dfcore/schema.py:_in",
+   "baseline_calls": 0,
+   "modified_calls": 6,
+   "status": "added"
+  },
+  {
+   "caller": "dfcore/schema.py:_validate_status",
+   "callee": "dfcore/schema.py:_is_count",
+   "baseline_calls": 0,
+   "modified_calls": 6,
+   "status": "added"
+  },
+  {
+   "caller": "dfcore/schema.py:_validate_status",
+   "callee": "dfcore/schema.py:_is_int",
+   "baseline_calls": 0,
+   "modified_calls": 12,
+   "status": "added"
+  },
+  {
+   "caller": "dfcore/schema.py:_validate_status",
+   "callee": "dfcore/schema.py:_opt_text",
+   "baseline_calls": 0,
+   "modified_calls": 6,
+   "status": "added"
+  },
+  {
+   "caller": "dfcore/schema.py:validate_trace",
+   "callee": "dfcore/schema.py:_Problems.__init__",
+   "baseline_calls": 0,
+   "modified_calls": 6,
+   "status": "added"
+  },
+  {
+   "caller": "dfcore/schema.py:validate_trace",
+   "callee": "dfcore/schema.py:_Problems.raise_if_any",
+   "baseline_calls": 0,
+   "modified_calls": 54,
+   "status": "added"
+  },
+  {
+   "caller": "dfcore/schema.py:validate_trace",
+   "callee": "dfcore/schema.py:_in",
+   "baseline_calls": 0,
+   "modified_calls": 2448,
+   "status": "added"
+  },
+  {
+   "caller": "dfcore/schema.py:validate_trace",
+   "callee": "dfcore/schema.py:_is_count",
+   "baseline_calls": 0,
+   "modified_calls": 2893,
+   "status": "added"
+  },
+  {
+   "caller": "dfcore/schema.py:validate_trace",
+   "callee": "dfcore/schema.py:_is_int",
+   "baseline_calls": 7657,
+   "modified_calls": 4896,
+   "status": "common"
+  },
+  {
+   "caller": "dfcore/schema.py:validate_trace",
+   "callee": "dfcore/schema.py:_is_safe_relative_path",
+   "baseline_calls": 65,
+   "modified_calls": 59,
+   "status": "common"
+  },
+  {
+   "caller": "dfcore/schema.py:validate_trace",
+   "callee": "dfcore/schema.py:_is_text",
+   "baseline_calls": 0,
+   "modified_calls": 118,
+   "status": "added"
+  },
+  {
+   "caller": "dfcore/schema.py:validate_trace",
+   "callee": "dfcore/schema.py:_validate_completeness",
+   "baseline_calls": 0,
+   "modified_calls": 6,
+   "status": "added"
+  },
+  {
+   "caller": "dfcore/schema.py:validate_trace",
+   "callee": "dfcore/schema.py:_validate_run",
+   "baseline_calls": 0,
+   "modified_calls": 6,
+   "status": "added"
+  },
+  {
+   "caller": "dfcore/schema.py:validate_trace",
+   "callee": "dfcore/schema.py:_validate_status",
+   "baseline_calls": 0,
+   "modified_calls": 6,
+   "status": "added"
+  },
+  {
+   "caller": "dfcore/schema.py:validate_trace",
+   "callee": "dfcore/schema.py:validate_trace.<locals>.<genexpr>",
+   "baseline_calls": 59,
+   "modified_calls": 0,
+   "status": "removed"
+  },
+  {
+   "caller": "dfcore/schema.py:validate_trace",
+   "callee": "dfcore/schema.py:validate_trace.<locals>.<genexpr>@1",
+   "baseline_calls": 0,
+   "modified_calls": 59,
+   "status": "added"
+  },
+  {
+   "caller": "dfcore/schema.py:validate_trace",
+   "callee": "dfcore/schema.py:validate_trace.<locals>.<genexpr>@2",
+   "baseline_calls": 0,
+   "modified_calls": 6,
+   "status": "added"
+  },
+  {
+   "caller": "dfcore/schema.py:validate_trace",
+   "callee": "dfcore/schema.py:validate_trace.<locals>.<genexpr>@3",
+   "baseline_calls": 0,
+   "modified_calls": 6,
+   "status": "added"
+  },
+  {
+   "caller": "dfcore/schema.py:validate_trace",
+   "callee": "dfcore/schema.py:validate_trace.<locals>.<genexpr>@4",
+   "baseline_calls": 0,
+   "modified_calls": 6,
+   "status": "added"
+  },
+  {
+   "caller": "dfcore/schema.py:validate_trace.<locals>.<genexpr>",
+   "callee": "dfcore/schema.py:_is_int",
+   "baseline_calls": 1,
+   "modified_calls": 0,
+   "status": "removed"
+  },
+  {
+   "caller": "dfcore/schema.py:validate_trace.<locals>.<genexpr>@1",
+   "callee": "dfcore/schema.py:_is_count",
+   "baseline_calls": 0,
+   "modified_calls": 1,
+   "status": "added"
+  },
+  {
+   "caller": "dfcore/schema.py:validate_trace.<locals>.<genexpr>@1",
+   "callee": "dfcore/schema.py:_is_text",
+   "baseline_calls": 0,
+   "modified_calls": 1,
+   "status": "added"
+  },
+  {
+   "caller": "probe.py:<module>",
+   "callee": "dfcore/__init__.py:<module>",
+   "baseline_calls": 1,
+   "modified_calls": 1,
+   "status": "common"
+  },
+  {
+   "caller": "probe.py:<module>",
+   "callee": "dfcore/comparison.py:<module>",
+   "baseline_calls": 1,
+   "modified_calls": 1,
+   "status": "common"
+  },
+  {
+   "caller": "probe.py:<module>",
+   "callee": "dfcore/schema.py:<module>",
+   "baseline_calls": 1,
+   "modified_calls": 1,
+   "status": "common"
+  },
+  {
+   "caller": "probe.py:<module>",
+   "callee": "probe.py:main",
+   "baseline_calls": 1,
+   "modified_calls": 1,
+   "status": "common"
+  },
+  {
+   "caller": "probe.py:load",
+   "callee": "dfcore/schema.py:validate_trace",
+   "baseline_calls": 6,
+   "modified_calls": 6,
+   "status": "common"
+  },
+  {
+   "caller": "probe.py:main",
+   "callee": "dfcore/comparison.py:compare_traces",
+   "baseline_calls": 3,
+   "modified_calls": 3,
+   "status": "common"
+  },
+  {
+   "caller": "probe.py:main",
+   "callee": "probe.py:load",
+   "baseline_calls": 6,
+   "modified_calls": 6,
+   "status": "common"
+  }
+ ]
+}

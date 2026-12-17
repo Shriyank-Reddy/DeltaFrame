@@ -1,0 +1,475 @@
+{
+ "format": "deltaframe.comparison",
+ "schema_version": 1,
+ "baseline": {
+  "run_id": "25dc68e3-08bd-4b95-aedc-e72eade80b3b",
+  "label": "baseline",
+  "script": "main.py",
+  "python": "3.14.7",
+  "git": null,
+  "outcome": "completed",
+  "exit_code": 0,
+  "exception_type": null,
+  "wall_duration_ns": 11016400,
+  "complete": true,
+  "truncated": false,
+  "totals": {
+   "calls": 192,
+   "functions": 10,
+   "edges": 10,
+   "max_depth": 6,
+   "exceptions": 0
+  },
+  "reliability": {
+   "reliable": true,
+   "timeline_truncated": false,
+   "recorded_invocations": 252,
+   "dropped_invocations": 0,
+   "issues": []
+  }
+ },
+ "modified": {
+  "run_id": "c1f492a7-a880-4be9-8e28-d15654b94c04",
+  "label": "modified",
+  "script": "main.py",
+  "python": "3.14.7",
+  "git": null,
+  "outcome": "completed",
+  "exit_code": 0,
+  "exception_type": null,
+  "wall_duration_ns": 14977200,
+  "complete": true,
+  "truncated": false,
+  "totals": {
+   "calls": 605,
+   "functions": 10,
+   "edges": 10,
+   "max_depth": 6,
+   "exceptions": 0
+  },
+  "reliability": {
+   "reliable": true,
+   "timeline_truncated": false,
+   "recorded_invocations": 665,
+   "dropped_invocations": 0,
+   "issues": []
+  }
+ },
+ "summary": {
+  "verdict": "regression",
+  "same_recording": false,
+  "identical_structure": false,
+  "worst_regression_severity": "high",
+  "worst_inconclusive_severity": null,
+  "inconclusive_findings": 0,
+  "advisory_findings": 0,
+  "worst_advisory_severity": null,
+  "findings_by_severity": {
+   "critical": 0,
+   "high": 2,
+   "medium": 0,
+   "low": 0,
+   "info": 0
+  },
+  "regressions": 2,
+  "improvements": 0,
+  "functions_added": 0,
+  "functions_removed": 0,
+  "functions_with_changed_calls": 2,
+  "edges_added": 0,
+  "edges_removed": 0,
+  "total_calls": {
+   "baseline": 192,
+   "modified": 605
+  },
+  "max_depth": {
+   "baseline": 6,
+   "modified": 6
+  }
+ },
+ "thresholds": {
+  "timing_min_relative": 0.5,
+  "timing_min_absolute_ns": 5000000,
+  "new_function_min_calls": 1000,
+  "new_function_min_share": 0.05,
+  "total_calls_min_added": 1000,
+  "total_calls_min_relative": 0.1
+ },
+ "caveats": [],
+ "findings": [
+  {
+   "id": "908fb5553701",
+   "kind": "call_count_increased",
+   "severity": "high",
+   "direction": "regression",
+   "confidence": "deterministic",
+   "title": "rules.py:parse_rules is called 60 times instead of 1",
+   "function": "rules.py:parse_rules",
+   "location": {
+    "path": "rules.py",
+    "line": 19,
+    "qualname": "parse_rules"
+   },
+   "evidence": {
+    "baseline_calls": 1,
+    "modified_calls": 60,
+    "additional_calls": 59,
+    "ratio": 60.0,
+    "relative_change": 59.0,
+    "relative_change_text": "+5900.0%"
+   },
+   "rule": "added >= 10 calls and modified/baseline >= 5x",
+   "inconclusive": false,
+   "inconclusive_reasons": []
+  },
+  {
+   "id": "f549c7149d9f",
+   "kind": "call_count_increased",
+   "severity": "high",
+   "direction": "regression",
+   "confidence": "deterministic",
+   "title": "rules.py:parse_rule is called 360 times instead of 6",
+   "function": "rules.py:parse_rule",
+   "location": {
+    "path": "rules.py",
+    "line": 14,
+    "qualname": "parse_rule"
+   },
+   "evidence": {
+    "baseline_calls": 6,
+    "modified_calls": 360,
+    "additional_calls": 354,
+    "ratio": 60.0,
+    "relative_change": 59.0,
+    "relative_change_text": "+5900.0%"
+   },
+   "rule": "added >= 10 calls and modified/baseline >= 5x",
+   "inconclusive": false,
+   "inconclusive_reasons": []
+  }
+ ],
+ "functions": [
+  {
+   "function": "main.py:<module>",
+   "status": "common",
+   "baseline": {
+    "calls": 1,
+    "resumes": 0,
+    "inclusive_ns": 4284300,
+    "self_ns": 1109400,
+    "max_depth": 0,
+    "exceptions": {}
+   },
+   "modified": {
+    "calls": 1,
+    "resumes": 0,
+    "inclusive_ns": 6952600,
+    "self_ns": 1349300,
+    "max_depth": 0,
+    "exceptions": {}
+   },
+   "location": {
+    "path": "main.py",
+    "line": 1,
+    "qualname": "<module>"
+   }
+  },
+  {
+   "function": "main.py:main",
+   "status": "common",
+   "baseline": {
+    "calls": 1,
+    "resumes": 0,
+    "inclusive_ns": 2096100,
+    "self_ns": 766400,
+    "max_depth": 1,
+    "exceptions": {}
+   },
+   "modified": {
+    "calls": 1,
+    "resumes": 0,
+    "inclusive_ns": 4116900,
+    "self_ns": 739600,
+    "max_depth": 1,
+    "exceptions": {}
+   },
+   "location": {
+    "path": "main.py",
+    "line": 13,
+    "qualname": "main"
+   }
+  },
+  {
+   "function": "main.py:order_lines",
+   "status": "common",
+   "baseline": {
+    "calls": 1,
+    "resumes": 60,
+    "inclusive_ns": 132100,
+    "self_ns": 132100,
+    "max_depth": 2,
+    "exceptions": {}
+   },
+   "modified": {
+    "calls": 1,
+    "resumes": 60,
+    "inclusive_ns": 153000,
+    "self_ns": 153000,
+    "max_depth": 2,
+    "exceptions": {}
+   },
+   "location": {
+    "path": "main.py",
+    "line": 8,
+    "qualname": "order_lines"
+   }
+  },
+  {
+   "function": "pricing.py:<module>",
+   "status": "common",
+   "baseline": {
+    "calls": 1,
+    "resumes": 0,
+    "inclusive_ns": 1078800,
+    "self_ns": 1069200,
+    "max_depth": 1,
+    "exceptions": {}
+   },
+   "modified": {
+    "calls": 1,
+    "resumes": 0,
+    "inclusive_ns": 1486400,
+    "self_ns": 1475000,
+    "max_depth": 1,
+    "exceptions": {}
+   },
+   "location": {
+    "path": "pricing.py",
+    "line": 1,
+    "qualname": "<module>"
+   }
+  },
+  {
+   "function": "pricing.py:discount_for",
+   "status": "common",
+   "baseline": {
+    "calls": 60,
+    "resumes": 0,
+    "inclusive_ns": 954400,
+    "self_ns": 762300,
+    "max_depth": 3,
+    "exceptions": {}
+   },
+   "modified": {
+    "calls": 60,
+    "resumes": 0,
+    "inclusive_ns": 2958500,
+    "self_ns": 262900,
+    "max_depth": 3,
+    "exceptions": {}
+   },
+   "location": {
+    "path": "pricing.py",
+    "line": 14,
+    "qualname": "discount_for"
+   }
+  },
+  {
+   "function": "pricing.py:get_rules",
+   "status": "common",
+   "baseline": {
+    "calls": 60,
+    "resumes": 0,
+    "inclusive_ns": 192100,
+    "self_ns": 110700,
+    "max_depth": 4,
+    "exceptions": {}
+   },
+   "modified": {
+    "calls": 60,
+    "resumes": 0,
+    "inclusive_ns": 2695600,
+    "self_ns": 269100,
+    "max_depth": 4,
+    "exceptions": {}
+   },
+   "location": {
+    "path": "pricing.py",
+    "line": 10,
+    "qualname": "get_rules"
+   }
+  },
+  {
+   "function": "pricing.py:line_total",
+   "status": "common",
+   "baseline": {
+    "calls": 60,
+    "resumes": 0,
+    "inclusive_ns": 1197600,
+    "self_ns": 243200,
+    "max_depth": 2,
+    "exceptions": {}
+   },
+   "modified": {
+    "calls": 60,
+    "resumes": 0,
+    "inclusive_ns": 3224300,
+    "self_ns": 265800,
+    "max_depth": 2,
+    "exceptions": {}
+   },
+   "location": {
+    "path": "pricing.py",
+    "line": 21,
+    "qualname": "line_total"
+   }
+  },
+  {
+   "function": "rules.py:<module>",
+   "status": "common",
+   "baseline": {
+    "calls": 1,
+    "resumes": 0,
+    "inclusive_ns": 9600,
+    "self_ns": 9600,
+    "max_depth": 2,
+    "exceptions": {}
+   },
+   "modified": {
+    "calls": 1,
+    "resumes": 0,
+    "inclusive_ns": 11400,
+    "self_ns": 11400,
+    "max_depth": 2,
+    "exceptions": {}
+   },
+   "location": {
+    "path": "rules.py",
+    "line": 1,
+    "qualname": "<module>"
+   }
+  },
+  {
+   "function": "rules.py:parse_rule",
+   "status": "common",
+   "baseline": {
+    "calls": 6,
+    "resumes": 0,
+    "inclusive_ns": 25300,
+    "self_ns": 25300,
+    "max_depth": 6,
+    "exceptions": {}
+   },
+   "modified": {
+    "calls": 360,
+    "resumes": 0,
+    "inclusive_ns": 1233900,
+    "self_ns": 1233900,
+    "max_depth": 6,
+    "exceptions": {}
+   },
+   "location": {
+    "path": "rules.py",
+    "line": 14,
+    "qualname": "parse_rule"
+   }
+  },
+  {
+   "function": "rules.py:parse_rules",
+   "status": "common",
+   "baseline": {
+    "calls": 1,
+    "resumes": 0,
+    "inclusive_ns": 81400,
+    "self_ns": 56100,
+    "max_depth": 5,
+    "exceptions": {}
+   },
+   "modified": {
+    "calls": 60,
+    "resumes": 0,
+    "inclusive_ns": 2426500,
+    "self_ns": 1192600,
+    "max_depth": 5,
+    "exceptions": {}
+   },
+   "location": {
+    "path": "rules.py",
+    "line": 19,
+    "qualname": "parse_rules"
+   }
+  }
+ ],
+ "edges": [
+  {
+   "caller": null,
+   "callee": "main.py:<module>",
+   "baseline_calls": 1,
+   "modified_calls": 1,
+   "status": "common"
+  },
+  {
+   "caller": "main.py:<module>",
+   "callee": "main.py:main",
+   "baseline_calls": 1,
+   "modified_calls": 1,
+   "status": "common"
+  },
+  {
+   "caller": "main.py:<module>",
+   "callee": "pricing.py:<module>",
+   "baseline_calls": 1,
+   "modified_calls": 1,
+   "status": "common"
+  },
+  {
+   "caller": "main.py:main",
+   "callee": "main.py:order_lines",
+   "baseline_calls": 1,
+   "modified_calls": 1,
+   "status": "common"
+  },
+  {
+   "caller": "main.py:main",
+   "callee": "pricing.py:line_total",
+   "baseline_calls": 60,
+   "modified_calls": 60,
+   "status": "common"
+  },
+  {
+   "caller": "pricing.py:<module>",
+   "callee": "rules.py:<module>",
+   "baseline_calls": 1,
+   "modified_calls": 1,
+   "status": "common"
+  },
+  {
+   "caller": "pricing.py:discount_for",
+   "callee": "pricing.py:get_rules",
+   "baseline_calls": 60,
+   "modified_calls": 60,
+   "status": "common"
+  },
+  {
+   "caller": "pricing.py:get_rules",
+   "callee": "rules.py:parse_rules",
+   "baseline_calls": 1,
+   "modified_calls": 60,
+   "status": "common"
+  },
+  {
+   "caller": "pricing.py:line_total",
+   "callee": "pricing.py:discount_for",
+   "baseline_calls": 60,
+   "modified_calls": 60,
+   "status": "common"
+  },
+  {
+   "caller": "rules.py:parse_rules",
+   "callee": "rules.py:parse_rule",
+   "baseline_calls": 6,
+   "modified_calls": 360,
+   "status": "common"
+  }
+ ]
+}
