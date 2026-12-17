@@ -230,3 +230,27 @@ def test_rename_detection_is_bounded(project, monkeypatch):
     cmp = comparison.compare_traces(a, b)
     assert kinds(cmp, "possible_rename") == []
     assert any("rename/move detection skipped" in c for c in cmp["caveats"])
+
+
+def test_more_escapes_of_an_existing_exception_type_is_medium(project):
+    src = """
+def risky(i):
+    if i % {k} == 0:
+        raise ValueError()
+def main():
+    for i in range(12):
+        try:
+            risky(i)
+        except ValueError:
+            pass
+main()
+"""
+    a = rec(project, src.format(k=6), "a")  # raises for i = 0, 6
+    b = rec(project, src.format(k=3), "b")  # raises for i = 0, 3, 6, 9
+    [f] = kinds(compare_traces(a, b), "exception_count_increased")
+    assert f["severity"] == "medium"
+    assert f["evidence"] == {
+        "exception_type": "ValueError",
+        "baseline_count": 2,
+        "modified_count": 4,
+    }

@@ -438,3 +438,63 @@ def test_recorder_reports_when_no_tool_id_is_free(tmp_path):
     finally:
         for tool in taken:
             sys.monitoring.free_tool_id(tool)
+
+
+def test_generator_throw_and_close_are_not_counted_as_exceptions(project):
+    root = project(
+        {
+            "main.py": """
+            def gen():
+                try:
+                    yield 1
+                except ValueError:
+                    yield 2
+                yield 3
+
+            def first_only():
+                for x in gen():
+                    return x
+
+            g = gen()
+            next(g)
+            g.throw(ValueError)
+            g.close()
+            first_only()
+            """
+        }
+    )
+    t = record(root).trace
+    a = fn_aggs(t)["main.py:gen"]
+    assert a["calls"] == 2
+    assert a["exceptions"] == {}
+    segments = [
+        (i["entry"], i["status"])
+        for i in t["invocations"]
+        if t["functions"][i["fn"]]["qualname"] == "gen"
+    ]
+    assert segments == [
+        ("call", "yield"),
+        ("throw", "yield"),  # ValueError thrown in and handled inside the generator
+        ("throw", "closed"),  # g.close()
+        ("call", "yield"),
+        ("throw", "closed"),  # abandoned generator closed after first_only returns
+    ]
+
+
+def test_exception_thrown_into_generator_that_escapes_is_counted(project):
+    root = project(
+        {
+            "main.py": """
+            def gen():
+                yield 1
+            g = gen()
+            next(g)
+            try:
+                g.throw(KeyError("k"))
+            except KeyError:
+                pass
+            """
+        }
+    )
+    a = fn_aggs(record(root).trace)["main.py:gen"]
+    assert a["exceptions"] == {"KeyError": 1}

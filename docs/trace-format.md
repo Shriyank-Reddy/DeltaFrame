@@ -85,7 +85,7 @@ segment (`entry` = `resume` or `throw`) that ends at the next `yield` or at the 
 | `depth` | int | 0 for top-level; otherwise exactly `parent.depth + 1` |
 | `start_ns` | int ≥ 0 | offset from recording start |
 | `duration_ns` | int ≥ 0 | must end no later than the parent (unless `unclosed`) |
-| `status` | string | `return`, `exception`, `yield`, `unclosed` |
+| `status` | string | `return`, `exception`, `yield`, `closed` (a generator/coroutine finished by `close()` / `GeneratorExit`; not counted as an exception), `unclosed` |
 | `entry` | string | `call`, `resume`, `throw` |
 
 ## `aggregates`

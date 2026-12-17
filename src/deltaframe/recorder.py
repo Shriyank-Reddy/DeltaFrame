@@ -290,6 +290,11 @@ class Recorder:
             return
         if self._resolve(code) is None:
             return
+        if isinstance(exc, GeneratorExit):
+            # gen.close() (explicit, or when an unfinished generator is collected) is normal
+            # control flow, not a failure: record the segment as "closed", not an exception.
+            self._exit(code, "closed", None)
+            return
         # Only the exception *type* is kept; messages can contain sensitive data.
         etype = type(exc)
         name = etype.__qualname__

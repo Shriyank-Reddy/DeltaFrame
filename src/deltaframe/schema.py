@@ -19,7 +19,7 @@ SCHEMA_VERSION = 1
 SUPPORTED_SCHEMA_VERSIONS = frozenset({1})
 
 OUTCOMES = frozenset({"completed", "exit", "exception", "interrupted"})
-INVOCATION_STATUSES = frozenset({"return", "exception", "yield", "unclosed"})
+INVOCATION_STATUSES = frozenset({"return", "exception", "yield", "closed", "unclosed"})
 INVOCATION_ENTRIES = frozenset({"call", "resume", "throw"})
 
 # Hard limits applied when *loading* traces. They protect the comparison engine and any
