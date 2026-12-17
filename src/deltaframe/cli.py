@@ -20,11 +20,13 @@ import argparse
 import json
 import shutil
 import sys
+from collections.abc import Callable
 from pathlib import Path
 
 from deltaframe import __version__
 from deltaframe.comparison import SEVERITY_ORDER, Thresholds, compare_traces, severity_at_least
 from deltaframe.recorder import DEFAULT_MAX_INVOCATIONS, RecorderError
+from deltaframe.repeats import MAX_REPEATS, RepeatRuns
 from deltaframe.reporting import (
     render_call_tree,
     render_comparison_markdown,
@@ -69,6 +71,20 @@ def _positive_int(text: str) -> int:
     if v < 0:
         raise argparse.ArgumentTypeError("must be >= 0")
     return v
+
+
+def _bounded(low: int, high: int) -> Callable[[str], int]:
+    def parse(text: str) -> int:
+        v = _positive_int(text)
+        if not low <= v <= high:
+            raise argparse.ArgumentTypeError(f"must be between {low} and {high}")
+        return v
+
+    return parse
+
+
+_repeat_count = _bounded(1, MAX_REPEATS)
+_warmup_count = _bounded(0, 10)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -180,6 +196,19 @@ def build_parser() -> argparse.ArgumentParser:
         type=_positive_int,
         default=DEFAULT_MAX_INVOCATIONS,
         help="as for record",
+    )
+    cr.add_argument(
+        "--repeat",
+        type=_repeat_count,
+        default=1,
+        help="record each revision N times (2-50) in alternating order; timing findings then "
+        "use paired medians and structural facts that vary between runs are inconclusive",
+    )
+    cr.add_argument(
+        "--warmup",
+        type=_warmup_count,
+        default=0,
+        help="discarded warm-up recordings of each revision before the measured ones (0-10)",
     )
     cr.add_argument("--dry-run", action="store_true", help="resolve and check, then print the plan")
     cr.add_argument("--show-info", action="store_true", help="also print informational findings")
@@ -314,7 +343,13 @@ def cmd_compare_revisions(args: argparse.Namespace) -> int:
         print(describe_plan(plan))
         return EXIT_OK
     save_dir = Path(args.save_traces) if args.save_traces else None
-    saved = [save_dir / f"{side}.json" for side in ("baseline", "modified")] if save_dir else []
+    n = args.repeat
+    names = [
+        f"{side}.json" if i == 0 else f"{side}-run{i + 1}.json"
+        for i in range(n)
+        for side in ("baseline", "modified")
+    ]
+    saved = [save_dir / name for name in names] if save_dir else []
     for path in [args.out, args.markdown, *saved]:
         if path and Path(path).exists() and not args.force:
             _err(f"{path} already exists (use --force to overwrite)")
@@ -324,26 +359,48 @@ def cmd_compare_revisions(args: argparse.Namespace) -> int:
     for rev in plan.revisions:
         _note(f"{rev.side}: {rev.ref} -> {rev.commit[:12]}")
 
+    base_rev, head_rev = plan.revisions
+    orders: list[str] = []
     with Workspace(plan) as ws:
         try:
-            runs = []
-            for order, rev in enumerate(plan.revisions):
-                ws.add(rev)
-                runs.append(record_side(plan, ws, rev, 0, order, _note))
+            ws.add(base_rev)
+            ws.add(head_rev)
+            step = 0
+            for k in range(args.warmup):
+                pair = (base_rev, head_rev) if k % 2 == 0 else (head_rev, base_rev)
+                for rev in pair:
+                    record_side(plan, ws, rev, f"warm-up {k + 1}", step, _note)
+                    step += 1
+            runs = []  # baseline, modified for run 1, then run 2, ...
+            for i in range(n):
+                # Alternate A/B and B/A so drift (caches, thermal state) affects both sides.
+                ab = i % 2 == 0
+                orders.append("AB" if ab else "BA")
+                done = {}
+                for rev in (base_rev, head_rev) if ab else (head_rev, base_rev):
+                    label = f"run {i + 1}/{n}" if n > 1 else "run"
+                    done[rev.side] = record_side(plan, ws, rev, label, step, _note)
+                    step += 1
+                runs += [done["baseline"], done["modified"]]
         except RunFailed as exc:
             _err(str(exc))
             return EXIT_TARGET_FAILED
         except RevisionError as exc:
             _err(str(exc))
             return EXIT_USAGE
-        baseline = load_trace(runs[0].trace_path, _max_bytes(args))
-        modified = load_trace(runs[1].trace_path, _max_bytes(args))
+        traces = [load_trace(r.trace_path, _max_bytes(args)) for r in runs]
         if save_dir:
             save_dir.mkdir(parents=True, exist_ok=True)
             for run, dest in zip(runs, saved, strict=True):
                 shutil.copyfile(run.trace_path, dest)
             _note(f"recordings saved to {save_dir}")
-    result = compare_traces(baseline, modified, Thresholds())
+    baseline, modified = traces[0], traces[1]
+    repeats = (
+        RepeatRuns(traces[0::2], traces[1::2], warmups=args.warmup, orders=orders)
+        if n > 1
+        else None
+    )
+    result = compare_traces(baseline, modified, Thresholds(), repeats)
     if args.out:
         write_json(result, args.out, overwrite=args.force)
     if args.markdown:

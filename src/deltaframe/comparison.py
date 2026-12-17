@@ -7,7 +7,9 @@ and are intentionally simple enough to verify by hand.
 Structural facts (which functions ran, who called whom, how many times, how deep, which
 exceptions escaped) are deterministic for deterministic programs and are reported with
 full severity. Timing facts come from one instrumented run per side; they are reported
-as *unconfirmed* and their severity is capped at ``low``.
+as *unconfirmed* and their severity is capped at ``low``. With repeated runs
+(``repeats=``) timing findings use paired medians instead and are reported as
+*repeated*, still capped at ``low``; see ``deltaframe.repeats``.
 
 When a trace is unreliable in a specific way (project code also ran on other threads, call
 and return events did not pair up, a recorder limit was reached) the findings that depend
@@ -24,6 +26,8 @@ from dataclasses import dataclass
 from typing import Any
 
 from deltaframe.limits import MAX_FOREIGN_FUNCTIONS_LISTED
+from deltaframe.repeats import RepeatRuns, timing_rows
+from deltaframe.repeats import summary as repeat_summary
 
 COMPARISON_FORMAT = "deltaframe.comparison"
 COMPARISON_SCHEMA_VERSION = 1
@@ -234,9 +238,19 @@ def compare_traces(
     baseline: dict[str, Any],
     modified: dict[str, Any],
     thresholds: Thresholds | None = None,
+    repeats: RepeatRuns | None = None,
 ) -> dict[str, Any]:
-    """Compare two *validated* traces and return a comparison document."""
+    """Compare two *validated* traces and return a comparison document.
+
+    ``repeats`` holds all recordings of each side when the revisions were recorded several
+    times; ``baseline`` and ``modified`` must be its first pair.
+    """
     th = thresholds or Thresholds()
+    if repeats is not None and (
+        repeats.baselines[0] is not baseline or repeats.modifieds[0] is not modified
+    ):
+        raise ValueError("baseline and modified must be the first pair of the repeated runs")
+    timing = {r["function"]: r for r in timing_rows(repeats)} if repeats else {}
     b_aggs = baseline["aggregates"]["functions"]
     m_aggs = modified["aggregates"]["functions"]
     b_meta, m_meta = _function_meta(baseline), _function_meta(modified)
@@ -479,6 +493,9 @@ def compare_traces(
                     location=loc,
                 )
 
+        if repeats is not None:
+            _repeated_timing(add, fid, loc, timing[fid], th)
+            continue
         # Timing: single-run, instrumented measurements. Never above "low".
         bi, mi = b["inclusive_ns"], m["inclusive_ns"]
         diff = mi - bi
@@ -610,8 +627,25 @@ def compare_traces(
                 f"{side} trace is unreliable ({issue['code']}): {issue['detail']}; affects "
                 f"{issue['affects']}. Findings that depend on it are marked inconclusive"
             )
+    rep = repeat_summary(repeats, list(timing.values())) if repeats else None
+    if rep is not None:
+        var_b, var_m = rep["variability"]["baseline"], rep["variability"]["modified"]
+        if not (var_b["stable"] and var_m["stable"]):
+            caveats.append(
+                f"over {repeats.n} runs per side, {var_b['varying_functions']} baseline and "
+                f"{var_m['varying_functions']} modified functions had call counts, call paths "
+                "or exceptions that differed between runs of the same revision"
+                + (
+                    "; the program outcome also varied"
+                    if var_b["outcome_varies"] or var_m["outcome_varies"]
+                    else ""
+                )
+                + ". Findings that depend on them are marked inconclusive"
+            )
     for f in findings:
         reasons = _inconclusive_reasons(f, [b_rel, m_rel])
+        if rep is not None and _varies(f, rep["variability"]):
+            reasons.append("varies_between_runs")
         f["inconclusive"] = bool(reasons)
         f["inconclusive_reasons"] = reasons
 
@@ -672,7 +706,68 @@ def compare_traces(
         "findings": findings,
         "functions": function_rows,
         "edges": edge_rows,
+        **({"repeat": rep} if rep is not None else {}),
     }
+
+
+_TIMING_KINDS = frozenset({"inclusive_time_increased", "inclusive_time_decreased"})
+
+
+def _varies(f: dict[str, Any], var: dict[str, Any]) -> bool:
+    """Whether a structural finding depends on facts that differed between repeated runs."""
+    if f["kind"] in _TIMING_KINDS:
+        return False  # timing findings already require every pair to agree
+    sides = (var["baseline"], var["modified"])
+    if f["kind"] == "outcome_changed":
+        return any(v["outcome_varies"] for v in sides)
+    if any(v["functions_truncated"] for v in sides):
+        return any(not v["stable"] for v in sides)
+    names = _finding_functions(f)
+    return any(names.intersection(base_function_id(n) for n in v["functions"]) for v in sides)
+
+
+def _repeated_timing(add: Any, fid: str, loc: Any, row: dict[str, Any], th: Thresholds) -> None:
+    """Timing finding from paired repeated runs: consistent direction in every pair."""
+    n = row["runs"]
+    bmed, mmed, dmed = (
+        row["baseline_median_ns"],
+        row["modified_median_ns"],
+        row["paired_delta_median_ns"],
+    )
+    rel = None if bmed == 0 else dmed / bmed
+    big = abs(dmed) >= th.timing_min_absolute_ns and (
+        rel is None or abs(rel) >= th.timing_min_relative
+    )
+    slower = row["pairs_slower"] == n
+    faster = row["pairs_faster"] == n
+    if not big or not (slower or faster) or (dmed > 0) != slower:
+        return
+    add(
+        "inclusive_time_increased" if slower else "inclusive_time_decreased",
+        fid,
+        "low" if slower else "info",
+        "regression" if slower else "improvement",
+        f"{fid} took a median {mmed / 1e6:.2f} ms instead of {bmed / 1e6:.2f} ms over {n} paired "
+        "runs (instrumented)",
+        {
+            "baseline_inclusive_ns": bmed,
+            "modified_inclusive_ns": mmed,
+            "delta_ns": dmed,
+            "relative_change": rel,
+            "relative_change_text": _pct(rel),
+            "runs": n,
+            "baseline_iqr_ns": row["baseline_iqr_ns"],
+            "modified_iqr_ns": row["modified_iqr_ns"],
+            "paired_delta_iqr_ns": row["paired_delta_iqr_ns"],
+            "pairs_in_direction": n,
+        },
+        f"median paired |delta| >= {th.timing_min_absolute_ns / 1e6:g} ms and >= "
+        f"{th.timing_min_relative * 100:g}% of the baseline median, in the same direction in "
+        f"all {n} pairs; instrumented timings, so severity is capped at low",
+        function=fid,
+        location=loc,
+        confidence="repeated",
+    )
 
 
 def _callers(edges: dict[tuple[str | None, str], int], callee: str) -> frozenset[str | None]:

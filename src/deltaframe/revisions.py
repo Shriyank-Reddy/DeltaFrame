@@ -51,7 +51,7 @@ class Revision:
 @dataclass
 class RunRecord:
     side: str
-    index: int
+    index: str
     trace_path: Path
     exit_code: int
     seconds: float
@@ -362,13 +362,14 @@ def record_side(
     plan: RevisionPlan,
     ws: Workspace,
     rev: Revision,
-    index: int,
+    index: str,
     order: int,
     progress: Progress,
 ) -> RunRecord:
     assert rev.worktree is not None
-    out = ws.tmp / f"{rev.side}-{index}.json"
-    log = ws.tmp / f"{rev.side}-{index}.log"
+    # File names use the step number; ``index`` is only a label for messages.
+    out = ws.tmp / f"{rev.side}-{order}.json"
+    log = ws.tmp / f"{rev.side}-{order}.log"
     cmd = record_command(plan, rev.worktree, out, rev.side)
     try:
         code, seconds = run_recording(cmd, rev.worktree / plan.root, log, plan.timeout_s)
@@ -385,7 +386,7 @@ def record_side(
         )
     if code == 3:
         progress(f"{rev.side}: the script did not complete; its output:\n{log_tail(log)}")
-    progress(f"recorded {rev.side} at {rev.commit[:12]} in {seconds:.1f} s")
+    progress(f"recorded {rev.side} ({index}) at {rev.commit[:12]} in {seconds:.1f} s")
     return RunRecord(
         side=rev.side, index=index, trace_path=out, exit_code=code, seconds=seconds, order=order
     )

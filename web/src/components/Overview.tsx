@@ -107,6 +107,20 @@ export function Overview({ session, demo, onReplay, onGraph, onFindings, onSelec
             </dd>
           </dl>
         </div>
+        {cmp.repeat && (
+          <div className={`fact ${cmp.repeat.variability.baseline.stable && cmp.repeat.variability.modified.stable ? '' : 'fact-warn'}`}>
+            <h3>Repeated runs</h3>
+            <p>
+              {cmp.repeat.runs} paired runs per side, alternating order ({cmp.repeat.orders.join(' ')}),{' '}
+              {cmp.repeat.warmups} warm-up pair{cmp.repeat.warmups === 1 ? '' : 's'} discarded.
+            </p>
+            <p>
+              {cmp.repeat.variability.baseline.stable && cmp.repeat.variability.modified.stable
+                ? 'Call counts, call paths and exceptions were identical in every run of each revision.'
+                : `Structure varied between runs of the same revision (${cmp.repeat.variability.baseline.varying_functions} baseline, ${cmp.repeat.variability.modified.varying_functions} modified functions); findings on them are inconclusive.`}
+            </p>
+          </div>
+        )}
         {lead?.function && callers.length > 0 && (
           <div className="fact">
             <h3>Called from</h3>

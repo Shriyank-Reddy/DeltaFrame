@@ -283,3 +283,55 @@ def test_script_arguments_after_double_dash(tmp_path: Path) -> None:
     assert proc.returncode == 0, proc.stderr
     cmp = json.loads(proc.stdout)
     assert cmp["summary"]["total_calls"]["modified"] == 7 + 1  # step() x7 plus <module>
+
+
+def test_repeat_with_warmup_alternates_order(tmp_path: Path) -> None:
+    repo = make_repo(tmp_path, "orders")
+    before = temp_workspaces()
+    out = tmp_path / "out"
+    proc = run(
+        repo,
+        "HEAD~1",
+        "HEAD",
+        "--script",
+        "main.py",
+        "--repeat",
+        "3",
+        "--warmup",
+        "1",
+        "--out",
+        str(out / "comparison.json"),
+        "--markdown",
+        str(out / "report.md"),
+        "--save-traces",
+        str(out / "traces"),
+        "--fail-on",
+        "high",
+    )
+    assert proc.returncode == 4, proc.stderr
+    assert proc.stderr.count("warm-up 1") == 2
+    cmp = json.loads((out / "comparison.json").read_text(encoding="utf-8"))
+    rep = cmp["repeat"]
+    assert rep["runs"] == 3 and rep["warmups"] == 1 and rep["orders"] == ["AB", "BA", "AB"]
+    assert rep["variability"]["baseline"]["stable"] and rep["variability"]["modified"]["stable"]
+    names = sorted(p.name for p in (out / "traces").iterdir())
+    assert names == [
+        "baseline-run2.json",
+        "baseline-run3.json",
+        "baseline.json",
+        "modified-run2.json",
+        "modified-run3.json",
+        "modified.json",
+    ]
+    first = json.loads((out / "traces" / "baseline.json").read_text(encoding="utf-8"))
+    assert cmp["baseline"]["run_id"] == first["run"]["id"]
+    assert "3 paired runs per side" in (out / "report.md").read_text(encoding="utf-8")
+    assert_clean(repo, before)
+
+
+def test_repeat_bounds_are_usage_errors(tmp_path: Path) -> None:
+    repo = make_repo(tmp_path, "orders")
+    for flag, value in (("--repeat", "0"), ("--repeat", "51"), ("--warmup", "11")):
+        proc = run(repo, "HEAD~1", "HEAD", "--script", "main.py", flag, value)
+        assert proc.returncode == 2
+        assert "must be between" in proc.stderr

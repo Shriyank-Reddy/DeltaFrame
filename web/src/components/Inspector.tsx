@@ -178,6 +178,7 @@ function FunctionPanel({ session, fn, onSelect }: { session: Session; fn: string
   const findings = cmp ? (findingIndex(cmp).get(fn) ?? []) : []
   const callers = cmp ? callersOf(cmp, fn) : []
   const callees = cmp ? cmp.edges.filter((e) => e.caller === fn) : []
+  const timing = cmp?.repeat?.timing.find((r) => r.function === fn) ?? null
   const presence = b && m ? null : b ? 'Only in the baseline run (removed or not reached)' : m ? 'Only in the modified run (new or newly reached)' : 'Not present in the loaded recordings'
   return (
     <section className="panel" aria-labelledby="fn-title">
@@ -228,7 +229,43 @@ function FunctionPanel({ session, fn, onSelect }: { session: Session; fn: string
           ))}
         </tbody>
       </table>
-      <p className="muted small">Times are from one instrumented run per side.</p>
+      {timing ? (
+        <>
+          <h4>Timing over {timing.runs} paired runs</h4>
+          <table className="mini">
+            <tbody>
+              <tr>
+                <th scope="row">median (IQR)</th>
+                <td className="num">
+                  {formatNs(timing.baseline_median_ns)}
+                  <div className="muted small">
+                    {formatNs(timing.baseline_iqr_ns[0])}–{formatNs(timing.baseline_iqr_ns[1])}
+                  </div>
+                </td>
+                <td className="num">
+                  {formatNs(timing.modified_median_ns)}
+                  <div className="muted small">
+                    {formatNs(timing.modified_iqr_ns[0])}–{formatNs(timing.modified_iqr_ns[1])}
+                  </div>
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">paired delta</th>
+                <td className="num" colSpan={2}>
+                  {timing.paired_delta_median_ns >= 0 ? '+' : '−'}
+                  {formatNs(Math.abs(timing.paired_delta_median_ns))} median; slower in {timing.pairs_slower} of{' '}
+                  {timing.runs} pairs
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          <p className="muted small">Instrumented timings: advisory, never above low severity.</p>
+        </>
+      ) : (
+        <p className="muted small">
+          {cmp?.repeat ? 'No repeated timing statistics for this function.' : 'Times are from one instrumented run per side.'}
+        </p>
+      )}
       {findings.length > 0 && (
         <>
           <h4>Findings</h4>

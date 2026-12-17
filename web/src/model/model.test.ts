@@ -27,6 +27,38 @@ describe('parseComparison', () => {
     expect(leadFinding(inv)!.kind).toBe('exception_introduced')
   })
 
+  it('reads the optional repeat section and rejects a malformed one', () => {
+    const base = JSON.parse(art('orders', CMP))
+    expect(parseComparison(JSON.stringify(base)).repeat).toBeNull()
+    const row = {
+      function: 'db.py:run_query',
+      runs: 3,
+      baseline_median_ns: 100,
+      baseline_iqr_ns: [90, 110],
+      modified_median_ns: 400,
+      modified_iqr_ns: [380, 420],
+      paired_delta_median_ns: 300,
+      paired_delta_iqr_ns: [290, 310],
+      pairs_slower: 3,
+      pairs_faster: 0,
+    }
+    const side = { stable: true, outcome_varies: false, varying_functions: 0, varying_edges: 0, functions: [] }
+    const repeat = { runs: 3, warmups: 1, orders: ['AB', 'BA', 'AB'], variability: { baseline: side, modified: side }, timing: [row] }
+    const parsed = parseComparison(JSON.stringify({ ...base, repeat })).repeat!
+    expect(parsed.runs).toBe(3)
+    expect(parsed.timing[0].paired_delta_median_ns).toBe(300)
+    expect(parsed.variability.modified.stable).toBe(true)
+    for (const bad of [
+      { ...repeat, runs: 1 },
+      { ...repeat, orders: ['AB', 'rm -rf'] },
+      { ...repeat, timing: [{ ...row, baseline_iqr_ns: [1] }] },
+      { ...repeat, variability: { baseline: side, modified: { stable: 'yes' } } },
+      'yes',
+    ]) {
+      expect(() => parseComparison(JSON.stringify({ ...base, repeat: bad }))).toThrow(ParseError)
+    }
+  })
+
   it('accepts legacy v1 comparisons written before verdicts existed', () => {
     const legacy = parseComparison(read('tests', 'fixtures', 'legacy-v1', 'orders', CMP))
     expect(legacy.summary.verdict).toBe('regression')

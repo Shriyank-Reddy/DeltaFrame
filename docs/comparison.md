@@ -87,6 +87,36 @@ Timings come from one instrumented run per side. The recorder adds roughly 4 µs
 than functions with few long calls, and import or cache warm-up effects can dominate small
 programs. A timing finding is a prompt to benchmark, not a confirmed regression.
 
+## Repeated runs
+
+`deltaframe compare-revisions --repeat N [--warmup W]` records each revision N times
+(2 to 50), after W discarded warm-up pairs (0 to 10). Pairs are recorded back to back in
+alternating order (baseline then modified, then modified then baseline, ...) so that drift
+such as warming caches affects both sides equally. The comparison document gains a
+`repeat` section and two rules change:
+
+**Structural variability.** For each revision, DeltaFrame checks whether call counts, call
+paths, escaping exceptions or the outcome differ between its runs. A structural finding
+whose functions varied on either side is kept but marked inconclusive with the reason
+`varies_between_runs` (an `outcome_changed` finding when the outcome varied). Structural
+findings themselves still come from the first pair; with a deterministic program, repeats
+change nothing about them.
+
+**Paired timing.** For every function present on both sides, `repeat.timing` lists the
+median and interquartile range of inclusive time per side and of the paired deltas
+(modified run *i* minus baseline run *i*), and how many pairs were slower or faster
+(the 100 largest median deltas are listed). The single-run timing rule is replaced by:
+
+| finding | severity | rule |
+|---|---|---|
+| `inclusive_time_increased` | low | median paired delta ≥ the absolute threshold and ≥ the relative threshold of the baseline median, and the modified run was slower in **every** pair |
+| `inclusive_time_decreased` | info | the same, faster in every pair |
+
+These findings have confidence `repeated`. Quartiles use the inclusive method, which is
+exact for small samples. Timings are still instrumented (every call pays the recorder's
+overhead), so repeated timing findings remain capped at `low` and never trip
+`--fail-on high` or `medium`.
+
 ## CI usage
 
 ```bash

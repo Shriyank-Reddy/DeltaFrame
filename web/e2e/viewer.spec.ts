@@ -185,6 +185,17 @@ test.describe('local import', () => {
     await expect(lead(page).getByRole('heading', { level: 2 })).toHaveText('db.py:run_query')
   })
 
+  test('a repeated-run comparison shows run statistics', async ({ page }) => {
+    const dir = path.join(repo, 'tests', 'fixtures', 'repeat-orders')
+    await page.goto('/')
+    await importFiles(page, ['comparison.json', 'baseline.json', 'modified.json'].map((f) => path.join(dir, f)))
+    const fact = page.locator('.fact', { hasText: 'Repeated runs' })
+    await expect(fact).toContainText('3 paired runs per side, alternating order (AB BA AB)')
+    await expect(fact).toContainText('identical in every run')
+    await expect(page.locator('.inspector')).toContainText('Timing over 3 paired runs')
+    await expect(page.locator('.inspector')).toContainText(/slower in \d of 3 pairs/)
+  })
+
   test('history keeps imports in memory and can remove them', async ({ page }) => {
     await page.goto('/')
     await importFiles(page, [ORDERS.cmp])

@@ -128,6 +128,89 @@ export interface Comparison {
   findings: Finding[]
   functions: FunctionRow[]
   edges: EdgeRow[]
+  /** Present when the revisions were recorded several times (`--repeat`). */
+  repeat: RepeatSummary | null
+}
+
+export interface RepeatTiming {
+  function: string
+  runs: number
+  baseline_median_ns: number
+  baseline_iqr_ns: [number, number]
+  modified_median_ns: number
+  modified_iqr_ns: [number, number]
+  paired_delta_median_ns: number
+  paired_delta_iqr_ns: [number, number]
+  pairs_slower: number
+  pairs_faster: number
+}
+
+export interface SideVariability {
+  stable: boolean
+  outcome_varies: boolean
+  varying_functions: number
+  functions: string[]
+}
+
+export interface RepeatSummary {
+  runs: number
+  warmups: number
+  orders: string[]
+  variability: { baseline: SideVariability; modified: SideVariability }
+  timing: RepeatTiming[]
+}
+
+const isInt64 = (v: unknown): v is number => typeof v === 'number' && Number.isSafeInteger(v)
+const isPair = (v: unknown): v is [number, number] => Array.isArray(v) && v.length === 2 && v.every(isInt64)
+
+function readVariability(v: unknown, where: string, p: Problems): SideVariability {
+  if (!isObj(v) || typeof v.stable !== 'boolean' || typeof v.outcome_varies !== 'boolean' || !isCount(v.varying_functions)) {
+    p.add(`${where} is malformed`)
+    return { stable: false, outcome_varies: false, varying_functions: 0, functions: [] }
+  }
+  const fns = Array.isArray(v.functions) ? v.functions.filter((f): f is string => isText(f)).slice(0, 1000) : []
+  return { stable: v.stable, outcome_varies: v.outcome_varies, varying_functions: v.varying_functions, functions: fns }
+}
+
+/** The optional `repeat` section; malformed content is an error, absence is not. */
+function readRepeat(v: unknown, p: Problems): RepeatSummary | null {
+  if (v === undefined || v === null) return null
+  if (!isObj(v) || !isCount(v.runs) || v.runs < 2 || !isCount(v.warmups) || !Array.isArray(v.orders) || !isObj(v.variability) || !Array.isArray(v.timing)) {
+    p.add('repeat is malformed')
+    return null
+  }
+  const orders = v.orders.filter((o): o is string => o === 'AB' || o === 'BA')
+  if (orders.length !== v.orders.length) p.add('repeat.orders must contain only "AB" or "BA"')
+  const timing: RepeatTiming[] = []
+  for (const [i, r] of v.timing.slice(0, 1000).entries()) {
+    const ok =
+      isObj(r) &&
+      isText(r.function) &&
+      isCount(r.runs) &&
+      isCount(r.baseline_median_ns) &&
+      isCount(r.modified_median_ns) &&
+      isInt64(r.paired_delta_median_ns) &&
+      isPair(r.baseline_iqr_ns) &&
+      isPair(r.modified_iqr_ns) &&
+      isPair(r.paired_delta_iqr_ns) &&
+      isCount(r.pairs_slower) &&
+      isCount(r.pairs_faster)
+    if (!ok) {
+      p.add(`repeat.timing[${i}] is malformed`)
+      continue
+    }
+    timing.push(r as unknown as RepeatTiming)
+  }
+  return {
+    runs: v.runs,
+    warmups: v.warmups,
+    orders,
+    variability: {
+      baseline: readVariability(v.variability.baseline, 'repeat.variability.baseline', p),
+      modified: readVariability(v.variability.modified, 'repeat.variability.modified', p),
+    },
+    timing,
+  }
 }
 
 const LIMITS = { functions: 200_000, edges: 1_000_000, findings: 1_000_000, caveats: 1_000 }
@@ -396,6 +479,9 @@ export function validateComparison(data: unknown): Comparison {
   }
   p.check()
 
+  const repeat = readRepeat(data.repeat, p)
+  p.check()
+
   // Older v1 comparisons predate verdicts and reliability; derive only what is implied.
   const worst = (s.worst_regression_severity as Severity | null | undefined) ?? null
   const verdict: Verdict = oneOf(s.verdict, VERDICTS) ? s.verdict : worst ? 'regression' : 'no_regression'
@@ -419,6 +505,7 @@ export function validateComparison(data: unknown): Comparison {
     findings,
     functions,
     edges,
+    repeat,
   }
 }
 
