@@ -196,6 +196,21 @@ test.describe('local import', () => {
     await expect(page.locator('.inspector')).toContainText(/slower in \d of 3 pairs/)
   })
 
+  test('advisory call-volume findings are labelled and never shown as gating', async ({ page }) => {
+    const dir = path.join(repo, 'tests', 'fixtures', 'validator-refactor')
+    await page.goto('/')
+    await importFiles(page, ['comparison.json', 'baseline.json', 'modified.json'].map((f) => path.join(dir, f)))
+    // The lead is a gating finding; advisory findings never lead while one exists.
+    await expect(lead(page).locator('.tag-advisory')).toHaveCount(0)
+    await expect(page.locator('.fact', { hasText: 'Timing' })).toContainText('One instrumented run per side')
+    await page.getByRole('tab', { name: /Findings/ }).click()
+    const advisory = page.locator('li.finding', { has: page.locator('.tag-advisory') })
+    await expect(advisory).toHaveCount(3)
+    await expect(advisory.first()).toContainText('advisory · never gates')
+    await expect(page.locator('li.finding', { hasText: 'Many calls to a new function' })).toHaveCount(2)
+    await expect(page.locator('li.finding', { hasText: 'More calls overall' })).toHaveCount(1)
+  })
+
   test('history keeps imports in memory and can remove them', async ({ page }) => {
     await page.goto('/')
     await importFiles(page, [ORDERS.cmp])

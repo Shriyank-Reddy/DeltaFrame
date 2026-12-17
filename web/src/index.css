@@ -595,6 +595,7 @@ details pre {
   align-items: start;
 }
 .overview .caveats,
+.overview .verdict-note,
 .overview > .notice {
   grid-column: 1 / -1;
 }

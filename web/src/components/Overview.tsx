@@ -25,8 +25,24 @@ export function Overview({ session, demo, onReplay, onGraph, onFindings, onSelec
   const hasTraces = session.baseline !== null && session.modified !== null
   const nonInfo = cmp.findings.filter((f) => f.severity !== 'info').length
 
+  const sm = cmp.summary
+  const issueCodes = [
+    ...new Set([cmp.baseline, cmp.modified].flatMap((r) => r.reliability?.issues.map((i) => i.code) ?? [])),
+  ]
   return (
     <div className="overview">
+      {sm.verdict === 'inconclusive' && (
+        <div className="verdict-note">
+          <Notice tone="warn">
+            <strong>Inconclusive.</strong>{' '}
+            {sm.inconclusive_findings > 0
+              ? `${plural(sm.inconclusive_findings, 'finding')} ${sm.inconclusive_findings === 1 ? 'rests' : 'rest'} on facts the recordings cannot support`
+              : 'No differences were found, but the recordings cannot support a clean result'}
+            {issueCodes.length > 0 && ` (${issueCodes.join(', ')})`}. Inconclusive findings are shown for
+            review and never trip <code>--fail-on</code>; <code>--fail-on-inconclusive</code> fails on them.
+          </Notice>
+        </div>
+      )}
       <section className="hero" aria-labelledby="lead-title">
         {lead ? (
           <>
@@ -69,8 +85,13 @@ export function Overview({ session, demo, onReplay, onGraph, onFindings, onSelec
           </>
         ) : (
           <>
-            <h2 id="lead-title" className="hero-title">No behavioral differences</h2>
-            <p>The two recordings have the same functions, call counts, call paths and escaping exceptions.</p>
+            <h2 id="lead-title" className="hero-title">
+              {sm.verdict === 'inconclusive' ? 'No differences found (inconclusive)' : 'No behavioral differences'}
+            </h2>
+            <p>
+              The two recordings have the same functions, call counts, call paths and escaping exceptions
+              {sm.verdict === 'inconclusive' ? ', as far as their unreliable parts allow.' : '.'}
+            </p>
           </>
         )}
       </section>
@@ -104,6 +125,14 @@ export function Overview({ session, demo, onReplay, onGraph, onFindings, onSelec
               {cmp.summary.max_depth.baseline} → {cmp.summary.max_depth.modified}
             </dd>
           </dl>
+        </div>
+        <div className="fact">
+          <h3>Timing</h3>
+          <p>
+            {cmp.repeat
+              ? `Instrumented medians over ${cmp.repeat.runs} paired runs per side. A timing finding needs every pair to move the same way, and stays at most low severity.`
+              : 'One instrumented run per side. Timings include recorder overhead and machine noise: timing findings are unconfirmed and at most low severity. Use --repeat for paired runs.'}
+          </p>
         </div>
         {cmp.repeat && (
           <div className={`fact ${cmp.repeat.variability.baseline.stable && cmp.repeat.variability.modified.stable ? '' : 'fact-warn'}`}>
