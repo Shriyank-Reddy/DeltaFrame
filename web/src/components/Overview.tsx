@@ -87,7 +87,10 @@ export function Overview({ session, demo, onReplay, onGraph, onFindings, onSelec
               <span aria-hidden="true">{demo.sameExampleOutput ? '✓' : '✗'}</span>{' '}
               {demo.sameExampleOutput ? 'Same example output' : 'Example output differs'}
             </h3>
-            <p>Verified by the demo generator: {demo.outputCheck}.</p>
+            <p>
+              Verified by the demo generator:{' '}
+              {demo.outputCheck.split('`').map((part, i) => (i % 2 ? <code key={i}>{part}</code> : part))}.
+            </p>
           </div>
         )}
         <div className="fact">

@@ -14,8 +14,10 @@ Current limitations of the 0.1 development version, roughly in order of impact.
 4. **C functions and builtins are not recorded.** Their time is included in the calling
    project function's self time. Exceptions raised inside C code are attributed to the
    first Python frame they escape.
-5. **Timing is single-run and instrumented.** About 4 µs per recorded call plus ~5 ms setup on
-   the benchmark machine. Timing findings are capped at `low` and marked `unconfirmed`.
+5. **Timing is instrumented.** About 4 µs per recorded call plus ~5 ms setup on the
+   benchmark machine. Single-run timing findings are marked `unconfirmed`; `--repeat` gives
+   paired statistics (`repeated`), but both are capped at `low`, and a change that adds many
+   calls is overstated (see [usefulness.md](usefulness.md#3-a-real-refactor-deltaframes-own-validator-rewrite)).
 6. **Rename/move detection is heuristic.** A renamed function appears as one removed and one
    added function plus a `possible_rename` candidate.
 7. **Ambiguous identities** (`@n` suffixes for lambdas or redefinitions in one scope) are
@@ -51,3 +53,14 @@ Current limitations of the 0.1 development version, roughly in order of impact.
 15. **Path case is part of identity.** Identity uses the on-disk case of each file relative
     to the root, so two checkouts whose files differ only in case produce different ids (a
     real difference on Linux).
+16. **Many calls in new functions are informational.** A function that did not exist in the
+    baseline is reported as `function_added` (info) however often it runs, and total call
+    growth is not a finding of its own, so an N+1 introduced through a brand-new function
+    does not produce a regression verdict ([usefulness.md](usefulness.md#4-gap-found-many-calls-in-new-functions-are-only-informational)).
+17. **`compare-revisions` records commits, not the working tree.** Uncommitted changes are
+    not included, and the project must run from a clean checkout (no untracked generated
+    files, no installed local packages that differ between commits). Dependencies are
+    whatever the chosen interpreter has installed; both commits use the same environment.
+18. **The GitHub Action runs the project's code.** It must only be used on `pull_request` or
+    `push`, never `pull_request_target`; a PR comment from a fork's read-only token fails
+    with a warning.

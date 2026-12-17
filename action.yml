@@ -1,0 +1,159 @@
+name: DeltaFrame runtime comparison
+description: Record a trusted Python script at two commits and report how its runtime behavior changed.
+author: DeltaFrame contributors
+branding:
+  icon: activity
+  color: yellow
+
+# Security notes
+# - Use this on `pull_request` (or `push`), never on `pull_request_target`: the action runs the
+#   project's code at both commits.
+# - Every input reaches the shell through environment variables, never through ${{ }} inside
+#   a script.
+# - The PR comment is off unless `comment: true`, and needs `pull-requests: write`.
+
+inputs:
+  script:
+    description: Entry script, relative to `root`.
+    required: true
+  root:
+    description: Project directory inside the repository.
+    default: "."
+  working-directory:
+    description: A directory inside the repository to compare (default the workspace).
+    default: "."
+  base:
+    description: Baseline revision. Default the pull request's base commit, otherwise HEAD~1.
+    default: ""
+  head:
+    description: Modified revision.
+    default: HEAD
+  fail-on:
+    description: Fail the step on a conclusive regression at or above this severity (critical, high, medium, low or none).
+    default: high
+  fail-on-inconclusive:
+    description: Also fail when an unreliable recording makes the result inconclusive.
+    default: "false"
+  repeat:
+    description: Record each revision this many times (1-50) in alternating order.
+    default: "1"
+  warmup:
+    description: Discarded warm-up recordings per revision (0-10).
+    default: "0"
+  timeout:
+    description: Seconds allowed per recording.
+    default: "600"
+  python-version:
+    description: Python version for the recordings (3.12 or newer).
+    default: "3.12"
+  comment:
+    description: Create or update one pull request comment with the report (needs pull-requests write permission).
+    default: "false"
+
+outputs:
+  verdict:
+    description: regression, inconclusive or no_regression (empty if no comparison was produced).
+    value: ${{ steps.report.outputs.verdict }}
+  worst-severity:
+    description: Worst conclusive regression severity, or none.
+    value: ${{ steps.report.outputs.worst-severity }}
+  exit-code:
+    description: Exit code of deltaframe compare-revisions.
+    value: ${{ steps.compare.outputs.exit-code }}
+  comparison:
+    description: Path of the comparison JSON.
+    value: ${{ steps.compare.outputs.comparison }}
+  report:
+    description: Path of the Markdown report.
+    value: ${{ steps.compare.outputs.report }}
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v7
+      with:
+        python-version: ${{ inputs.python-version }}
+
+    - name: Install DeltaFrame
+      shell: bash
+      env:
+        DF_ACTION_PATH: ${{ github.action_path }}
+      run: python -m pip install --disable-pip-version-check --quiet "$DF_ACTION_PATH"
+
+    - name: Compare revisions
+      id: compare
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        DF_SCRIPT: ${{ inputs.script }}
+        DF_ROOT: ${{ inputs.root }}
+        DF_BASE: ${{ inputs.base }}
+        DF_PR_BASE: ${{ github.event.pull_request.base.sha }}
+        DF_HEAD: ${{ inputs.head }}
+        DF_FAIL_ON: ${{ inputs.fail-on }}
+        DF_FAIL_INCONCLUSIVE: ${{ inputs.fail-on-inconclusive }}
+        DF_REPEAT: ${{ inputs.repeat }}
+        DF_WARMUP: ${{ inputs.warmup }}
+        DF_TIMEOUT: ${{ inputs.timeout }}
+      run: |
+        set -u
+        out="$RUNNER_TEMP/deltaframe"
+        mkdir -p "$out"
+        base="${DF_BASE:-${DF_PR_BASE:-HEAD~1}}"
+        args=(compare-revisions "$base" "$DF_HEAD" --script "$DF_SCRIPT" --root "$DF_ROOT"
+              --out "$out/comparison.json" --markdown "$out/report.md" --save-traces "$out/traces"
+              --repeat "$DF_REPEAT" --warmup "$DF_WARMUP" --timeout "$DF_TIMEOUT" --force)
+        case "$DF_FAIL_ON" in
+          critical|high|medium|low) args+=(--fail-on "$DF_FAIL_ON") ;;
+          none|"") ;;
+          *) echo "::error::fail-on must be critical, high, medium, low or none"; exit 2 ;;
+        esac
+        if [ "$DF_FAIL_INCONCLUSIVE" = "true" ]; then args+=(--fail-on-inconclusive); fi
+        set +e
+        deltaframe "${args[@]}"
+        code=$?
+        set -e
+        {
+          echo "exit-code=$code"
+          echo "comparison=$out/comparison.json"
+          echo "report=$out/report.md"
+        } >> "$GITHUB_OUTPUT"
+
+    - name: Job summary and outputs
+      id: report
+      if: always() && steps.compare.outcome == 'success'
+      shell: bash
+      env:
+        DF_OUT: ${{ runner.temp }}/deltaframe
+      run: |
+        if [ -f "$DF_OUT/report.md" ]; then
+          python -m deltaframe.ci summary --markdown "$DF_OUT/report.md"
+          python -m deltaframe.ci outputs --comparison "$DF_OUT/comparison.json"
+        else
+          echo "DeltaFrame produced no comparison; see the step log." >> "$GITHUB_STEP_SUMMARY"
+        fi
+
+    - name: Pull request comment (opt-in)
+      if: always() && inputs.comment == 'true' && github.event_name == 'pull_request' && steps.compare.outcome == 'success'
+      shell: bash
+      env:
+        GITHUB_TOKEN: ${{ github.token }}
+        DF_OUT: ${{ runner.temp }}/deltaframe
+      run: |
+        if [ -f "$DF_OUT/report.md" ]; then
+          python -m deltaframe.ci comment --markdown "$DF_OUT/report.md"
+        fi
+
+    - name: Apply the gate
+      if: always() && steps.compare.outcome == 'success'
+      shell: bash
+      env:
+        DF_CODE: ${{ steps.compare.outputs.exit-code }}
+      run: |
+        case "$DF_CODE" in
+          0) echo "DeltaFrame: no gate triggered" ;;
+          4) echo "::error::DeltaFrame: conclusive regression at or above the fail-on severity"; exit 4 ;;
+          5) echo "::error::DeltaFrame: the comparison is inconclusive"; exit 5 ;;
+          3) echo "::error::DeltaFrame: a recording failed, timed out or the script did not complete"; exit 3 ;;
+          *) echo "::error::DeltaFrame failed with exit code $DF_CODE"; exit "$DF_CODE" ;;
+        esac

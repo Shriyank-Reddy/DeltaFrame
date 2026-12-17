@@ -1,0 +1,51 @@
+name: Deploy the static demo (manual)
+
+# Inert until the repository owner chooses to publish: this workflow only runs when started
+# by hand (Actions > "Deploy the static demo (manual)" > Run workflow), and deploying also
+# requires GitHub Pages to be enabled with "GitHub Actions" as the source. The demo is a
+# static build: it serves committed example recordings and reads imported files in the
+# browser only. Nothing is executed on a server.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - name: Build for https://<owner>.github.io/DeltaFrame/
+        run: npm run build -- --base /DeltaFrame/
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: web/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

@@ -79,6 +79,10 @@ jobs:
               exit 1
             fi
           done
+      - name: Check the exact evidence of each planted regression
+        run: python scripts/check_evidence.py out
+      - name: compare-revisions from the installed package (dry run)
+        run: /tmp/df/bin/deltaframe compare-revisions HEAD HEAD --script examples/orders/modified/main.py --dry-run
       - name: Identical runs must not report regressions
         run: |
           /tmp/df/bin/deltaframe record --root examples/orders/baseline --script main.py --out out/again.json
@@ -92,6 +96,54 @@ jobs:
         with:
           name: demo-comparisons
           path: out/
+
+  action:
+    # Runs this repository's composite action against a disposable repository made from the
+    # orders example: one commit per version.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build a two-commit repository from examples/orders
+        run: |
+          set -eu
+          repo="$RUNNER_TEMP/orders-repo"
+          mkdir -p "$repo"
+          git -C "$repo" init -q -b main
+          for side in baseline modified; do
+            cp examples/orders/$side/*.py "$repo/"
+            git -C "$repo" add -A
+            git -C "$repo" -c user.name=ci -c user.email=ci@example.invalid commit -q -m "$side"
+          done
+      - id: gated
+        uses: ./
+        continue-on-error: true
+        with:
+          script: main.py
+          working-directory: ${{ runner.temp }}/orders-repo
+          base: HEAD~1
+          fail-on: high
+          repeat: "2"
+      - id: report-only
+        uses: ./
+        with:
+          script: main.py
+          working-directory: ${{ runner.temp }}/orders-repo
+          base: HEAD~1
+          fail-on: none
+      - name: The gate must trip and the outputs must describe the regression
+        env:
+          GATED_OUTCOME: ${{ steps.gated.outcome }}
+          GATED_CODE: ${{ steps.gated.outputs.exit-code }}
+          GATED_VERDICT: ${{ steps.gated.outputs.verdict }}
+          REPORT_CODE: ${{ steps.report-only.outputs.exit-code }}
+          REPORT_SEVERITY: ${{ steps.report-only.outputs.worst-severity }}
+        run: |
+          set -eu
+          test "$GATED_OUTCOME" = failure
+          test "$GATED_CODE" = 4
+          test "$GATED_VERDICT" = regression
+          test "$REPORT_CODE" = 0
+          test "$REPORT_SEVERITY" = high
 
   web:
     runs-on: ubuntu-latest
@@ -109,4 +161,15 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
-      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Production build (/ and /DeltaFrame/) and Playwright tests in Chromium
+        run: npm run e2e
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: viewer-screenshots-and-report
+          path: |
+            web/e2e/screens/
+            web/playwright-report/
+            web/test-results/
+          if-no-files-found: ignore

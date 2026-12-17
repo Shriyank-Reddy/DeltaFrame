@@ -515,7 +515,7 @@ export default function App() {
 
       <footer className="footer muted small">
         {active?.kind === 'demo' && manifest
-          ? `Demo recordings generated ${manifest.generatedAt.slice(0, 10)} on ${manifest.environment.system ?? 'an unknown OS'} with Python ${manifest.environment.python ?? '?'}; timings are from that machine.`
+          ? `Demo recordings generated ${manifest.generatedAt.slice(0, 10)} (UTC) on ${manifest.environment.system ?? 'an unknown OS'} with Python ${manifest.environment.python ?? '?'}; timings are from that machine.`
           : 'Imported files are read in this tab only: nothing is uploaded, stored or sent anywhere.'}
       </footer>
       <Quickstart open={quickstart} onClose={() => setQuickstart(false)} />

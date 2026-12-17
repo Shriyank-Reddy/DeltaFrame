@@ -7,10 +7,15 @@ A code diff shows which lines changed. DeltaFrame records what a Python program 
 exceptions escaped) and compares two recorded runs, so you can review a change against
 measured behavior instead of guessing from the diff.
 
-> **Status: pre-alpha (0.1.0.dev0).** The recording engine, trace format, comparison engine
-> and CLI work and are tested. A minimal web viewer exists. There is no PR integration and
-> no PyPI release yet.
-> See [Project status](#project-status).
+> **Status: pre-alpha (0.1.0.dev0).** Recording, the trace format, comparison, the CLI
+> (including `compare-revisions` for Git commits), a web viewer with timeline replay and a
+> GitHub Action work and are tested. Nothing is published yet: no PyPI package, no
+> Marketplace action, no hosted demo. See [Project status](#project-status).
+
+![The DeltaFrame viewer showing the orders example: run_query called 81 times instead of 2](docs/images/viewer-overview.png)
+
+<sub>The viewer on the committed orders example recordings (a real screenshot of the
+production build, taken by the Playwright suite).</sub>
 
 ## Example
 
@@ -69,22 +74,61 @@ deltaframe record --root path/to/project --script main.py --out run.json [-- arg
 deltaframe compare baseline.json modified.json --out comparison.json \
     --markdown comparison.md --fail-on high
 
+# Record two Git commits in temporary worktrees and compare them in one step
+deltaframe compare-revisions HEAD~1 HEAD --script main.py --out out/comparison.json \
+    --markdown out/report.md --save-traces out/traces --fail-on high [--repeat 3 --warmup 1]
+
 # Summarize and validate a trace; --tree prints the chronological call tree
 deltaframe inspect run.json --tree
 deltaframe validate run.json other.json
 ```
 
 `python -m deltaframe ...` works the same way. Output files are never overwritten unless
-you pass `--force`.
+you pass `--force`. `compare-revisions` never touches your checkout and does not include
+uncommitted changes; see [docs/revisions.md](docs/revisions.md).
 
 | exit code | meaning |
 |---|---|
 | 0 | success |
 | 1 | internal error |
-| 2 | usage error or invalid input (bad arguments, invalid/unsupported trace) |
-| 3 | `record`: the target program did not complete successfully (the trace is still written) |
-| 4 | `compare`: a conclusive regression at or above `--fail-on` severity was found |
-| 5 | `compare`: `--fail-on-inconclusive` was given and an unreliable recording makes the result inconclusive |
+| 2 | usage error or invalid input (bad arguments, invalid/unsupported trace, bad revision) |
+| 3 | the target program did not complete (`record` still writes the trace); `compare-revisions`: a recording failed or timed out |
+| 4 | a conclusive regression at or above `--fail-on` severity was found |
+| 5 | `--fail-on-inconclusive` was given and an unreliable recording makes the result inconclusive |
+
+For `compare-revisions`, 4 takes precedence over 5, and 5 over 3.
+
+## Web viewer
+
+```bash
+cd web
+npm ci
+npm run dev        # http://localhost:5173, opens the orders demo
+```
+
+The viewer opens a committed demo recording and lets you **import** your own files: a
+comparison, one trace, two traces, or a comparison with both traces in any order (matched
+by run id). Imported files are parsed and validated in the browser tab: nothing is uploaded,
+stored or put in the URL. It offers:
+
+- **Overview**: the most important finding with its evidence and the rule that fired.
+- **Timeline**: both recordings as call stacks on a shared time ruler, replayed at a
+  labelled speed, with zoom, pan, search, stepping through occurrences and a text version.
+- **Call graph**: the neighborhood of the selected function, with call counts on both
+  sides.
+- **Findings**: searchable and filterable.
+
+It also has an inspector, an in-memory history, JSON and Markdown downloads, and share
+links for demo state only.
+
+![Timeline replay of both orders recordings, zoomed to the 81 run_query calls](docs/images/viewer-timeline.png)
+
+## In CI
+
+`action.yml` is a composite GitHub Action: it compares the pull request's base and head
+commits, writes the report to the job summary, fails on `fail-on`, and can optionally update
+one PR comment (off by default). See [docs/github-action.md](docs/github-action.md) for the
+workflow, its permissions and its security model.
 
 ## What is recorded
 
@@ -108,12 +152,12 @@ changes, and (qualified) timing changes. Every finding includes the baseline and
 values it was derived from and the rule that fired. Severity rules are fixed and documented
 in [docs/comparison.md](docs/comparison.md).
 
-Timing deserves a warning. Durations come from one *instrumented* run per side. The
-recorder adds overhead (see below), and small programs are dominated by import and warm-up
-costs: an early version of the artifact generator recorded both versions in one process, and
-the second one looked faster simply because `sqlite3` was already imported. Timing findings
-are therefore marked `unconfirmed` and never rated
-above `low`. Structural findings (call counts, paths, exceptions) are the reliable signal.
+Timing deserves a warning. Durations are *instrumented*: the recorder adds overhead (see
+below), and small programs are dominated by import and warm-up costs. Single-run timing
+findings are marked `unconfirmed`; with `compare-revisions --repeat N` they use paired
+medians and must agree in every pair (`repeated`). Either way they are never rated above
+`low`. Structural findings (call counts, paths, exceptions) are the reliable signal. What
+this means on a real change: [docs/usefulness.md](docs/usefulness.md).
 
 ## Overhead (measured)
 
@@ -134,39 +178,45 @@ a behavior recorder, not a profiler for absolute performance numbers.
 
 **Implemented**
 
-- `sys.monitoring` recorder with scope filtering, recursion, generators, exception exits,
-  bounded timeline with explicit truncation, and guaranteed hook/interpreter-state restoration
+- `sys.monitoring` recorder with scope filtering (virtual environments and installed
+  packages excluded), recursion, generators, exception exits, bounded timeline with explicit
+  truncation, and guaranteed hook/interpreter-state restoration
 - Versioned JSON trace format (v1) with strict validation and size limits
-- Deterministic comparison engine with documented severity rules
-- CLI: `record`, `compare`, `inspect`, `validate`; Markdown report for PR comments
-- Three example scenarios with intentionally introduced regressions
-- Test suite (unit, integration, privacy/security) and a benchmark harness
-- GitHub Actions workflow (lint, tests, package build, example comparison, web build)
-- Minimal web viewer ([`web/`](web)): overview, interactive call-graph comparison
-  (React Flow), findings with evidence, local file import
+- Deterministic comparison engine with documented severity rules, reliability tracking and
+  inconclusive findings
+- CLI: `record`, `compare`, `compare-revisions` (disposable worktrees, timeouts, repeated
+  paired runs), `inspect`, `validate`; Markdown reports safe for PR comments
+- Web viewer: overview, timeline replay, call graph, findings, inspector, local import;
+  Playwright end-to-end tests and a measured large-recording run
+- Composite GitHub Action with job summary and opt-in PR comment; CI on Linux and Windows,
+  Python 3.12–3.14
+- Three example scenarios with intentionally introduced regressions, checked in CI
 
-**Not implemented yet (roadmap)**
+**Not implemented (roadmap)**
 
-- Web viewer timeline/playback, raw-trace loading, Playwright tests, public deployment
-- Repeated-run timing statistics to confirm or reject timing changes
-- Comparing two Git revisions in one command; GitHub PR integration
-- Thread, asyncio and multiprocessing support
+- PyPI package, Marketplace listing, hosted demo (prepared; see
+  [docs/release-checklist.md](docs/release-checklist.md))
+- Threads beyond the main thread, asyncio task attribution, multiprocessing
+- A rule for many calls in *newly added* functions (see [docs/usefulness.md](docs/usefulness.md#4-gap-found-many-calls-in-new-functions-are-only-informational))
 - Other languages
 
 ## Documentation
 
 - [Architecture and design decisions](docs/architecture.md)
 - [Trace format specification](docs/trace-format.md)
-- [Comparison rules](docs/comparison.md)
+- [Comparison rules](docs/comparison.md) · [Comparing Git revisions](docs/revisions.md)
+- [GitHub Action](docs/github-action.md) · [Usefulness validation](docs/usefulness.md)
 - [Security and privacy model](docs/security.md)
 - [Benchmarks](docs/benchmarks.md)
 - [Known limitations](docs/limitations.md)
+- [Release checklist](docs/release-checklist.md)
 - [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
 
 ## Safety note
 
 `deltaframe record` runs the script you point it at, in-process, with your permissions,
-exactly like `python script.py`. It is not a sandbox. Only record code you trust.
+exactly like `python script.py`. `compare-revisions` and the GitHub Action run the project's
+code at both commits. None of this is a sandbox. Only record code you trust.
 
 ## License
 
