@@ -1,0 +1,26 @@
+{
+  "measured_at": "2026-12-17T06:26:07.969Z",
+  "machine": {
+    "platform": "win32 10.0.26300",
+    "cpus": "Intel(R) Core(TM) Ultra 7 255HX",
+    "cores": 20
+  },
+  "browser": "chromium 159.0.4402.55",
+  "viewport": "1440x900",
+  "inputs": {
+    "comparison.json": 9458,
+    "baseline.json": 10974713,
+    "modified.json": 12692727
+  },
+  "runstrip": "◆ baselinemain.py · ce3fc06907 · untracked files · completed · 77,606 callscomplete▲ modifiedmain.py · ce3fc06907 · untracked files · completed · 92,376 callscomplete✓ no structural regressions",
+  "import_to_overview_ms": 160,
+  "open_timeline_ms": 223,
+  "playback": {
+    "fps": 59,
+    "worstMs": 83,
+    "p95Ms": 17
+  },
+  "zoom_click_roundtrip_ms": 49.7,
+  "js_heap_mib": 50,
+  "note": "Wall-clock times include Playwright round trips; one run on this machine."
+}

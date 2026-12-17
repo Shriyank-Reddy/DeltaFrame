@@ -1,9 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Notice, SideTag, SeverityBadge } from './components/common'
 import { EMPTY_SELECTION, type Selection, type Side } from './components/selection'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { Findings } from './components/Findings'
-import { GraphView } from './components/GraphView'
 import { History, type HistoryItem } from './components/History'
 import { Inspector } from './components/Inspector'
 import { Overview } from './components/Overview'
@@ -46,6 +45,9 @@ interface UiError {
 function leadFn(s: Session): string | null {
   return s.comparison ? (leadFinding(s.comparison)?.function ?? null) : null
 }
+
+// React Flow is only needed for the call graph tab.
+const GraphView = lazy(() => import('./components/GraphView').then((m) => ({ default: m.GraphView })))
 
 const TAB_LABEL: Record<Tab, string> = { overview: 'Overview', timeline: 'Timeline', graph: 'Call graph', findings: 'Findings' }
 let importCounter = 0
@@ -489,7 +491,11 @@ export default function App() {
                   “Attach the two recordings”.
                 </Notice>
               ))}
-            {cmp && currentTab === 'graph' && <GraphView cmp={cmp} selectedFn={selection.fn} onSelectFn={selectFn} />}
+            {cmp && currentTab === 'graph' && (
+              <Suspense fallback={<p className="muted">Loading the call graph…</p>}>
+                <GraphView cmp={cmp} selectedFn={selection.fn} onSelectFn={selectFn} />
+              </Suspense>
+            )}
             {cmp && currentTab === 'findings' && (
               <Findings cmp={cmp} selectedFn={selection.fn} onSelectFn={selectFn} />
             )}

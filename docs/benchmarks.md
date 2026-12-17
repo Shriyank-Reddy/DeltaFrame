@@ -49,9 +49,36 @@ Interpretation: about 4 µs per recorded call and about 5 ms of fixed setup on t
 These figures are from one machine and one session. They have not been reproduced on Linux
 or on other Python versions yet; CI does not run benchmarks.
 
+## Web viewer on large recordings: 2026-12-16, Windows 11, Edge 159 (Chromium), Intel Core Ultra 7 255HX
+
+Raw data: [`benchmarks/results/2026-12-16-viewer-windows-edge159.json`](../benchmarks/results/2026-12-16-viewer-windows-edge159.json).
+
+The workloads `benchmarks/workloads/large_baseline` and `large_modified` are recorded with the
+real recorder (the modified version adds one lookup per record), then imported into the
+production build of the viewer by `web/e2e/perf.spec.ts`:
+
+```bash
+cd benchmarks/workloads/large_baseline && deltaframe record --root . --script main.py --out ../../../out/perf/baseline.json --label baseline
+cd ../large_modified && deltaframe record --root . --script main.py --out ../../../out/perf/modified.json --label modified
+cd ../../.. && deltaframe compare out/perf/baseline.json out/perf/modified.json --out out/perf/comparison.json
+cd web && npm run build && PERF_DIR=../out/perf npx playwright test e2e/perf.spec.ts
+```
+
+| measurement (one run, 1440×900) | result |
+|---|---:|
+| input | 93,606 + 108,376 recorded segments (10.5 MiB + 12.1 MiB JSON) |
+| import of comparison + both traces until the overview shows | 160 ms |
+| switch to the timeline until both lanes are drawn | 223 ms |
+| playback frame rate over 3 s (p95 / worst frame) | 59 fps (17 ms / 83 ms) |
+| zoom button click round trip, including Playwright overhead | 50 ms |
+| JS heap after loading (Chromium `performance.memory`) | 50 MiB |
+
+Times include Playwright round trips. The viewer refuses files over 50 MiB and keeps at most
+200 MiB of imported text in memory, forgetting the oldest imports first.
+
 ## Not measured yet
 
 - Linux and macOS, Python 3.12 and 3.13
-- Large real-world projects (trace size and overhead at 10⁵–10⁶ calls)
+- Large real-world projects (trace size and recorder overhead at 10⁵–10⁶ calls; the viewer measurement above uses a constructed workload)
 - Memory of the comparison step on large traces
 - False-positive rates on real changes (only the three constructed examples are checked)

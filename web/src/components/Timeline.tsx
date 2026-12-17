@@ -266,7 +266,7 @@ export function Timeline({ lanes, selection, callerFn, onSelect }: Props) {
             ctx.beginPath()
             ctx.rect(x0 + 2, y, wpx - 4, hBar)
             ctx.clip()
-            ctx.fillText(label, x0 + 4, y + hBar / 2)
+            ctx.fillText(label, Math.max(x0, 0) + 4, y + hBar / 2)
             ctx.restore()
           } else if (it.count > 1 && rowH >= 12 && wpx > 18) {
             ctx.fillStyle = '#0d0f13'
