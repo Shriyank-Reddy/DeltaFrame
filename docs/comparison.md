@@ -39,12 +39,46 @@ Notes:
 - Severity thresholds are deliberately simple so a reviewer can check them by hand. They are
   starting points, not tuned values; tuning them needs real-world data.
 
+Call-count increases also carry `ratio` (modified ÷ baseline, for example 40.5 for 2 → 81).
+
+## Reliability, inconclusive findings and the verdict
+
+Each side of a comparison carries `reliability`: whether its trace can support conclusions,
+and if not, which issues apply and what they affect. A capped timeline is *not* an issue
+(`timeline_truncated` only limits what the viewer can draw; aggregate counts are complete).
+
+| issue code | cause | facts it makes unreliable |
+|---|---|---|
+| `foreign_threads` | project functions also ran on other threads (not recorded) | counts, call paths, depth, exceptions and timing of the listed functions (all functions for older traces without the list) |
+| `unpaired_events` | `stack_mismatches` or `unclosed_invocations` | call paths, depth, escaping exceptions, timing (call counts stay exact: every start is counted) |
+| `function_limit` | `untracked_functions` > 0 | every function-level fact |
+| `edge_limit` | `dropped_edge_calls` > 0 | call paths |
+| `unspecified` | `complete` is false for a reason this version does not know | every function-level fact |
+
+A finding whose facts are affected gets `inconclusive: true` and `inconclusive_reasons`.
+Its evidence, severity and rule are kept so a reviewer can still read it, but:
+
+- `summary.worst_regression_severity` is computed from **conclusive** regressions only, so
+  inconclusive findings never trip `--fail-on`. `worst_inconclusive_severity` reports them.
+- `summary.verdict` is `regression` (a conclusive regression exists), `inconclusive` (none,
+  but some evidence is unreliable) or `no_regression`. An unreliable comparison is never
+  reported as clean.
+- `outcome_changed` is never inconclusive: the process outcome is independent evidence.
+
+Gating (exit codes of `deltaframe compare`):
+
+| situation | default | `--fail-on SEV` | `--fail-on SEV --fail-on-inconclusive` |
+|---|---|---|---|
+| conclusive regression ≥ SEV | 0 | **4** | **4** |
+| only inconclusive regressions, or unreliable traces | 0 | 0 | **5** |
+| clean | 0 | 0 | 0 |
+
 ## Caveats attached to a comparison
 
 The `caveats` list explains when a comparison is weaker than usual: a truncated timeline,
-unpaired events, ignored threads, different Python versions (timing not comparable),
-different entry scripts, or skipped rename detection (more than 250,000 removed × added
-pairs).
+unreliable traces (with the issue and what it affects), both sides being the same recording
+(`summary.same_recording`), different Python versions (timing not comparable), different
+entry scripts, or skipped rename detection (more than 250,000 removed × added pairs).
 
 ## Why timing is capped at `low`
 
@@ -59,4 +93,6 @@ programs. A timing finding is a prompt to benchmark, not a confirmed regression.
 deltaframe compare base.json head.json --markdown report.md --fail-on high
 ```
 
-exits with code 4 when any regression of severity `high` or `critical` is found.
+exits with code 4 when a conclusive regression of severity `high` or `critical` is found.
+Add `--fail-on-inconclusive` to also fail (code 5) when a recording is too unreliable to
+confirm the absence of regressions.

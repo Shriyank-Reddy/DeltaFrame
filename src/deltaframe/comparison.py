@@ -8,6 +8,13 @@ Structural facts (which functions ran, who called whom, how many times, how deep
 exceptions escaped) are deterministic for deterministic programs and are reported with
 full severity. Timing facts come from one instrumented run per side; they are reported
 as *unconfirmed* and their severity is capped at ``low``.
+
+When a trace is unreliable in a specific way (project code also ran on other threads, call
+and return events did not pair up, a recorder limit was reached) the findings that depend
+on the affected facts are marked ``inconclusive``. They are still reported, but they never
+decide ``worst_regression_severity`` and so never trip ``--fail-on`` on their own, and an
+unreliable comparison is never summarized as clean. A truncated timeline alone is not an
+issue: aggregate counts always cover the whole run.
 """
 
 from __future__ import annotations
@@ -15,6 +22,8 @@ from __future__ import annotations
 import hashlib
 from dataclasses import dataclass
 from typing import Any
+
+from deltaframe.limits import MAX_FOREIGN_FUNCTIONS_LISTED
 
 COMPARISON_FORMAT = "deltaframe.comparison"
 COMPARISON_SCHEMA_VERSION = 1
@@ -74,7 +83,7 @@ def _edges(trace: dict[str, Any]) -> dict[tuple[str | None, str], int]:
     return {(e["caller"], e["callee"]): e["calls"] for e in trace["aggregates"]["edges"]}
 
 
-def _run_summary(trace: dict[str, Any]) -> dict[str, Any]:
+def _run_summary(trace: dict[str, Any], reliability: dict[str, Any]) -> dict[str, Any]:
     run, status, comp = trace["run"], trace["status"], trace["completeness"]
     totals = trace["aggregates"]["totals"]
     return {
@@ -90,7 +99,129 @@ def _run_summary(trace: dict[str, Any]) -> dict[str, Any]:
         "complete": comp["complete"],
         "truncated": comp["truncated"],
         "totals": totals,
+        "reliability": reliability,
     }
+
+
+# Which reliability issues can invalidate a finding of each kind.
+_FUNCTION_LEVEL = frozenset({"foreign_threads", "function_limit", "unspecified"})
+_FLOW_LEVEL = _FUNCTION_LEVEL | {"unpaired_events"}
+_AFFECTED_BY: dict[str, frozenset[str]] = {
+    "outcome_changed": frozenset(),
+    "call_count_increased": _FUNCTION_LEVEL,
+    "call_count_decreased": _FUNCTION_LEVEL,
+    "function_added": _FUNCTION_LEVEL,
+    "function_removed": _FUNCTION_LEVEL,
+    "possible_rename": _FUNCTION_LEVEL,
+    "max_depth_increased": _FLOW_LEVEL,
+    "exception_introduced": _FLOW_LEVEL,
+    "exception_count_increased": _FLOW_LEVEL,
+    "exception_resolved": _FLOW_LEVEL,
+    "exception_count_decreased": _FLOW_LEVEL,
+    "inclusive_time_increased": _FLOW_LEVEL,
+    "inclusive_time_decreased": _FLOW_LEVEL,
+    "edge_added": _FLOW_LEVEL | {"edge_limit"},
+    "edge_removed": _FLOW_LEVEL | {"edge_limit"},
+}
+
+
+def trace_reliability(trace: dict[str, Any]) -> dict[str, Any]:
+    """Describe what a validated trace can and cannot support.
+
+    ``timeline_truncated`` only limits what can be *displayed*; it is not an issue.
+    Each issue names the facts it makes unreliable.
+    """
+    comp = trace["completeness"]
+    issues: list[dict[str, Any]] = []
+    if comp.get("foreign_thread_events", 0):
+        listed = comp.get("foreign_thread_functions")
+        known = isinstance(listed, list) and len(listed) < MAX_FOREIGN_FUNCTIONS_LISTED
+        issues.append(
+            {
+                "code": "foreign_threads",
+                "detail": f"{comp['foreign_thread_events']} calls of project functions on other "
+                "threads were not recorded",
+                "affects": "call counts, call paths, depth, exceptions and timing of "
+                + ("the listed functions" if known else "any function"),
+                "functions": sorted(listed) if known else None,
+            }
+        )
+    if comp["stack_mismatches"] or comp["unclosed_invocations"]:
+        issues.append(
+            {
+                "code": "unpaired_events",
+                "detail": f"{comp['stack_mismatches']} unpaired and "
+                f"{comp['unclosed_invocations']} unclosed invocations",
+                "affects": "call paths, depth, escaping exceptions and timing",
+                "functions": None,
+            }
+        )
+    if comp.get("untracked_functions", 0):
+        issues.append(
+            {
+                "code": "function_limit",
+                "detail": f"{comp['untracked_functions']} functions beyond the recorder's "
+                "function limit were not recorded",
+                "affects": "every function-level fact",
+                "functions": None,
+            }
+        )
+    if comp.get("dropped_edge_calls", 0):
+        issues.append(
+            {
+                "code": "edge_limit",
+                "detail": f"{comp['dropped_edge_calls']} calls are not attributed to a caller",
+                "affects": "call paths",
+                "functions": None,
+            }
+        )
+    if not comp["complete"] and not issues and not comp["truncated"]:
+        issues.append(
+            {
+                "code": "unspecified",
+                "detail": "the trace is marked incomplete for an unspecified reason",
+                "affects": "every function-level fact",
+                "functions": None,
+            }
+        )
+    return {
+        "reliable": not issues,
+        "timeline_truncated": comp["truncated"],
+        "recorded_invocations": comp["recorded_invocations"],
+        "dropped_invocations": comp["dropped_invocations"],
+        "issues": issues,
+    }
+
+
+def base_function_id(fid: str) -> str:
+    """Function id without the '@n' ordinal used for ambiguous identities."""
+    head, sep, tail = fid.rpartition("@")
+    return head if sep and tail.isdigit() and ":" in head else fid
+
+
+def _finding_functions(f: dict[str, Any]) -> set[str]:
+    names = {f["function"]} if f.get("function") else set()
+    ev = f["evidence"]
+    for key in ("caller", "callee", "removed", "added"):
+        if isinstance(ev.get(key), str):
+            names.add(ev[key])
+    return {base_function_id(n) for n in names}
+
+
+def _inconclusive_reasons(f: dict[str, Any], sides: list[dict[str, Any]]) -> list[str]:
+    affected_by = _AFFECTED_BY.get(f["kind"], _FLOW_LEVEL | {"edge_limit"})
+    reasons: set[str] = set()
+    names = _finding_functions(f)
+    for side in sides:
+        for issue in side["issues"]:
+            code = issue["code"]
+            if code not in affected_by:
+                continue
+            listed = issue.get("functions")
+            if listed is not None and not names.intersection(listed):
+                continue
+            reasons.add(code)
+    return sorted(reasons)
 
 
 def _location(meta: dict[str, Any] | None) -> dict[str, Any] | None:
@@ -161,6 +292,13 @@ def compare_traces(
             "traces were recorded on different Python versions "
             f"({baseline['run']['python']['version']} vs {modified['run']['python']['version']});"
             " timing differences are not comparable"
+        )
+    b_id, m_id = baseline["run"].get("id"), modified["run"].get("id")
+    same_recording = b_id is not None and b_id == m_id
+    if same_recording:
+        caveats.append(
+            "both sides are the same recording (identical run id); this checks the "
+            "comparison itself, not two executions"
         )
     if baseline["run"]["script"] != modified["run"]["script"]:
         caveats.append(
@@ -265,6 +403,7 @@ def compare_traces(
                     "baseline_calls": bc,
                     "modified_calls": mc,
                     "additional_calls": mc - bc,
+                    "ratio": mc / bc,
                     "relative_change": _ratio(bc, mc),
                     "relative_change_text": _pct(_ratio(bc, mc)),
                 },
@@ -463,26 +602,53 @@ def compare_traces(
                 location=_location(b_meta.get(callee)),
             )
 
+    # ---- reliability ----------------------------------------------------------------
+    b_rel, m_rel = trace_reliability(baseline), trace_reliability(modified)
+    for side, rel in (("baseline", b_rel), ("modified", m_rel)):
+        for issue in rel["issues"]:
+            caveats.append(
+                f"{side} trace is unreliable ({issue['code']}): {issue['detail']}; affects "
+                f"{issue['affects']}. Findings that depend on it are marked inconclusive"
+            )
+    for f in findings:
+        reasons = _inconclusive_reasons(f, [b_rel, m_rel])
+        f["inconclusive"] = bool(reasons)
+        f["inconclusive_reasons"] = reasons
+
     findings.sort(key=lambda f: (_SEV_RANK[f["severity"]], f["kind"], f["id"]))
     counts = {s: 0 for s in SEVERITY_ORDER}
     for f in findings:
         counts[f["severity"]] += 1
     regressions = [f for f in findings if f["direction"] == "regression"]
-    worst = min((_SEV_RANK[f["severity"]] for f in regressions), default=None)
+    conclusive = [f for f in regressions if not f["inconclusive"]]
+    inconclusive = [f for f in regressions if f["inconclusive"]]
+    worst = min((_SEV_RANK[f["severity"]] for f in conclusive), default=None)
+    worst_inc = min((_SEV_RANK[f["severity"]] for f in inconclusive), default=None)
+    unreliable = not (b_rel["reliable"] and m_rel["reliable"])
+    if conclusive:
+        verdict = "regression"
+    elif unreliable or inconclusive:
+        verdict = "inconclusive"
+    else:
+        verdict = "no_regression"
 
     b_tot = baseline["aggregates"]["totals"]
     m_tot = modified["aggregates"]["totals"]
     return {
         "format": COMPARISON_FORMAT,
         "schema_version": COMPARISON_SCHEMA_VERSION,
-        "baseline": _run_summary(baseline),
-        "modified": _run_summary(modified),
+        "baseline": _run_summary(baseline, b_rel),
+        "modified": _run_summary(modified, m_rel),
         "summary": {
+            "verdict": verdict,
+            "same_recording": same_recording,
             "identical_structure": not any(
                 f["kind"] not in {"inclusive_time_increased", "inclusive_time_decreased"}
                 for f in findings
             ),
             "worst_regression_severity": None if worst is None else SEVERITY_ORDER[worst],
+            "worst_inconclusive_severity": None if worst_inc is None else SEVERITY_ORDER[worst_inc],
+            "inconclusive_findings": sum(1 for f in findings if f["inconclusive"]),
             "findings_by_severity": counts,
             "regressions": len(regressions),
             "improvements": sum(1 for f in findings if f["direction"] == "improvement"),

@@ -34,7 +34,7 @@ version bump; removing or changing the meaning of a field requires a new version
 | `python` | object | `implementation`, `version` (required) |
 | `platform` | object | `system`, `machine` |
 | `recorder` | object | `name`, `version`, `instrumentation` (`"sys.monitoring"`), `clock` (`"time.perf_counter_ns"`), `scope` |
-| `git` | object or null | `commit` (HEAD sha), `dirty` (tracked changes under the root). No remote URLs. Null with `--no-git` or outside a repository |
+| `git` | object or null | `commit` (HEAD sha), `dirty` (tracked files under the root differ from the commit; untracked files do not count), `untracked_files` (optional, since 0.1: non-ignored untracked files exist under the root; names are never stored). `dirty`/`untracked_files` are null when git could not tell (unknown, not clean). No remote URLs or branch names. `git` itself is null with `--no-git`, outside a repository or when git is unavailable |
 
 ## `status`
 
@@ -49,15 +49,22 @@ version bump; removing or changing the meaning of a field requires a new version
 
 | field | type | notes |
 |---|---|---|
-| `complete` | bool | true only if nothing was dropped, all events paired, no threads ignored |
+| `complete` | bool | true only when every counter below that describes missing or unpaired data is zero |
 | `truncated` | bool | true exactly when `dropped_invocations > 0`; a truncated trace is never complete |
 | `max_invocations` | int | the cap used while recording |
 | `recorded_invocations` | int | must equal `len(invocations)` |
 | `dropped_invocations` | int | invocations counted in aggregates but not stored individually |
 | `stack_mismatches` | int | exit events that did not match the innermost open frame |
 | `unclosed_invocations` | int | frames still open when recording stopped (duration ends at stop time) |
-| `foreign_thread_events` | int | events from non-main threads, ignored |
-| `notes` | string[] | human-readable explanations of the above |
+| `foreign_thread_events` | int | calls/resumes of *project* functions on threads other than the recording thread; not recorded. Library code on other threads is not counted (traces written before this change counted every event, so they over-report) |
+| `foreign_thread_functions` | string[] (optional) | `path:qualname` of project functions seen on other threads (at most 1,000) |
+| `untracked_functions` | int (optional) | distinct functions not recorded because the 200,000-function limit was reached |
+| `dropped_edge_calls` | int (optional) | calls not attributed to a caller→callee edge because the 1,000,000-edge limit was reached |
+| `notes` | string[] | human-readable explanations of the above (at most 50) |
+
+Optional fields are additive within schema v1: readers treat a missing counter as 0 and a
+missing `foreign_thread_functions` as "unknown which functions". A capped timeline
+(`truncated`) limits only what can be displayed; aggregates still cover the whole run.
 
 ## `functions`
 
@@ -113,12 +120,31 @@ Always computed over the *whole* run, including dropped invocations.
 
 ## Validation rules (summary)
 
-Rejected: wrong `format`; unsupported or non-integer `schema_version`; missing sections;
-wrong types (booleans are not accepted as integers); negative durations or counters;
-invocation ids that are not their index; dangling function or parent references; parents
-that do not precede children; depth that is not parent depth + 1; children starting before
-or ending after their parent; duplicate function ids; absolute, drive-qualified or `..`
-paths; truncation that is hidden or claimed complete; aggregate call counts that disagree
-with a complete timeline; edge totals that disagree with call counts; more than 200,000
-functions, 5,000,000 invocations or 1,000,000 edges; files over 256 MiB (configurable with
-`--max-trace-mb`); invalid UTF-8; invalid or excessively nested JSON.
+Every field DeltaFrame reads is type-checked before it is hashed, compared or used in
+arithmetic, so a hostile file produces a bounded list of field-specific problems (exit code
+2), never a traceback. Rejected:
+
+- **Envelope:** wrong `format`; unsupported or non-integer `schema_version`; missing
+  sections; files over 256 MiB (`--max-trace-mb`); invalid UTF-8; invalid or excessively
+  nested JSON; `NaN`, `Infinity`, floats that overflow and integers over 4,300 digits.
+- **Types:** booleans posing as integers; lists or objects where an enum string is
+  expected; integers outside 0..2^63−1; text over 4,096 characters or containing NUL.
+- **Identity:** duplicate function ids; ids that are not `path:qualname` (or
+  `path:qualname@n` when `ambiguous`); paths that are absolute, drive-qualified, use `\`,
+  or contain empty, `.` or `..` segments.
+- **Structure:** invocation ids that are not their index; dangling function or parent
+  references; parents that do not precede children; depth that is not parent depth + 1;
+  children starting before or ending after their parent; duplicate caller/callee pairs.
+- **Consistency:** `complete` contradicting a non-zero counter; hidden or mislabeled
+  truncation; a truncated timeline that does not hold exactly `max_invocations` entries;
+  `aggregates.totals` that disagree with the per-function aggregates; edge totals that
+  disagree with call counts (beyond `dropped_edge_calls`).
+- **Timeline cross-checks:** with a complete timeline, per-function `calls` (entry `call`),
+  `resumes` (entries `resume` and `throw`), `max_depth`, escaping-exception counts and every
+  caller→callee count must equal what the invocations show. With a capped timeline only
+  what the recorded prefix proves is checked: the prefix can never show more than the
+  aggregates.
+- **Limits:** more than 200,000 functions, 5,000,000 invocations or 1,000,000 edges.
+  Validation stops after 100 problems; error messages show the first 25.
+
+Unknown extra fields are allowed and preserved.

@@ -83,7 +83,8 @@ you pass `--force`.
 | 1 | internal error |
 | 2 | usage error or invalid input (bad arguments, invalid/unsupported trace) |
 | 3 | `record`: the target program did not complete successfully (the trace is still written) |
-| 4 | `compare`: a regression at or above `--fail-on` severity was found |
+| 4 | `compare`: a conclusive regression at or above `--fail-on` severity was found |
+| 5 | `compare`: `--fail-on-inconclusive` was given and an unreliable recording makes the result inconclusive |
 
 ## What is recorded
 

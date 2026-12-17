@@ -5,7 +5,9 @@ Exit codes
   1  internal error
   2  usage error or invalid input (bad arguments, invalid/unsupported trace)
   3  the recorded target program did not complete successfully (trace still written)
-  4  compare: a regression at or above --fail-on severity was found
+  4  compare: a conclusive regression at or above --fail-on severity was found
+  5  compare: --fail-on-inconclusive was given and the comparison is inconclusive
+     (an unreliable recording means DeltaFrame cannot confirm there is no regression)
 """
 
 from __future__ import annotations
@@ -25,13 +27,20 @@ from deltaframe.reporting import (
     render_trace_summary,
 )
 from deltaframe.runner import RecordingSetupError, record_script
-from deltaframe.schema import DEFAULT_MAX_TRACE_BYTES, TraceValidationError, load_trace, write_json
+from deltaframe.schema import (
+    DEFAULT_MAX_TRACE_BYTES,
+    TraceValidationError,
+    load_trace,
+    write_json,
+    write_text,
+)
 
 EXIT_OK = 0
 EXIT_INTERNAL = 1
 EXIT_USAGE = 2
 EXIT_TARGET_FAILED = 3
 EXIT_REGRESSION = 4
+EXIT_INCONCLUSIVE = 5
 
 
 def _err(msg: str) -> None:
@@ -94,7 +103,14 @@ def build_parser() -> argparse.ArgumentParser:
     c.add_argument(
         "--fail-on",
         choices=SEVERITY_ORDER[:-1],
-        help="exit with code 4 if a regression at or above this severity is found",
+        help="exit with code 4 if a conclusive regression at or above this severity is found "
+        "(findings marked inconclusive never trigger it)",
+    )
+    c.add_argument(
+        "--fail-on-inconclusive",
+        action="store_true",
+        help="exit with code 5 if the comparison is inconclusive because a recording is "
+        "unreliable (for strict CI)",
     )
     c.add_argument("--show-info", action="store_true", help="also print informational findings")
     c.add_argument(
@@ -194,20 +210,24 @@ def cmd_compare(args: argparse.Namespace) -> int:
     )
     result = compare_traces(baseline, modified, th)
     if args.out:
-        write_json(result, args.out, overwrite=True)
+        write_json(result, args.out, overwrite=args.force)
     if args.markdown:
-        p = Path(args.markdown)
-        p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_text(render_comparison_markdown(result) + "\n", encoding="utf-8")
+        write_text(render_comparison_markdown(result) + "\n", args.markdown, overwrite=args.force)
     if args.json:
         json.dump(result, sys.stdout, indent=1)
         sys.stdout.write("\n")
     else:
         print(render_comparison_text(result, show_info=args.show_info))
-    if args.fail_on and severity_at_least(
-        result["summary"]["worst_regression_severity"], args.fail_on
-    ):
+    return gate_exit_code(result, args.fail_on, args.fail_on_inconclusive)
+
+
+def gate_exit_code(result: dict, fail_on: str | None, fail_on_inconclusive: bool) -> int:
+    """Exit status for a comparison: 4 beats 5 beats 0."""
+    summary = result["summary"]
+    if fail_on and severity_at_least(summary["worst_regression_severity"], fail_on):
         return EXIT_REGRESSION
+    if fail_on_inconclusive and summary.get("verdict") == "inconclusive":
+        return EXIT_INCONCLUSIVE
     return EXIT_OK
 
 
@@ -251,6 +271,9 @@ def main(argv: list[str] | None = None) -> int:
         return EXIT_USAGE
     except FileExistsError as exc:
         _err(str(exc))
+        return EXIT_USAGE
+    except OSError as exc:  # unwritable output path, directory given as file, ...
+        _err(f"cannot write output: {exc.strerror or exc} ({exc.filename})")
         return EXIT_USAGE
     except KeyboardInterrupt:
         return 130

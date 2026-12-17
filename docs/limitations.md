@@ -3,9 +3,11 @@
 Current limitations of the 0.1 development version, roughly in order of impact.
 
 1. **Python 3.12+ only.** The recorder depends on `sys.monitoring` (see architecture ADR-1).
-2. **Main thread only.** Events from other threads are ignored and counted in
-   `completeness.foreign_thread_events`; such traces are marked incomplete.
-   `multiprocessing` children are not recorded at all.
+2. **Main thread only.** Calls of project functions on other threads are not recorded;
+   they are counted in `completeness.foreign_thread_events` and the functions are listed,
+   the trace is marked incomplete, and findings about those functions are marked
+   inconclusive. Library code on other threads does not affect the trace.
+   `multiprocessing` children and subprocesses are not recorded at all.
 3. **asyncio is approximate.** Coroutine segments are recorded like generator segments, but
    their parent is whatever recorded frame is on the main thread's stack when the event loop
    resumes them (usually none), so async call trees are flattened.
@@ -29,5 +31,23 @@ Current limitations of the 0.1 development version, roughly in order of impact.
     encoding would be about 3× smaller; this is a candidate for schema v2.
 11. **Exceptions are tracked as "escaped this function"**, not as raise sites. An exception
     raised and caught inside one function is invisible.
-12. **Path case is part of identity.** Identity uses the on-disk case of each file relative to the root, so two checkouts whose
-    files differ only in case produce different ids (a real difference on Linux).
+12. **Environment detection.** Files inside the root are excluded when they live in the running
+    interpreter's library or site-packages directories, or under a directory holding a
+    `pyvenv.cfg` or `conda-meta` marker (strictly below the root). An installed package
+    tree without such markers (for example a `pip install --target vendor/` directory) is
+    treated as project code. Files reached through a symlink are identified by their real
+    location, so a symlink pointing outside the root is not recorded.
+13. **Coexisting with other monitoring tools.** `sys.monitoring` keeps per-location
+    "disabled" marks per tool id even after the id is freed. DeltaFrame clears them with
+    `restart_events()` only when no other tool is active; otherwise it leaves them and uses
+    a different id next time. If every free id has stale marks while another tool is
+    active, it must call `restart_events()`, which also re-enables events that other tool
+    had disabled (that tool then sees repeat callbacks, not wrong data).
+14. **Recorder memory.** The invocation timeline is capped (`--max-invocations`), and
+    functions and edges stop being tracked at the loader's limits (200,000 / 1,000,000),
+    which marks the trace incomplete. The per-code-object lookup cache is not capped: a
+    program that compiles very many distinct code objects from files under the root (for
+    example `exec(compile(...))` in a loop) keeps them alive for the duration of the run.
+15. **Path case is part of identity.** Identity uses the on-disk case of each file relative
+    to the root, so two checkouts whose files differ only in case produce different ids (a
+    real difference on Linux).

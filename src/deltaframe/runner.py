@@ -46,26 +46,45 @@ class RecordResult:
 
 
 def _git_metadata(root: Path) -> dict[str, Any] | None:
-    """Commit id and dirty flag for ``root``, or None. Never records remote URLs."""
+    """Commit id and working-tree state for ``root``, or None when unknown.
+
+    ``dirty`` keeps its v1 meaning: tracked files under the root differ from the commit.
+    ``untracked_files`` (additive) says whether non-ignored untracked files exist under the
+    root; their names are never recorded. Either is None when git could not tell. Remote
+    URLs, branch names and file names are never recorded.
+    """
 
     def git(*args: str) -> str | None:
         try:
             proc = subprocess.run(
-                ["git", "-C", str(root), *args],
+                # No optional index locks (do not disturb the user's repository) and no
+                # fsmonitor hook (a repository-configured command).
+                ["git", "--no-optional-locks", "-c", "core.fsmonitor=false", "-C", str(root)]
+                + list(args),
                 capture_output=True,
                 text=True,
+                encoding="utf-8",
+                errors="replace",
                 timeout=5,
                 check=False,
             )
         except (OSError, subprocess.SubprocessError):
             return None
-        return proc.stdout.strip() if proc.returncode == 0 else None
+        return proc.stdout if proc.returncode == 0 else None
 
-    commit = git("rev-parse", "HEAD")
-    if not commit:
+    out = git("rev-parse", "--verify", "--quiet", "HEAD^{commit}")
+    commit = out.strip() if out else ""
+    if len(commit) not in (40, 64) or not all(c in "0123456789abcdef" for c in commit):
         return None
-    porcelain = git("status", "--porcelain", "--untracked-files=no", "--", ".")
-    return {"commit": commit, "dirty": bool(porcelain) if porcelain is not None else None}
+    porcelain = git("status", "--porcelain=v1", "--untracked-files=normal", "--", ".")
+    if porcelain is None:
+        return {"commit": commit, "dirty": None, "untracked_files": None}
+    lines = [line for line in porcelain.splitlines() if line]
+    return {
+        "commit": commit,
+        "dirty": any(not line.startswith("??") for line in lines),
+        "untracked_files": any(line.startswith("??") for line in lines),
+    }
 
 
 def _resolve_inputs(
@@ -182,7 +201,8 @@ def record_script(
             "version": __version__,
             "instrumentation": "sys.monitoring",
             "clock": "time.perf_counter_ns",
-            "scope": "python functions defined under root; main thread only",
+            "scope": "python functions defined under root, excluding installed packages and "
+            "environments; main thread only",
         },
         "git": _git_metadata(root_p) if include_git else None,
     }
