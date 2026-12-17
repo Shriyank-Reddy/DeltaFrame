@@ -18,25 +18,25 @@
    "title": "Orders: one query per order (SQLite N+1)",
    "files": {
     "baseline.trace-v1.json": {
-     "sha256": "0fac58ffbee295c9810acb68a41f35ba9712da9ebf4389ca5ec7161383d1cb94",
-     "bytes": 8929
+     "sha256": "636621ef072851f0f2294c7aea4470b37d7b19f62f6fb3980ee6f02a8b83f5fe",
+     "bytes": 8956
     },
     "modified.trace-v1.json": {
-     "sha256": "95e5deea24f07d228cd3ce9675c27f3ed68d38e7275bea7f9ae577bd77359c88",
-     "bytes": 23341
+     "sha256": "ff9406b5fb8d92645da84ff6decf158b61974fd3614fcb4c8936ca0a56b368a1",
+     "bytes": 23355
     },
     "comparison.json": {
-     "sha256": "d4d38211706dbd65d8c03d53afc75f4df3c0e0fd7bc2cd382ef467707200f14d",
-     "bytes": 15484
+     "sha256": "935b2271dce343d655b35790b97119d722b182e586457b62db56e7647f267883",
+     "bytes": 15690
     },
     "comparison.md": {
-     "sha256": "f80324f49d42420e64a28afc7689999a51357d588d3c82b6bcb1b8430bde71dc",
+     "sha256": "c27d875c3490d1588d628c4563f2397e966adc9562876504f653019601d7bfcc",
      "bytes": 783
     }
    },
    "run_ids": {
-    "baseline": "b8e1504f-959b-43b6-bd13-c88da148867a",
-    "modified": "1bbe14d4-e60c-40eb-b83c-be4f93d54a02"
+    "baseline": "d37e572f-4f4f-410a-b476-7baa4015de9d",
+    "modified": "932ec89e-0bbc-4e27-9910-3de6be02967c"
    },
    "same_example_output": true,
    "output_check": "stdout of `python main.py` for both versions, run in fresh interpreters, compared byte for byte",
@@ -50,25 +50,25 @@
    "title": "Pricing: dropped cache, rules re-parsed per line",
    "files": {
     "baseline.trace-v1.json": {
-     "sha256": "51fe2946e349be690632e6b440bbe614bb50c0c0db6522c8e7a2cdeb9cd8a626",
-     "bytes": 31579
+     "sha256": "55d76a80b0b3fd5d9ce0a24b72bb5165a703d3c52ea8462f3eaf2088948b420d",
+     "bytes": 31747
     },
     "modified.trace-v1.json": {
-     "sha256": "4009f98e3081a01858b8d54145db8a945cf07a3b7ad2bd7af54d8de847159f8e",
-     "bytes": 77804
+     "sha256": "0629027b1e9644253b25527d803b6869e0c983e99040509ff60dcebee6e7fcca",
+     "bytes": 78855
     },
     "comparison.json": {
-     "sha256": "6f4cfe85488d507c7b49570e369e5d14e07e5aaac49c365f528333904b6b3677",
-     "bytes": 9332
+     "sha256": "05252515684e911b9f17cb6efa6a49f0f86b56ac8c23ddc7566a5f9e6dd0cd1c",
+     "bytes": 9548
     },
     "comparison.md": {
-     "sha256": "5b5b26f6cd24e9ffa9e207a5a7b02997d845ad191bfd9174e53d57327153e611",
-     "bytes": 908
+     "sha256": "99f6ed3873cf4d529e86c7a37a8f0e47ef733bca86979803b0eb16893b0e9791",
+     "bytes": 910
     }
    },
    "run_ids": {
-    "baseline": "516760a7-acc8-4704-a1c5-6f1296da11dc",
-    "modified": "331cbf3b-af64-48e3-8767-0c26797ca7bc"
+    "baseline": "25dc68e3-08bd-4b95-aedc-e72eade80b3b",
+    "modified": "c1f492a7-a880-4be9-8e28-d15654b94c04"
    },
    "same_example_output": true,
    "output_check": "stdout of `python main.py` for both versions, run in fresh interpreters, compared byte for byte",
@@ -82,25 +82,25 @@
    "title": "Inventory: new escaping exception, same call count",
    "files": {
     "baseline.trace-v1.json": {
-     "sha256": "9a838427e11b71136605c88a4a494ba4f828465c69b9db8d5bd43e98ba731e37",
-     "bytes": 8388
+     "sha256": "ed2655a9ff47012b9f25358bd36ec5c44929c3968b60e0b47b065410ba38b6aa",
+     "bytes": 8397
     },
     "modified.trace-v1.json": {
-     "sha256": "563c682f9eb400ede57f37288841c26ba6b1edbc133e2ea66a5a309f4c02c4b4",
-     "bytes": 8420
+     "sha256": "d478ddd62985d6ca9f4cfc74cc29c2f49d8bb8449946f6cbdf9d20f41a70b02c",
+     "bytes": 8431
     },
     "comparison.json": {
-     "sha256": "6f0df6d61ccdf9681a64ac6f7064cac1b83a4e3e8860de381e5871e843538526",
-     "bytes": 7440
+     "sha256": "e2a7782c15581746e23354551103ed68653ddff31e2358c3f6654a9a41cd62e4",
+     "bytes": 7652
     },
     "comparison.md": {
-     "sha256": "59a73865395c81bb4cc2ac0535f975dbc1e9f7fa16ccf57b6770a2939d79a522",
-     "bytes": 671
+     "sha256": "d63bb23184193ac07b86c3942dfc806660f1c206bcbcdb1a03d30bc2ff895f4a",
+     "bytes": 672
     }
    },
    "run_ids": {
-    "baseline": "fe33cfd8-0a85-4b39-a395-ecaa64878827",
-    "modified": "e8d7dbc6-e8e2-490f-97d8-44a427414dda"
+    "baseline": "4051355a-b82f-4556-ae21-e7e4eab8233e",
+    "modified": "cc15f852-7b80-4b84-871c-d1f6574a5879"
    },
    "same_example_output": true,
    "output_check": "stdout of `python main.py` for both versions, run in fresh interpreters, compared byte for byte",

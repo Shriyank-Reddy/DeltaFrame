@@ -7,7 +7,7 @@
 | outcome | completed | completed |
 | function calls | 16 | 173 |
 | max call depth | 4 | 4 |
-| wall time (instrumented, 1 run) | 19.479 ms | 19.978 ms |
+| wall time (instrumented, 1 run) | 25.277 ms | 25.651 ms |
 
 | severity | finding | location | evidence |
 |---|---|---|---|

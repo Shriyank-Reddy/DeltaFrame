@@ -2,7 +2,7 @@
  "format": "deltaframe.comparison",
  "schema_version": 1,
  "baseline": {
-  "run_id": "fe33cfd8-0a85-4b39-a395-ecaa64878827",
+  "run_id": "4051355a-b82f-4556-ae21-e7e4eab8233e",
   "label": "baseline",
   "script": "main.py",
   "python": "3.14.7",
@@ -10,7 +10,7 @@
   "outcome": "completed",
   "exit_code": 0,
   "exception_type": null,
-  "wall_duration_ns": 6102900,
+  "wall_duration_ns": 10141100,
   "complete": true,
   "truncated": false,
   "totals": {
@@ -29,7 +29,7 @@
   }
  },
  "modified": {
-  "run_id": "e8d7dbc6-e8e2-490f-97d8-44a427414dda",
+  "run_id": "cc15f852-7b80-4b84-871c-d1f6574a5879",
   "label": "modified",
   "script": "main.py",
   "python": "3.14.7",
@@ -37,7 +37,7 @@
   "outcome": "completed",
   "exit_code": 0,
   "exception_type": null,
-  "wall_duration_ns": 5940300,
+  "wall_duration_ns": 9966100,
   "complete": true,
   "truncated": false,
   "totals": {
@@ -62,6 +62,8 @@
   "worst_regression_severity": "high",
   "worst_inconclusive_severity": null,
   "inconclusive_findings": 0,
+  "advisory_findings": 0,
+  "worst_advisory_severity": null,
   "findings_by_severity": {
    "critical": 0,
    "high": 1,
@@ -87,7 +89,11 @@
  },
  "thresholds": {
   "timing_min_relative": 0.5,
-  "timing_min_absolute_ns": 5000000
+  "timing_min_absolute_ns": 5000000,
+  "new_function_min_calls": 1000,
+  "new_function_min_share": 0.05,
+  "total_calls_min_added": 1000,
+  "total_calls_min_relative": 0.1
  },
  "caveats": [],
  "findings": [
@@ -121,16 +127,16 @@
    "baseline": {
     "calls": 1,
     "resumes": 0,
-    "inclusive_ns": 2148900,
-    "self_ns": 935700,
+    "inclusive_ns": 3096800,
+    "self_ns": 1178300,
     "max_depth": 0,
     "exceptions": {}
    },
    "modified": {
     "calls": 1,
     "resumes": 0,
-    "inclusive_ns": 2151500,
-    "self_ns": 951400,
+    "inclusive_ns": 3190400,
+    "self_ns": 1228300,
     "max_depth": 0,
     "exceptions": {}
    },
@@ -146,16 +152,16 @@
    "baseline": {
     "calls": 1,
     "resumes": 0,
-    "inclusive_ns": 31200,
-    "self_ns": 31200,
+    "inclusive_ns": 45800,
+    "self_ns": 45800,
     "max_depth": 2,
     "exceptions": {}
    },
    "modified": {
     "calls": 1,
     "resumes": 0,
-    "inclusive_ns": 28700,
-    "self_ns": 28700,
+    "inclusive_ns": 47000,
+    "self_ns": 47000,
     "max_depth": 2,
     "exceptions": {}
    },
@@ -171,16 +177,16 @@
    "baseline": {
     "calls": 1,
     "resumes": 0,
-    "inclusive_ns": 466900,
-    "self_ns": 272100,
+    "inclusive_ns": 688000,
+    "self_ns": 412100,
     "max_depth": 1,
     "exceptions": {}
    },
    "modified": {
     "calls": 1,
     "resumes": 0,
-    "inclusive_ns": 392900,
-    "self_ns": 204700,
+    "inclusive_ns": 889400,
+    "self_ns": 568700,
     "max_depth": 1,
     "exceptions": {}
    },
@@ -196,16 +202,16 @@
    "baseline": {
     "calls": 1,
     "resumes": 0,
-    "inclusive_ns": 7400,
-    "self_ns": 7400,
+    "inclusive_ns": 10200,
+    "self_ns": 10200,
     "max_depth": 2,
     "exceptions": {}
    },
    "modified": {
     "calls": 1,
     "resumes": 0,
-    "inclusive_ns": 6600,
-    "self_ns": 6600,
+    "inclusive_ns": 10800,
+    "self_ns": 10800,
     "max_depth": 2,
     "exceptions": {}
    },
@@ -221,16 +227,16 @@
    "baseline": {
     "calls": 40,
     "resumes": 0,
-    "inclusive_ns": 67800,
-    "self_ns": 67800,
+    "inclusive_ns": 84200,
+    "self_ns": 84200,
     "max_depth": 3,
     "exceptions": {}
    },
    "modified": {
     "calls": 40,
     "resumes": 0,
-    "inclusive_ns": 64100,
-    "self_ns": 64100,
+    "inclusive_ns": 111200,
+    "self_ns": 111200,
     "max_depth": 3,
     "exceptions": {
      "ValueError": 6
@@ -248,16 +254,16 @@
    "baseline": {
     "calls": 1,
     "resumes": 0,
-    "inclusive_ns": 746300,
-    "self_ns": 738900,
+    "inclusive_ns": 1230500,
+    "self_ns": 1220300,
     "max_depth": 1,
     "exceptions": {}
    },
    "modified": {
     "calls": 1,
     "resumes": 0,
-    "inclusive_ns": 807200,
-    "self_ns": 800600,
+    "inclusive_ns": 1072700,
+    "self_ns": 1061900,
     "max_depth": 1,
     "exceptions": {}
    },
@@ -273,16 +279,16 @@
    "baseline": {
     "calls": 1,
     "resumes": 0,
-    "inclusive_ns": 145800,
-    "self_ns": 78000,
+    "inclusive_ns": 205300,
+    "self_ns": 121100,
     "max_depth": 2,
     "exceptions": {}
    },
    "modified": {
     "calls": 1,
     "resumes": 0,
-    "inclusive_ns": 143100,
-    "self_ns": 79000,
+    "inclusive_ns": 248700,
+    "self_ns": 137500,
     "max_depth": 2,
     "exceptions": {}
    },
@@ -298,16 +304,16 @@
    "baseline": {
     "calls": 1,
     "resumes": 0,
-    "inclusive_ns": 17800,
-    "self_ns": 17800,
+    "inclusive_ns": 24800,
+    "self_ns": 24800,
     "max_depth": 2,
     "exceptions": {}
    },
    "modified": {
     "calls": 1,
     "resumes": 0,
-    "inclusive_ns": 16400,
-    "self_ns": 16400,
+    "inclusive_ns": 25000,
+    "self_ns": 25000,
     "max_depth": 2,
     "exceptions": {}
    },
