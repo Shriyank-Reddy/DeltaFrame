@@ -95,11 +95,89 @@ def _git(repo: Path, *args: str) -> None:
     )
 
 
-@pytest.mark.skipif(
-    not shutil.which("bash") or not shutil.which("git"), reason="needs bash and git"
-)
+def _bash_kind(bash: str) -> str | None:
+    """`uname -s` as seen by ``bash``, or None if it cannot run."""
+    try:
+        proc = subprocess.run(
+            [bash, "-c", "uname -s"], capture_output=True, text=True, timeout=30, check=False
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return proc.stdout.strip() if proc.returncode == 0 else None
+
+
+def _windows_bash_candidates() -> list[str]:
+    """Git for Windows' bash, found from git itself, then from PATH and the default install.
+
+    Never the bare name: Windows looks in System32 before PATH, where ``bash.exe`` is the WSL
+    launcher (which fails without a distribution and cannot see Windows paths as given).
+    """
+    found: list[str] = []
+    try:
+        exec_path = subprocess.run(
+            ["git", "--exec-path"], capture_output=True, text=True, timeout=30, check=True
+        ).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        exec_path = ""
+    if exec_path:
+        for parent in Path(exec_path).parents:
+            for rel in ("bin/bash.exe", "usr/bin/bash.exe"):
+                if (parent / rel).is_file():
+                    found.append(str(parent / rel))
+    on_path = shutil.which("bash")
+    if on_path:
+        found.append(on_path)
+    for env in ("ProgramFiles", "ProgramW6432", "ProgramFiles(x86)"):
+        base = os.environ.get(env)
+        if base:
+            found.append(str(Path(base) / "Git" / "bin" / "bash.exe"))
+    system_dirs = [os.path.normcase(os.environ.get("SYSTEMROOT", r"C:\Windows"))]
+    return [
+        c
+        for c in _first_unique(found)
+        if Path(c).is_file()
+        and not os.path.normcase(c).startswith(tuple(system_dirs))
+        and "windowsapps" not in os.path.normcase(c)
+    ]
+
+
+def _first_unique(paths: list[str]) -> list[str]:
+    seen: dict[str, str] = {}
+    for path in paths:
+        seen.setdefault(os.path.normcase(path), path)
+    return list(seen.values())
+
+
+def find_bash() -> tuple[str | None, str]:
+    """A Bash compatible with the action's scripts, as an absolute path, and why not if none."""
+    if os.name != "nt":
+        bash = shutil.which("bash")
+        return (bash, "") if bash else (None, "bash is not on PATH")
+    tried = []
+    for candidate in _windows_bash_candidates():
+        kind = _bash_kind(candidate)
+        tried.append(f"{candidate} -> {kind}")
+        if kind and kind.upper().startswith(("MINGW", "MSYS", "CYGWIN")):
+            return candidate, ""
+    return None, "no Git Bash found; tried: " + ("; ".join(tried) or "nothing")
+
+
+BASH, NO_BASH_REASON = find_bash()
+
+
+def test_bash_is_available_in_ci() -> None:
+    # Skipping the action-script test silently on a CI runner would hide a regression.
+    if os.environ.get("CI") and shutil.which("git"):
+        assert BASH, NO_BASH_REASON
+    if BASH:
+        assert Path(BASH).is_absolute()
+
+
+@pytest.mark.skipif(not shutil.which("git"), reason="needs git")
+@pytest.mark.skipif(BASH is None, reason=f"needs bash: {NO_BASH_REASON}")
 @pytest.mark.parametrize(("fail_on", "expected"), [("high", "4"), ("none", "0"), ("bogus", None)])
 def test_action_compare_script(tmp_path: Path, fail_on: str, expected: str | None) -> None:
+    assert BASH is not None
     repo = tmp_path / "repo"
     repo.mkdir()
     _git(repo, "init", "-q", "-b", "main")
@@ -132,15 +210,20 @@ def test_action_compare_script(tmp_path: Path, fail_on: str, expected: str | Non
         "DF_TIMEOUT": "120",
     }
     proc = subprocess.run(
-        ["bash", script.as_posix()], cwd=repo, env=env, capture_output=True, text=True, timeout=300
+        [BASH, script.as_posix()], cwd=repo, env=env, capture_output=True, text=True, timeout=300
+    )
+    diagnostics = (
+        f"bash={BASH}\nexit={proc.returncode}\nstdout:\n{proc.stdout[-4000:]}\n"
+        f"stderr:\n{proc.stderr[-4000:]}"
     )
     outputs = dict(
         line.split("=", 1) for line in output.read_text(encoding="utf-8").splitlines() if line
     )
     if expected is None:
-        assert proc.returncode == 2 and "fail-on must be" in proc.stdout
+        assert proc.returncode == 2 and "fail-on must be" in proc.stdout, diagnostics
         return
-    assert proc.returncode == 0, proc.stderr  # the step records the code; a later step gates
+    assert proc.returncode == 0, diagnostics  # the step records the code; a later step gates
+    assert "exit-code" in outputs, diagnostics
     assert outputs["exit-code"] == expected
     cmp = json.loads(Path(outputs["comparison"]).read_text(encoding="utf-8"))
     assert cmp["summary"]["worst_regression_severity"] == "high"
