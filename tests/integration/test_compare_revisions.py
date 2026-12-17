@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 import pytest
@@ -229,6 +230,53 @@ def test_timeout_stops_the_run_and_cleans_up(tmp_path: Path) -> None:
     proc = run(repo, "HEAD~1", "HEAD", "--script", "main.py", "--timeout", "3", timeout=120)
     assert proc.returncode == 3, proc.stderr
     assert "timed out after 3 s" in proc.stderr
+    assert_clean(repo, before)
+
+
+def _alive(pid: int) -> bool:
+    if os.name == "nt":
+        out = subprocess.run(
+            ["tasklist", "/FI", f"PID eq {pid}", "/NH", "/FO", "CSV"],
+            capture_output=True,
+            text=True,
+            check=False,
+        ).stdout
+        return f'"{pid}"' in out
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    # A zombie (killed, not yet reaped by its exited parent) is not running.
+    try:
+        stat = Path(f"/proc/{pid}/stat").read_text()
+    except OSError:
+        return True
+    return stat.rsplit(")", 1)[1].split()[0] != "Z"
+
+
+def test_timeout_also_stops_processes_the_target_started(tmp_path: Path) -> None:
+    repo = make_repo(tmp_path, "orders")
+    pid_file = tmp_path / "child.pid"
+    (repo / "main.py").write_text(
+        "import os, subprocess, sys, time\n"
+        "child = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(120)'])\n"
+        f"open({str(pid_file)!r}, 'w').write(str(child.pid))\n"
+        "time.sleep(120)\n",
+        encoding="utf-8",
+    )
+    git(repo, "commit", "-q", "-am", "spawns a child and hangs")
+    before = temp_workspaces()
+    proc = run(repo, "HEAD~1", "HEAD", "--script", "main.py", "--timeout", "5", timeout=120)
+    assert proc.returncode == 3, proc.stderr
+    assert "timed out after 5 s" in proc.stderr
+    pid = int(pid_file.read_text(encoding="utf-8"))
+    for _ in range(50):
+        if not _alive(pid):
+            break
+        time.sleep(0.2)
+    assert not _alive(pid), f"child process {pid} outlived the timeout"
     assert_clean(repo, before)
 
 
