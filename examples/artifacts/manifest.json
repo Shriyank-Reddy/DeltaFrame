@@ -1,0 +1,113 @@
+{
+ "format": "deltaframe.demo-manifest",
+ "version": 1,
+ "generated_at": "2026-12-17",
+ "generator": {
+  "deltaframe": "0.1.0.dev0",
+  "script": "scripts/generate_demo_artifacts.py"
+ },
+ "environment": {
+  "python": "3.14.7",
+  "implementation": "CPython",
+  "system": "Windows",
+  "machine": "AMD64"
+ },
+ "scenarios": [
+  {
+   "id": "orders",
+   "title": "Orders: one query per order (SQLite N+1)",
+   "files": {
+    "baseline.trace-v1.json": {
+     "sha256": "0fac58ffbee295c9810acb68a41f35ba9712da9ebf4389ca5ec7161383d1cb94",
+     "bytes": 8929
+    },
+    "modified.trace-v1.json": {
+     "sha256": "95e5deea24f07d228cd3ce9675c27f3ed68d38e7275bea7f9ae577bd77359c88",
+     "bytes": 23341
+    },
+    "comparison.json": {
+     "sha256": "d4d38211706dbd65d8c03d53afc75f4df3c0e0fd7bc2cd382ef467707200f14d",
+     "bytes": 15484
+    },
+    "comparison.md": {
+     "sha256": "f80324f49d42420e64a28afc7689999a51357d588d3c82b6bcb1b8430bde71dc",
+     "bytes": 783
+    }
+   },
+   "run_ids": {
+    "baseline": "b8e1504f-959b-43b6-bd13-c88da148867a",
+    "modified": "1bbe14d4-e60c-40eb-b83c-be4f93d54a02"
+   },
+   "same_example_output": true,
+   "output_check": "stdout of `python main.py` for both versions, run in fresh interpreters, compared byte for byte",
+   "curated": {
+    "focal_function": "db.py:run_query",
+    "context": "The modified report looks up each order's customer with its own query (report.py:load_customer) instead of loading all customers once. This is the classic N+1 query pattern, planted deliberately in this example. In arbitrary projects a call-count increase alone does not prove an N+1."
+   }
+  },
+  {
+   "id": "pricing",
+   "title": "Pricing: dropped cache, rules re-parsed per line",
+   "files": {
+    "baseline.trace-v1.json": {
+     "sha256": "51fe2946e349be690632e6b440bbe614bb50c0c0db6522c8e7a2cdeb9cd8a626",
+     "bytes": 31579
+    },
+    "modified.trace-v1.json": {
+     "sha256": "4009f98e3081a01858b8d54145db8a945cf07a3b7ad2bd7af54d8de847159f8e",
+     "bytes": 77804
+    },
+    "comparison.json": {
+     "sha256": "6f4cfe85488d507c7b49570e369e5d14e07e5aaac49c365f528333904b6b3677",
+     "bytes": 9332
+    },
+    "comparison.md": {
+     "sha256": "5b5b26f6cd24e9ffa9e207a5a7b02997d845ad191bfd9174e53d57327153e611",
+     "bytes": 908
+    }
+   },
+   "run_ids": {
+    "baseline": "516760a7-acc8-4704-a1c5-6f1296da11dc",
+    "modified": "331cbf3b-af64-48e3-8767-0c26797ca7bc"
+   },
+   "same_example_output": true,
+   "output_check": "stdout of `python main.py` for both versions, run in fresh interpreters, compared byte for byte",
+   "curated": {
+    "focal_function": "rules.py:parse_rules",
+    "context": "The modified pricing.get_rules no longer caches the parsed rule table, so the rules are parsed again for every order line. Prices are unchanged."
+   }
+  },
+  {
+   "id": "inventory",
+   "title": "Inventory: new escaping exception, same call count",
+   "files": {
+    "baseline.trace-v1.json": {
+     "sha256": "9a838427e11b71136605c88a4a494ba4f828465c69b9db8d5bd43e98ba731e37",
+     "bytes": 8388
+    },
+    "modified.trace-v1.json": {
+     "sha256": "563c682f9eb400ede57f37288841c26ba6b1edbc133e2ea66a5a309f4c02c4b4",
+     "bytes": 8420
+    },
+    "comparison.json": {
+     "sha256": "6f0df6d61ccdf9681a64ac6f7064cac1b83a4e3e8860de381e5871e843538526",
+     "bytes": 7440
+    },
+    "comparison.md": {
+     "sha256": "59a73865395c81bb4cc2ac0535f975dbc1e9f7fa16ccf57b6770a2939d79a522",
+     "bytes": 671
+    }
+   },
+   "run_ids": {
+    "baseline": "fe33cfd8-0a85-4b39-a395-ecaa64878827",
+    "modified": "e8d7dbc6-e8e2-490f-97d8-44a427414dda"
+   },
+   "same_example_output": true,
+   "output_check": "stdout of `python main.py` for both versions, run in fresh interpreters, compared byte for byte",
+   "curated": {
+    "focal_function": "parsing.py:parse_quantity",
+    "context": "The modified parser converts quantities with int() and lets ValueError escape for malformed rows; stock.load_records catches it and skips the row. The program still completes and total calls stay the same."
+   }
+  }
+ ]
+}

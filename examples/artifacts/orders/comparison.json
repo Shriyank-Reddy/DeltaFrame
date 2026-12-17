@@ -2,7 +2,7 @@
  "format": "deltaframe.comparison",
  "schema_version": 1,
  "baseline": {
-  "run_id": "ddb3432e-916e-4f63-bf67-18bb43dacf88",
+  "run_id": "b8e1504f-959b-43b6-bd13-c88da148867a",
   "label": "baseline",
   "script": "main.py",
   "python": "3.14.7",
@@ -10,7 +10,7 @@
   "outcome": "completed",
   "exit_code": 0,
   "exception_type": null,
-  "wall_duration_ns": 34960800,
+  "wall_duration_ns": 19478700,
   "complete": true,
   "truncated": false,
   "totals": {
@@ -19,10 +19,17 @@
    "edges": 13,
    "max_depth": 4,
    "exceptions": 0
+  },
+  "reliability": {
+   "reliable": true,
+   "timeline_truncated": false,
+   "recorded_invocations": 40,
+   "dropped_invocations": 0,
+   "issues": []
   }
  },
  "modified": {
-  "run_id": "31335d22-f737-4f00-a8bc-e9e0c7d3f20f",
+  "run_id": "1bbe14d4-e60c-40eb-b83c-be4f93d54a02",
   "label": "modified",
   "script": "main.py",
   "python": "3.14.7",
@@ -30,7 +37,7 @@
   "outcome": "completed",
   "exit_code": 0,
   "exception_type": null,
-  "wall_duration_ns": 36092100,
+  "wall_duration_ns": 19977600,
   "complete": true,
   "truncated": false,
   "totals": {
@@ -39,11 +46,22 @@
    "edges": 12,
    "max_depth": 4,
    "exceptions": 0
+  },
+  "reliability": {
+   "reliable": true,
+   "timeline_truncated": false,
+   "recorded_invocations": 173,
+   "dropped_invocations": 0,
+   "issues": []
   }
  },
  "summary": {
+  "verdict": "regression",
+  "same_recording": false,
   "identical_structure": false,
   "worst_regression_severity": "high",
+  "worst_inconclusive_severity": null,
+  "inconclusive_findings": 0,
   "findings_by_severity": {
    "critical": 0,
    "high": 1,
@@ -90,10 +108,13 @@
     "baseline_calls": 2,
     "modified_calls": 81,
     "additional_calls": 79,
+    "ratio": 40.5,
     "relative_change": 39.5,
     "relative_change_text": "+3950.0%"
    },
-   "rule": "added >= 10 calls and modified/baseline >= 5x"
+   "rule": "added >= 10 calls and modified/baseline >= 5x",
+   "inconclusive": false,
+   "inconclusive_reasons": []
   },
   {
    "id": "f80ecfb6741c",
@@ -114,7 +135,9 @@
     "baseline_calls": 0,
     "modified_calls": 80
    },
-   "rule": "a caller->callee relationship seen only in the modified run"
+   "rule": "a caller->callee relationship seen only in the modified run",
+   "inconclusive": false,
+   "inconclusive_reasons": []
   },
   {
    "id": "facf12ed0489",
@@ -135,7 +158,9 @@
     "baseline_calls": 0,
     "modified_calls": 80
    },
-   "rule": "a caller->callee relationship seen only in the modified run"
+   "rule": "a caller->callee relationship seen only in the modified run",
+   "inconclusive": false,
+   "inconclusive_reasons": []
   },
   {
    "id": "36c0076c71b5",
@@ -156,7 +181,9 @@
     "baseline_calls": 1,
     "modified_calls": 0
    },
-   "rule": "a caller->callee relationship seen only in the baseline run"
+   "rule": "a caller->callee relationship seen only in the baseline run",
+   "inconclusive": false,
+   "inconclusive_reasons": []
   },
   {
    "id": "4c8c09481839",
@@ -177,7 +204,9 @@
     "baseline_calls": 1,
     "modified_calls": 0
    },
-   "rule": "a caller->callee relationship seen only in the baseline run"
+   "rule": "a caller->callee relationship seen only in the baseline run",
+   "inconclusive": false,
+   "inconclusive_reasons": []
   },
   {
    "id": "6ed8aec774ce",
@@ -198,7 +227,9 @@
     "baseline_calls": 1,
     "modified_calls": 0
    },
-   "rule": "a caller->callee relationship seen only in the baseline run"
+   "rule": "a caller->callee relationship seen only in the baseline run",
+   "inconclusive": false,
+   "inconclusive_reasons": []
   },
   {
    "id": "ae0af80562a2",
@@ -217,7 +248,9 @@
     "baseline_calls": 0,
     "modified_calls": 80
    },
-   "rule": "functions executed only in the modified run are reported as info"
+   "rule": "functions executed only in the modified run are reported as info",
+   "inconclusive": false,
+   "inconclusive_reasons": []
   },
   {
    "id": "1ad6c8ab0649",
@@ -236,7 +269,9 @@
     "baseline_calls": 1,
     "modified_calls": 0
    },
-   "rule": "functions executed only in the baseline run are reported as info"
+   "rule": "functions executed only in the baseline run are reported as info",
+   "inconclusive": false,
+   "inconclusive_reasons": []
   },
   {
    "id": "466b6cbaf71b",
@@ -255,7 +290,9 @@
     "baseline_calls": 1,
     "modified_calls": 0
    },
-   "rule": "functions executed only in the baseline run are reported as info"
+   "rule": "functions executed only in the baseline run are reported as info",
+   "inconclusive": false,
+   "inconclusive_reasons": []
   }
  ],
  "functions": [
@@ -265,16 +302,16 @@
    "baseline": {
     "calls": 1,
     "resumes": 0,
-    "inclusive_ns": 15434100,
-    "self_ns": 15434100,
+    "inclusive_ns": 10703300,
+    "self_ns": 10703300,
     "max_depth": 1,
     "exceptions": {}
    },
    "modified": {
     "calls": 1,
     "resumes": 0,
-    "inclusive_ns": 13933100,
-    "self_ns": 13933100,
+    "inclusive_ns": 12049000,
+    "self_ns": 12049000,
     "max_depth": 1,
     "exceptions": {}
    },
@@ -290,16 +327,16 @@
    "baseline": {
     "calls": 1,
     "resumes": 0,
-    "inclusive_ns": 5376700,
-    "self_ns": 789800,
+    "inclusive_ns": 774000,
+    "self_ns": 577600,
     "max_depth": 2,
     "exceptions": {}
    },
    "modified": {
     "calls": 1,
     "resumes": 0,
-    "inclusive_ns": 6729900,
-    "self_ns": 1610900,
+    "inclusive_ns": 754600,
+    "self_ns": 559200,
     "max_depth": 2,
     "exceptions": {}
    },
@@ -315,16 +352,16 @@
    "baseline": {
     "calls": 2,
     "resumes": 0,
-    "inclusive_ns": 212300,
-    "self_ns": 212300,
+    "inclusive_ns": 132200,
+    "self_ns": 132200,
     "max_depth": 4,
     "exceptions": {}
    },
    "modified": {
     "calls": 81,
     "resumes": 0,
-    "inclusive_ns": 624400,
-    "self_ns": 624400,
+    "inclusive_ns": 341000,
+    "self_ns": 341000,
     "max_depth": 4,
     "exceptions": {}
    },
@@ -340,16 +377,16 @@
    "baseline": {
     "calls": 1,
     "resumes": 0,
-    "inclusive_ns": 4586900,
-    "self_ns": 4586900,
+    "inclusive_ns": 196400,
+    "self_ns": 196400,
     "max_depth": 3,
     "exceptions": {}
    },
    "modified": {
     "calls": 1,
     "resumes": 0,
-    "inclusive_ns": 5119000,
-    "self_ns": 5119000,
+    "inclusive_ns": 195400,
+    "self_ns": 195400,
     "max_depth": 3,
     "exceptions": {}
    },
@@ -365,16 +402,16 @@
    "baseline": {
     "calls": 1,
     "resumes": 0,
-    "inclusive_ns": 27454500,
-    "self_ns": 3788300,
+    "inclusive_ns": 15373400,
+    "self_ns": 2411800,
     "max_depth": 0,
     "exceptions": {}
    },
    "modified": {
     "calls": 1,
     "resumes": 0,
-    "inclusive_ns": 28496500,
-    "self_ns": 3761200,
+    "inclusive_ns": 16161700,
+    "self_ns": 2006100,
     "max_depth": 0,
     "exceptions": {}
    },
@@ -390,16 +427,16 @@
    "baseline": {
     "calls": 4,
     "resumes": 0,
-    "inclusive_ns": 22000,
-    "self_ns": 22000,
+    "inclusive_ns": 12300,
+    "self_ns": 12300,
     "max_depth": 2,
     "exceptions": {}
    },
    "modified": {
     "calls": 4,
     "resumes": 0,
-    "inclusive_ns": 31200,
-    "self_ns": 31200,
+    "inclusive_ns": 12700,
+    "self_ns": 12700,
     "max_depth": 2,
     "exceptions": {}
    },
@@ -415,16 +452,16 @@
    "baseline": {
     "calls": 1,
     "resumes": 0,
-    "inclusive_ns": 8218100,
-    "self_ns": 2402700,
+    "inclusive_ns": 2247600,
+    "self_ns": 1206200,
     "max_depth": 1,
     "exceptions": {}
    },
    "modified": {
     "calls": 1,
     "resumes": 0,
-    "inclusive_ns": 10786800,
-    "self_ns": 2829000,
+    "inclusive_ns": 2094100,
+    "self_ns": 649900,
     "max_depth": 1,
     "exceptions": {}
    },
@@ -440,16 +477,16 @@
    "baseline": {
     "calls": 1,
     "resumes": 0,
-    "inclusive_ns": 14000,
-    "self_ns": 14000,
+    "inclusive_ns": 10700,
+    "self_ns": 10700,
     "max_depth": 1,
     "exceptions": {}
    },
    "modified": {
     "calls": 1,
     "resumes": 0,
-    "inclusive_ns": 15400,
-    "self_ns": 15400,
+    "inclusive_ns": 12500,
+    "self_ns": 12500,
     "max_depth": 1,
     "exceptions": {}
    },
@@ -465,16 +502,16 @@
    "baseline": {
     "calls": 1,
     "resumes": 0,
-    "inclusive_ns": 416700,
-    "self_ns": 60600,
+    "inclusive_ns": 255100,
+    "self_ns": 36300,
     "max_depth": 2,
     "exceptions": {}
    },
    "modified": {
     "calls": 1,
     "resumes": 0,
-    "inclusive_ns": 1196700,
-    "self_ns": 249800,
+    "inclusive_ns": 676900,
+    "self_ns": 139900,
     "max_depth": 2,
     "exceptions": {}
    },
@@ -491,8 +528,8 @@
    "modified": {
     "calls": 80,
     "resumes": 0,
-    "inclusive_ns": 822000,
-    "self_ns": 309000,
+    "inclusive_ns": 457200,
+    "self_ns": 187100,
     "max_depth": 3,
     "exceptions": {}
    },
@@ -508,8 +545,8 @@
    "baseline": {
     "calls": 1,
     "resumes": 0,
-    "inclusive_ns": 232200,
-    "self_ns": 91400,
+    "inclusive_ns": 142700,
+    "self_ns": 54800,
     "max_depth": 3,
     "exceptions": {}
    },
@@ -526,8 +563,8 @@
    "baseline": {
     "calls": 1,
     "resumes": 24,
-    "inclusive_ns": 39300,
-    "self_ns": 39300,
+    "inclusive_ns": 25200,
+    "self_ns": 25200,
     "max_depth": 4,
     "exceptions": {}
    },
@@ -544,16 +581,16 @@
    "baseline": {
     "calls": 1,
     "resumes": 0,
-    "inclusive_ns": 123900,
-    "self_ns": 13100,
+    "inclusive_ns": 76100,
+    "self_ns": 6600,
     "max_depth": 3,
     "exceptions": {}
    },
    "modified": {
     "calls": 1,
     "resumes": 0,
-    "inclusive_ns": 124900,
-    "self_ns": 13500,
+    "inclusive_ns": 79800,
+    "self_ns": 8900,
     "max_depth": 3,
     "exceptions": {}
    },

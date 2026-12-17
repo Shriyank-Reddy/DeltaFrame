@@ -1,0 +1,288 @@
+import type { Finding } from '../model/comparison'
+import { leadFinding } from '../model/comparison'
+import { formatCount, formatNs, formatRatio, kindLabel, plural } from '../model/format'
+import { callersOf } from '../model/graph'
+import { compareCommand, type Session } from '../model/link'
+import type { DemoInfo } from '../demo'
+import { FnName, Notice, SeverityBadge, SideTag } from './common'
+
+interface Props {
+  session: Session
+  demo: DemoInfo | null
+  onReplay: (fn: string, caller: string | null) => void
+  onGraph: (fn: string) => void
+  onFindings: () => void
+  onSelectFn: (fn: string) => void
+  onQuickstart: () => void
+}
+
+export function Overview({ session, demo, onReplay, onGraph, onFindings, onSelectFn, onQuickstart }: Props) {
+  const cmp = session.comparison
+  if (!cmp) return <NoComparison session={session} onQuickstart={onQuickstart} />
+  const lead = leadFinding(cmp, demo?.focalFunction)
+  const callers = lead?.function ? callersOf(cmp, lead.function) : []
+  const topCaller = callers.find((c) => c.caller !== null && c.modified > 0)?.caller ?? callers[0]?.caller ?? null
+  const hasTraces = session.baseline !== null && session.modified !== null
+  const nonInfo = cmp.findings.filter((f) => f.severity !== 'info').length
+
+  return (
+    <div className="overview">
+      <section className="hero" aria-labelledby="lead-title">
+        {lead ? (
+          <>
+            <div className="hero-head">
+              <SeverityBadge severity={lead.severity} muted={lead.inconclusive} />
+              <span className="kind">{kindLabel(lead.kind)}</span>
+              {lead.confidence !== 'deterministic' && <span className="tag">{lead.confidence}</span>}
+              {lead.inconclusive && (
+                <span className="tag tag-warn" title={lead.inconclusive_reasons.join(', ')}>
+                  inconclusive: {lead.inconclusive_reasons.join(', ')}
+                </span>
+              )}
+              <span className="detected">Detected from the recordings</span>
+            </div>
+            <h2 id="lead-title" className="hero-title">
+              {lead.function ? <FnName id={lead.function} strong /> : 'Whole program'}
+            </h2>
+            <LeadEvidence finding={lead} />
+            <p className="rule">
+              <span className="label">Rule</span> {lead.rule} <span aria-hidden="true">→</span> {lead.severity}
+            </p>
+            <div className="hero-actions">
+              {lead.function && hasTraces && (
+                <button type="button" className="primary" onClick={() => onReplay(lead.function!, topCaller)}>
+                  Replay both recordings at {lead.function.split(':').pop()}
+                </button>
+              )}
+              {lead.function && (
+                <button type="button" onClick={() => onGraph(lead.function!)}>
+                  Show callers in the call graph
+                </button>
+              )}
+              <button type="button" onClick={onFindings}>
+                All findings ({nonInfo} + {cmp.findings.length - nonInfo} info)
+              </button>
+            </div>
+            <details className="source">
+              <summary>Source of these numbers</summary>
+              <p>
+                Finding <code>{lead.id}</code> in the comparison file, produced by <code>deltaframe compare</code>{' '}
+                from the two recordings. The viewer displays it; it does not compute severities.
+              </p>
+              <pre>{JSON.stringify(lead, null, 1)}</pre>
+            </details>
+          </>
+        ) : (
+          <>
+            <h2 id="lead-title" className="hero-title">No behavioral differences</h2>
+            <p>The two recordings have the same functions, call counts, call paths and escaping exceptions.</p>
+          </>
+        )}
+      </section>
+
+      <aside className="facts" aria-label="Context">
+        {demo && (
+          <div className={`fact ${demo.sameExampleOutput ? 'fact-ok' : 'fact-warn'}`}>
+            <h3>
+              <span aria-hidden="true">{demo.sameExampleOutput ? '✓' : '✗'}</span>{' '}
+              {demo.sameExampleOutput ? 'Same example output' : 'Example output differs'}
+            </h3>
+            <p>Verified by the demo generator: {demo.outputCheck}.</p>
+          </div>
+        )}
+        <div className="fact">
+          <h3>Whole program</h3>
+          <dl className="kv">
+            <dt>Total calls</dt>
+            <dd className="num">
+              {formatCount(cmp.summary.total_calls.baseline)} → {formatCount(cmp.summary.total_calls.modified)}
+            </dd>
+            <dt>Outcome</dt>
+            <dd>
+              {cmp.baseline.outcome} → {cmp.modified.outcome}
+            </dd>
+            <dt>Max depth</dt>
+            <dd className="num">
+              {cmp.summary.max_depth.baseline} → {cmp.summary.max_depth.modified}
+            </dd>
+          </dl>
+        </div>
+        {lead?.function && callers.length > 0 && (
+          <div className="fact">
+            <h3>Called from</h3>
+            <table className="mini">
+              <thead>
+                <tr>
+                  <th scope="col">caller</th>
+                  <th scope="col" className="num">
+                    <SideTag side="baseline">base</SideTag>
+                  </th>
+                  <th scope="col" className="num">
+                    <SideTag side="modified">mod</SideTag>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {callers.slice(0, 5).map((c) => (
+                  <tr key={String(c.caller)} className={c.caller === topCaller ? 'row-hl' : ''}>
+                    <td>
+                      {c.caller ? (
+                        <button type="button" className="link" onClick={() => onSelectFn(c.caller!)}>
+                          <FnName id={c.caller} />
+                        </button>
+                      ) : (
+                        'program entry'
+                      )}
+                    </td>
+                    <td className="num">{c.baseline}</td>
+                    <td className="num">{c.modified}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        {demo?.context && (
+          <div className="fact fact-curated">
+            <h3>Example context</h3>
+            <p className="curated-label">Curated explanation of the planted change, not detected by DeltaFrame</p>
+            <p>{demo.context}</p>
+          </div>
+        )}
+      </aside>
+
+      {(cmp.caveats.length > 0 || session.notices.length > 0) && (
+        <section className="caveats" aria-label="Caveats">
+          {session.notices.map((n) => (
+            <Notice key={n}>{n}</Notice>
+          ))}
+          {cmp.caveats.map((c) => (
+            <Notice key={c} tone="warn">
+              {c}
+            </Notice>
+          ))}
+        </section>
+      )}
+      {!hasTraces && (
+        <Notice>
+          Only the comparison is loaded, so the timeline is unavailable. Use <strong>Import</strong> and select this
+          comparison together with its two trace files to replay them.
+        </Notice>
+      )}
+    </div>
+  )
+}
+
+function LeadEvidence({ finding }: { finding: Finding }) {
+  const ev = finding.evidence
+  const num = (k: string) => (typeof ev[k] === 'number' ? (ev[k] as number) : null)
+  const b = num('baseline_calls')
+  const m = num('modified_calls')
+  if (finding.kind.startsWith('call_count') && b !== null && m !== null) {
+    const ratio = num('ratio')
+    return (
+      <p className="big-evidence">
+        <span className="num big">{formatCount(b)}</span> <span className="arrow" aria-hidden="true">→</span>
+        <span className="sr-only">to</span> <span className="num big">{formatCount(m)}</span> calls
+        <span className="evidence-sub">
+          {m - b >= 0 ? '+' : ''}
+          {formatCount(m - b)}
+          {ratio !== null && ` · ${formatRatio(ratio)}`} · calls of this function only
+        </span>
+      </p>
+    )
+  }
+  if (finding.kind.startsWith('exception') && typeof ev.exception_type === 'string') {
+    return (
+      <p className="big-evidence">
+        <code className="big">{ev.exception_type}</code> escaped{' '}
+        <span className="num big">{String(ev.baseline_count)}</span> <span className="arrow" aria-hidden="true">→</span>
+        <span className="sr-only">to</span> <span className="num big">{String(ev.modified_count)}</span> times
+        <span className="evidence-sub">An exception leaving this function; not necessarily an uncaught failure.</span>
+      </p>
+    )
+  }
+  if (finding.kind === 'outcome_changed') {
+    const bo = ev.baseline as Record<string, unknown> | undefined
+    const mo = ev.modified as Record<string, unknown> | undefined
+    return (
+      <p className="big-evidence">
+        {String(bo?.outcome)} <span className="arrow">→</span> {String(mo?.outcome)}
+        <span className="evidence-sub">
+          exit code {String(bo?.exit_code)} → {String(mo?.exit_code)}
+          {mo?.exception_type ? ` (${String(mo.exception_type)})` : ''}
+        </span>
+      </p>
+    )
+  }
+  if (finding.kind.startsWith('inclusive_time')) {
+    return (
+      <p className="big-evidence">
+        {formatNs(num('baseline_inclusive_ns') ?? 0)} <span className="arrow">→</span>{' '}
+        {formatNs(num('modified_inclusive_ns') ?? 0)}
+        <span className="evidence-sub">Single instrumented run per side: unconfirmed, at most low severity.</span>
+      </p>
+    )
+  }
+  return (
+    <dl className="kv">
+      {Object.entries(ev)
+        .filter(([k]) => k !== 'relative_change')
+        .map(([k, v]) => (
+          <div key={k} className="kv-row">
+            <dt>{k.replace(/_/g, ' ')}</dt>
+            <dd>{typeof v === 'object' ? JSON.stringify(v) : String(v)}</dd>
+          </div>
+        ))}
+    </dl>
+  )
+}
+
+function NoComparison({ session, onQuickstart }: { session: Session; onQuickstart: () => void }) {
+  const traces = [session.baseline, session.modified].filter(Boolean)
+  return (
+    <div className="overview overview-plain">
+      <section className="hero">
+        <h2 className="hero-title">
+          {session.kind === 'single' ? 'One recording' : 'Two recordings side by side'}
+        </h2>
+        <p>
+          {session.kind === 'single'
+            ? 'This trace can be replayed and inspected on its own. Load a second recording, or a comparison, to see differences.'
+            : 'No comparison file is loaded, so there are no findings. Severities and findings come only from the DeltaFrame CLI, which uses one set of rules.'}
+        </p>
+        {session.kind === 'pair' && (
+          <>
+            <p>Run this where the files are, then import the comparison together with both traces:</p>
+            <pre className="command">{compareCommand(session.files)}</pre>
+          </>
+        )}
+        <button type="button" onClick={onQuickstart}>
+          How to record your own code
+        </button>
+      </section>
+      <aside className="facts">
+        {traces.map((t, i) => (
+          <div className="fact" key={i}>
+            <h3>
+              <SideTag side={i === 0 ? 'baseline' : 'modified'}>{t!.meta.label ?? (i === 0 ? 'First' : 'Second')}</SideTag>
+            </h3>
+            <dl className="kv">
+              <dt>Script</dt>
+              <dd>{t!.meta.script}</dd>
+              <dt>Outcome</dt>
+              <dd>{t!.meta.outcome}</dd>
+              <dt>Calls</dt>
+              <dd className="num">{formatCount(t!.meta.totals.calls)}</dd>
+              <dt>Segments</dt>
+              <dd className="num">{plural(t!.n, 'recorded segment')}</dd>
+            </dl>
+          </div>
+        ))}
+      </aside>
+      {session.notices.map((n) => (
+        <Notice key={n}>{n}</Notice>
+      ))}
+    </div>
+  )
+}

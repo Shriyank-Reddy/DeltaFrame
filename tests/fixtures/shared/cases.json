@@ -1,0 +1,82 @@
+{
+ "cases": [
+  {
+   "file": "valid-small.json",
+   "kind": "trace",
+   "valid": true,
+   "python_error": null
+  },
+  {
+   "file": "invalid-format.json",
+   "kind": "trace",
+   "valid": false,
+   "python_error": "'format' must be"
+  },
+  {
+   "file": "invalid-version.json",
+   "kind": "trace",
+   "valid": false,
+   "python_error": "unsupported schema_version"
+  },
+  {
+   "file": "invalid-outcome-list.json",
+   "kind": "trace",
+   "valid": false,
+   "python_error": "status.outcome"
+  },
+  {
+   "file": "invalid-bool-fn.json",
+   "kind": "trace",
+   "valid": false,
+   "python_error": ".fn must reference"
+  },
+  {
+   "file": "invalid-parent.json",
+   "kind": "trace",
+   "valid": false,
+   "python_error": "earlier invocation"
+  },
+  {
+   "file": "invalid-depth.json",
+   "kind": "trace",
+   "valid": false,
+   "python_error": "parent depth + 1"
+  },
+  {
+   "file": "invalid-negative-duration.json",
+   "kind": "trace",
+   "valid": false,
+   "python_error": "negative"
+  },
+  {
+   "file": "invalid-missing-totals.json",
+   "kind": "trace",
+   "valid": false,
+   "python_error": "aggregates.totals"
+  },
+  {
+   "file": "invalid-absolute-path.json",
+   "kind": "trace",
+   "valid": false,
+   "python_error": "path"
+  },
+  {
+   "file": "invalid-duplicate-function.json",
+   "kind": "trace",
+   "valid": false,
+   "python_error": "duplicated"
+  },
+  {
+   "file": "invalid-recorded-count.json",
+   "kind": "trace",
+   "valid": false,
+   "python_error": "recorded_invocations"
+  },
+  {
+   "file": "invalid-child-outside-parent.json",
+   "kind": "trace",
+   "valid": false,
+   "python_error": "ends after its parent"
+  }
+ ]
+}

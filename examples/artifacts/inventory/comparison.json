@@ -2,7 +2,7 @@
  "format": "deltaframe.comparison",
  "schema_version": 1,
  "baseline": {
-  "run_id": "0bacdbe6-b05f-486f-9d3e-e0e9d291cfcc",
+  "run_id": "fe33cfd8-0a85-4b39-a395-ecaa64878827",
   "label": "baseline",
   "script": "main.py",
   "python": "3.14.7",
@@ -10,7 +10,7 @@
   "outcome": "completed",
   "exit_code": 0,
   "exception_type": null,
-  "wall_duration_ns": 11482300,
+  "wall_duration_ns": 6102900,
   "complete": true,
   "truncated": false,
   "totals": {
@@ -19,10 +19,17 @@
    "edges": 8,
    "max_depth": 3,
    "exceptions": 0
+  },
+  "reliability": {
+   "reliable": true,
+   "timeline_truncated": false,
+   "recorded_invocations": 47,
+   "dropped_invocations": 0,
+   "issues": []
   }
  },
  "modified": {
-  "run_id": "f67a11bf-0b4b-4597-b2da-d4060f36a532",
+  "run_id": "e8d7dbc6-e8e2-490f-97d8-44a427414dda",
   "label": "modified",
   "script": "main.py",
   "python": "3.14.7",
@@ -30,7 +37,7 @@
   "outcome": "completed",
   "exit_code": 0,
   "exception_type": null,
-  "wall_duration_ns": 12700500,
+  "wall_duration_ns": 5940300,
   "complete": true,
   "truncated": false,
   "totals": {
@@ -39,11 +46,22 @@
    "edges": 8,
    "max_depth": 3,
    "exceptions": 6
+  },
+  "reliability": {
+   "reliable": true,
+   "timeline_truncated": false,
+   "recorded_invocations": 47,
+   "dropped_invocations": 0,
+   "issues": []
   }
  },
  "summary": {
+  "verdict": "regression",
+  "same_recording": false,
   "identical_structure": false,
   "worst_regression_severity": "high",
+  "worst_inconclusive_severity": null,
+  "inconclusive_findings": 0,
   "findings_by_severity": {
    "critical": 0,
    "high": 1,
@@ -91,7 +109,9 @@
     "baseline_count": 0,
     "modified_count": 6
    },
-   "rule": "an exception type escaping a function that never raised it before is high; more escapes of an existing type is medium"
+   "rule": "an exception type escaping a function that never raised it before is high; more escapes of an existing type is medium",
+   "inconclusive": false,
+   "inconclusive_reasons": []
   }
  ],
  "functions": [
@@ -101,16 +121,16 @@
    "baseline": {
     "calls": 1,
     "resumes": 0,
-    "inclusive_ns": 4152200,
-    "self_ns": 2023200,
+    "inclusive_ns": 2148900,
+    "self_ns": 935700,
     "max_depth": 0,
     "exceptions": {}
    },
    "modified": {
     "calls": 1,
     "resumes": 0,
-    "inclusive_ns": 4775500,
-    "self_ns": 2431400,
+    "inclusive_ns": 2151500,
+    "self_ns": 951400,
     "max_depth": 0,
     "exceptions": {}
    },
@@ -126,16 +146,16 @@
    "baseline": {
     "calls": 1,
     "resumes": 0,
-    "inclusive_ns": 46400,
-    "self_ns": 46400,
+    "inclusive_ns": 31200,
+    "self_ns": 31200,
     "max_depth": 2,
     "exceptions": {}
    },
    "modified": {
     "calls": 1,
     "resumes": 0,
-    "inclusive_ns": 48600,
-    "self_ns": 48600,
+    "inclusive_ns": 28700,
+    "self_ns": 28700,
     "max_depth": 2,
     "exceptions": {}
    },
@@ -151,16 +171,16 @@
    "baseline": {
     "calls": 1,
     "resumes": 0,
-    "inclusive_ns": 780800,
-    "self_ns": 512300,
+    "inclusive_ns": 466900,
+    "self_ns": 272100,
     "max_depth": 1,
     "exceptions": {}
    },
    "modified": {
     "calls": 1,
     "resumes": 0,
-    "inclusive_ns": 838400,
-    "self_ns": 531500,
+    "inclusive_ns": 392900,
+    "self_ns": 204700,
     "max_depth": 1,
     "exceptions": {}
    },
@@ -176,16 +196,16 @@
    "baseline": {
     "calls": 1,
     "resumes": 0,
-    "inclusive_ns": 9900,
-    "self_ns": 9900,
+    "inclusive_ns": 7400,
+    "self_ns": 7400,
     "max_depth": 2,
     "exceptions": {}
    },
    "modified": {
     "calls": 1,
     "resumes": 0,
-    "inclusive_ns": 10100,
-    "self_ns": 10100,
+    "inclusive_ns": 6600,
+    "self_ns": 6600,
     "max_depth": 2,
     "exceptions": {}
    },
@@ -201,16 +221,16 @@
    "baseline": {
     "calls": 40,
     "resumes": 0,
-    "inclusive_ns": 76400,
-    "self_ns": 76400,
+    "inclusive_ns": 67800,
+    "self_ns": 67800,
     "max_depth": 3,
     "exceptions": {}
    },
    "modified": {
     "calls": 40,
     "resumes": 0,
-    "inclusive_ns": 100800,
-    "self_ns": 100800,
+    "inclusive_ns": 64100,
+    "self_ns": 64100,
     "max_depth": 3,
     "exceptions": {
      "ValueError": 6
@@ -228,16 +248,16 @@
    "baseline": {
     "calls": 1,
     "resumes": 0,
-    "inclusive_ns": 1348200,
-    "self_ns": 1338300,
+    "inclusive_ns": 746300,
+    "self_ns": 738900,
     "max_depth": 1,
     "exceptions": {}
    },
    "modified": {
     "calls": 1,
     "resumes": 0,
-    "inclusive_ns": 1505700,
-    "self_ns": 1495600,
+    "inclusive_ns": 807200,
+    "self_ns": 800600,
     "max_depth": 1,
     "exceptions": {}
    },
@@ -253,16 +273,16 @@
    "baseline": {
     "calls": 1,
     "resumes": 0,
-    "inclusive_ns": 197400,
-    "self_ns": 121000,
+    "inclusive_ns": 145800,
+    "self_ns": 78000,
     "max_depth": 2,
     "exceptions": {}
    },
    "modified": {
     "calls": 1,
     "resumes": 0,
-    "inclusive_ns": 233400,
-    "self_ns": 132600,
+    "inclusive_ns": 143100,
+    "self_ns": 79000,
     "max_depth": 2,
     "exceptions": {}
    },
@@ -278,16 +298,16 @@
    "baseline": {
     "calls": 1,
     "resumes": 0,
-    "inclusive_ns": 24700,
-    "self_ns": 24700,
+    "inclusive_ns": 17800,
+    "self_ns": 17800,
     "max_depth": 2,
     "exceptions": {}
    },
    "modified": {
     "calls": 1,
     "resumes": 0,
-    "inclusive_ns": 24900,
-    "self_ns": 24900,
+    "inclusive_ns": 16400,
+    "self_ns": 16400,
     "max_depth": 2,
     "exceptions": {}
    },

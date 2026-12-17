@@ -1,0 +1,182 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import { leadFinding, parseComparison } from './comparison'
+import { buildSession, compareCommand, LinkError } from './link'
+import { comparisonMarkdown, mdText } from './markdown'
+import { parseTrace } from './trace'
+import { ParseError } from './validate'
+
+const repo = join(__dirname, '..', '..', '..')
+const read = (...p: string[]) => readFileSync(join(repo, ...p), 'utf-8')
+const art = (scenario: string, file: string) => read('examples', 'artifacts', scenario, file)
+const file = (scenario: string, name: string) => ({ name: `${scenario}-${name}`, text: art(scenario, name) })
+const CMP = 'comparison.json'
+const BASE = 'baseline.trace-v1.json'
+const MOD = 'modified.trace-v1.json'
+
+describe('parseComparison', () => {
+  it('accepts the generated demo artifacts with their real evidence', () => {
+    const orders = parseComparison(art('orders', CMP))
+    const lead = leadFinding(orders, 'db.py:run_query')!
+    expect(lead.function).toBe('db.py:run_query')
+    expect(lead.evidence).toMatchObject({ baseline_calls: 2, modified_calls: 81, additional_calls: 79, ratio: 40.5 })
+    expect(orders.summary.verdict).toBe('regression')
+    const inv = parseComparison(art('inventory', CMP))
+    expect(inv.summary.total_calls).toEqual({ baseline: 47, modified: 47 })
+    expect(leadFinding(inv)!.kind).toBe('exception_introduced')
+  })
+
+  it('accepts legacy v1 comparisons written before verdicts existed', () => {
+    const legacy = parseComparison(read('tests', 'fixtures', 'legacy-v1', 'orders', CMP))
+    expect(legacy.summary.verdict).toBe('regression')
+    expect(legacy.findings.every((f) => f.inconclusive === false)).toBe(true)
+  })
+
+  it.each([
+    ['empty input', '', /empty/],
+    ['invalid JSON', '{', /not valid JSON/],
+    ['a trace', '{"format":"deltaframe.trace","schema_version":1}', /single trace/],
+    ['an unsupported version', '{"format":"deltaframe.comparison","schema_version":9}', /schema_version 9/],
+    ['an array', '[]', /JSON object/],
+  ])('rejects %s', (_label, text, pattern) => {
+    expect(() => parseComparison(text)).toThrow(pattern)
+  })
+
+  const mutate = (fn: (d: Record<string, any>) => void) => {
+    const d = JSON.parse(art('orders', CMP))
+    fn(d)
+    return JSON.stringify(d)
+  }
+
+  it.each([
+    ['non-finite numbers', (d: any) => (d.summary.total_calls.baseline = Infinity), /total_calls/],
+    ['a string count', (d: any) => (d.baseline.totals.calls = '16'), /totals\.calls/],
+    ['an unknown severity', (d: any) => (d.findings[0].severity = 'catastrophic'), /severity/],
+    ['a list as severity', (d: any) => (d.findings[0].severity = ['high']), /severity/],
+    ['duplicate function rows', (d: any) => d.functions.push(d.functions[0]), /duplicated/],
+    ['duplicate edges', (d: any) => d.edges.push(d.edges[0]), /duplicates/],
+    ['unknown edge callee', (d: any) => d.edges.push({ ...d.edges[0], callee: 'ghost.py:f' }), /unknown function/],
+    ['finding for an unknown function', (d: any) => (d.findings[0].function = 'ghost.py:f'), /unknown function/],
+    ['deeply nested evidence', (d: any) => (d.findings[0].evidence = { a: { b: { c: { d: { e: 1 } } } } }), /evidence/],
+    ['status contradicting the data', (d: any) => (d.functions[0].status = 'added'), /status/],
+    ['missing totals', (d: any) => delete d.modified.totals, /modified\.totals/],
+    ['bad git commit', (d: any) => (d.baseline.git = { commit: '<script>' }), /git/],
+  ])('rejects %s', (_label, fn, pattern) => {
+    expect(() => parseComparison(mutate(fn))).toThrow(pattern)
+  })
+
+  it('keeps legitimate nulls emitted by Python', () => {
+    const text = mutate((d) => {
+      d.baseline.label = null
+      d.baseline.git = null
+      d.baseline.exception_type = null
+      d.findings.push({ ...d.findings[0], id: 'x1', function: null, location: null, kind: 'outcome_changed' })
+    })
+    expect(parseComparison(text).findings.some((f) => f.function === null)).toBe(true)
+  })
+
+  it('rejects oversized input before parsing', () => {
+    expect(() => parseComparison(' '.repeat(50 * 1024 * 1024 + 1))).toThrow(ParseError)
+  })
+})
+
+describe('parseTrace and shared fixtures', () => {
+  const cases = JSON.parse(read('tests', 'fixtures', 'shared', 'cases.json')).cases as {
+    file: string
+    valid: boolean
+  }[]
+  it.each(cases)('$file is valid: $valid (same verdict as the Python loader)', ({ file: name, valid }) => {
+    const text = read('tests', 'fixtures', 'shared', name)
+    if (valid) expect(parseTrace(text).n).toBeGreaterThan(0)
+    else expect(() => parseTrace(text)).toThrow(ParseError)
+  })
+
+  it('indexes a real trace consistently with its aggregates', () => {
+    const t = parseTrace(art('orders', MOD))
+    const q = t.fnById.get('db.py:run_query')!
+    expect(t.aggregates[q].calls).toBe(81)
+    expect(t.byFn[q].length).toBe(81) // complete timeline: one segment per call (no resumes)
+    expect(t.byDepth.reduce((n, r) => n + r.length, 0)).toBe(t.n)
+    for (let i = 1; i < t.n; i++) expect(t.start[i]).toBeGreaterThanOrEqual(t.start[i - 1])
+  })
+})
+
+describe('buildSession', () => {
+  it('links a comparison with its traces in any order', () => {
+    for (const order of [
+      [file('orders', CMP), file('orders', BASE), file('orders', MOD)],
+      [file('orders', MOD), file('orders', CMP), file('orders', BASE)],
+    ]) {
+      const s = buildSession(order)
+      expect(s.kind).toBe('linked')
+      expect(s.baseline!.meta.label).toBe('baseline')
+      expect(s.modified!.meta.label).toBe('modified')
+    }
+  })
+
+  it('refuses traces from another comparison instead of attaching them', () => {
+    expect(() => buildSession([file('orders', CMP), file('pricing', BASE), file('pricing', MOD)])).toThrow(
+      /do not include/,
+    )
+  })
+
+  it('refuses a comparison with only one trace, and the same trace twice', () => {
+    expect(() => buildSession([file('orders', CMP), file('orders', BASE)])).toThrow(/Only one recording/)
+    expect(() => buildSession([file('orders', CMP), file('orders', BASE), file('orders', BASE)])).toThrow(LinkError)
+  })
+
+  it('refuses a trace whose summary disagrees with the comparison', () => {
+    const tampered = JSON.parse(art('orders', CMP))
+    tampered.modified.totals.calls = 999
+    expect(() =>
+      buildSession([{ name: 'c.json', text: JSON.stringify(tampered) }, file('orders', BASE), file('orders', MOD)]),
+    ).toThrow(/does not match this comparison/)
+  })
+
+  it('opens two traces side by side, ordered by label, with the CLI command for findings', () => {
+    const s = buildSession([file('orders', MOD), file('orders', BASE)])
+    expect(s.kind).toBe('pair')
+    expect(s.baseline!.meta.label).toBe('baseline')
+    expect(s.comparison).toBeNull()
+    expect(compareCommand(s.files)).toBe(
+      'deltaframe compare orders-baseline.trace-v1.json orders-modified.trace-v1.json --out comparison.json --markdown report.md',
+    )
+  })
+
+  it('opens single traces and comparison-only files', () => {
+    expect(buildSession([file('inventory', BASE)]).kind).toBe('single')
+    expect(buildSession([file('inventory', CMP)]).kind).toBe('comparison')
+  })
+
+  it('handles a self-comparison explicitly', () => {
+    const t = JSON.parse(art('orders', BASE))
+    const self = JSON.parse(art('orders', CMP))
+    self.modified = { ...self.baseline }
+    self.summary.same_recording = true
+    const text = JSON.stringify(t)
+    const s = buildSession([
+      { name: 'c.json', text: JSON.stringify(self) },
+      { name: 'a.json', text },
+      { name: 'b.json', text },
+    ])
+    expect(s.sameRecording).toBe(true)
+  })
+})
+
+describe('markdown export', () => {
+  it('escapes markup, links and mentions', () => {
+    const out = mdText('<img src=x> [a](https://e.example) @team | **x**')
+    expect(out).not.toContain('<img')
+    expect(out).not.toContain('https://')
+    expect(out).not.toContain('@team')
+    expect(out).not.toMatch(/(^|[^\\])\|/)
+  })
+
+  it('reports the same findings table as the CLI for the demo', () => {
+    const cmp = parseComparison(art('orders', CMP))
+    const ours = comparisonMarkdown(cmp).split('\n').filter((l) => l.startsWith('| high'))
+    const cli = art('orders', 'comparison.md').split('\n').filter((l) => l.startsWith('| high'))
+    expect(ours).toEqual(cli)
+  })
+})

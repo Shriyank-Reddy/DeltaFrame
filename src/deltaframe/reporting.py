@@ -260,8 +260,9 @@ def render_comparison_markdown(cmp: dict[str, Any], limit: int = 25) -> str:
         out.pop()
     rows = [f for f in cmp["findings"] if f["severity"] != "info"]
     if rows:
+        if out[-1] != "":
+            out.append("")
         out += [
-            "",
             "| severity | finding | location | evidence |",
             "|---|---|---|---|",
         ]
