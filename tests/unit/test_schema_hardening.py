@@ -252,3 +252,72 @@ def test_cli_rejects_malformed_traces_with_exit_2_and_no_traceback(tmp_path, pay
         assert proc.returncode == 2, (cmd, proc.stderr)
         assert "Traceback" not in proc.stderr
         assert "invalid trace" in proc.stderr
+
+
+# ------------------------------------------------------------- explicit JSON nesting limit
+# Regression: on Python 3.14 (Linux) json.loads parsed 100,000 nested arrays without a
+# RecursionError, so the loader's behavior depended on the interpreter. The limit is now
+# explicit and checked before parsing.
+
+
+@pytest.mark.parametrize(
+    "text, depth",
+    [
+        ("1", 0),
+        ('"[[[{{{"', 0),
+        ("[]", 1),
+        ('{"a": [1, {"b": []}]}', 4),
+        ('{"a": "]]]}}}"}', 1),  # closing brackets inside a string
+        ('{"[[[": ["{{{"]}', 2),  # brackets inside keys
+        (r'["\"[[[", [[]]]', 3),  # escaped quote does not end the string
+        (r'["\\", [[]]]', 3),  # escaped backslash does
+        ('["\\u005b", []]', 2),
+        ('["日本[[", [["é"]]]', 3),
+    ],
+)
+def test_json_depth_ignores_brackets_inside_strings(text, depth):
+    from deltaframe.schema import json_depth
+
+    assert json_depth(text) == depth
+    assert json_depth(text.encode("utf-8")) == depth
+
+
+def test_nesting_limit_boundary():
+    from deltaframe.limits import MAX_JSON_DEPTH
+    from deltaframe.schema import JSONNestingError, parse_json_text
+
+    ok = "[" * MAX_JSON_DEPTH + "]" * MAX_JSON_DEPTH
+    assert parse_json_text(ok) is not None
+    too_deep = "[" * (MAX_JSON_DEPTH + 1) + "]" * (MAX_JSON_DEPTH + 1)
+    with pytest.raises(JSONNestingError, match=f"at most {MAX_JSON_DEPTH} levels"):
+        parse_json_text(too_deep)
+    # Deep brackets inside a string are data, not nesting.
+    assert parse_json_text('{"s": "' + "[" * 10_000 + '"}') == {"s": "[" * 10_000}
+
+
+def test_deep_input_is_rejected_before_parsing(tmp_path, monkeypatch):
+    from deltaframe import schema
+
+    def never(*a, **k):
+        raise AssertionError("json.loads must not see over-deep input")
+
+    monkeypatch.setattr(schema.json, "loads", never)
+    p = tmp_path / "deep.json"
+    p.write_text('{"a":' * 5000 + "1" + "}" * 5000, encoding="utf-8")
+    with pytest.raises(TraceValidationError) as info:
+        load_trace(p)
+    assert info.value.problems == [
+        "JSON nesting is 5000 levels deep; at most 64 levels are allowed"
+    ]
+
+
+def test_committed_traces_still_load():
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[2]
+    files = sorted((root / "examples" / "artifacts").glob("*/*.trace-v1.json"))
+    files += sorted((root / "tests" / "fixtures" / "repeat-orders").glob("*line.json"))
+    files += sorted((root / "tests" / "fixtures" / "repeat-orders").glob("modified.json"))
+    assert len(files) >= 8
+    for f in files:
+        assert load_trace(f)["format"] == "deltaframe.trace"

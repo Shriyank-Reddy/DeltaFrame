@@ -7,8 +7,11 @@ core package has no runtime dependencies and error messages can point at exact f
 from __future__ import annotations
 
 import json
+import operator
 import os
+import re
 from collections import Counter, defaultdict
+from itertools import accumulate, compress
 from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Any
 
@@ -19,6 +22,7 @@ from deltaframe.limits import (
     MAX_FUNCTIONS,
     MAX_INT,
     MAX_INVOCATIONS,
+    MAX_JSON_DEPTH,
     MAX_TEXT_LENGTH,
 )
 from deltaframe.recorder import Recorder
@@ -726,14 +730,17 @@ def load_trace(
     if len(raw) > max_bytes:
         raise TraceValidationError([f"file exceeds the {max_bytes}-byte limit"], src)
     try:
-        data = parse_json_text(raw.decode("utf-8"))
+        check_json_depth(raw)  # on the bytes, before decoding and parsing
+        data = _strict_loads(raw.decode("utf-8"))
     except UnicodeDecodeError:
         raise TraceValidationError(["file is not UTF-8 text"], src) from None
     except json.JSONDecodeError as exc:
         raise TraceValidationError(
             [f"not valid JSON: {exc.msg} (line {exc.lineno}, column {exc.colno})"], src
         ) from None
-    except RecursionError:
+    except JSONNestingError as exc:
+        raise TraceValidationError([str(exc)], src) from None
+    except RecursionError:  # defensive: the depth check runs first
         raise TraceValidationError(["JSON nesting is too deep"], src) from None
     except ValueError as exc:  # non-finite or oversized numbers
         raise TraceValidationError([f"not valid JSON: {exc}"], src) from None
@@ -751,11 +758,63 @@ def _finite_float(text: str) -> float:
     return value
 
 
-def parse_json_text(text: str) -> Any:
-    """Strict JSON parsing: rejects NaN/Infinity and numbers that overflow a float.
+class JSONNestingError(ValueError):
+    """The JSON text nests objects/arrays deeper than the allowed depth."""
+
+
+# The depth check reduces the UTF-8 bytes to a skeleton of quotes and brackets in C-level
+# passes (bytes.translate uses a 256-entry table; UTF-8 multi-byte sequences never contain
+# ASCII bytes, so working on bytes is exact), then measures nesting outside strings:
+# 1. drop escape pairs (backslash + next byte), so every remaining quote opens or closes a
+#    string;
+# 2. keep only the bytes  " [ ] { } ;
+# 3. remove adjacent quote pairs. In the skeleton a string without brackets is exactly "",
+#    and removing two adjacent quotes never changes whether any other byte is inside a
+#    string, so only strings that contain brackets remain;
+# 4. walk the rest lazily with quote parity, counting brackets outside strings only.
+# Unterminated strings can only make the result stricter, for text json.loads rejects anyway.
+_ESCAPE_PAIR = re.compile(rb"\\.", re.DOTALL)
+_NOT_STRUCTURE = bytes(c for c in range(256) if c not in b'"[]{}')
+_IS_QUOTE = tuple(1 if c == ord('"') else 0 for c in range(256))
+_BRACKET_DELTA = tuple(1 if c in b"[{" else -1 if c in b"]}" else 0 for c in range(256))
+
+
+def json_depth(data: bytes | str) -> int:
+    """Deepest object/array nesting in JSON ``data``, ignoring brackets inside strings.
+
+    Linear time, C-level passes only and no per-element objects kept, so the parser is
+    never asked to recurse deeply and the check costs a fraction of parsing.
+    """
+    if isinstance(data, str):
+        data = data.encode("utf-8", "surrogatepass")
+    if b"\\" in data:
+        data = _ESCAPE_PAIR.sub(b"", data)
+    skeleton = data.translate(None, _NOT_STRUCTURE).replace(b'""', b"")
+    if b'"' in skeleton:
+        inside = accumulate(map(_IS_QUOTE.__getitem__, skeleton), operator.xor)
+        skeleton = compress(skeleton, map(operator.not_, inside))
+    return max(accumulate(map(_BRACKET_DELTA.__getitem__, skeleton), initial=0))
+
+
+def check_json_depth(data: bytes | str, max_depth: int = MAX_JSON_DEPTH) -> None:
+    depth = json_depth(data)
+    if depth > max_depth:
+        raise JSONNestingError(
+            f"JSON nesting is {depth} levels deep; at most {max_depth} levels are allowed"
+        )
+
+
+def parse_json_text(text: str, max_depth: int = MAX_JSON_DEPTH) -> Any:
+    """Strict JSON parsing: rejects NaN/Infinity, numbers that overflow a float and nesting
+    deeper than ``max_depth``.
 
     Integers with more than 4300 digits are rejected by Python itself (ValueError).
     """
+    check_json_depth(text, max_depth)
+    return _strict_loads(text)
+
+
+def _strict_loads(text: str) -> Any:
     return json.loads(text, parse_constant=_reject_constant, parse_float=_finite_float)
 
 

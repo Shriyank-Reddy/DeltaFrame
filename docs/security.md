@@ -48,8 +48,9 @@ Traces may come from other people (for example a CI artifact or a file loaded in
 viewer). `load_trace` treats them as untrusted:
 
 - the file size is checked before reading (default limit 256 MiB, `--max-trace-mb`);
-- JSON decoding errors, invalid UTF-8 and excessive nesting are reported, not raised as
-  tracebacks;
+- JSON decoding errors, invalid UTF-8 and nesting deeper than 64 levels are reported, not
+  raised as tracebacks; nesting is measured on the raw bytes before parsing, in linear
+  time, so the parser never recurses deeply;
 - the validator caps function, invocation and edge counts, rejects absolute or `..` paths,
   dangling references, inconsistent intervals and counts, and stops after a bounded number
   of reported problems;

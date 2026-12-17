@@ -125,8 +125,9 @@ arithmetic, so a hostile file produces a bounded list of field-specific problems
 2), never a traceback. Rejected:
 
 - **Envelope:** wrong `format`; unsupported or non-integer `schema_version`; missing
-  sections; files over 256 MiB (`--max-trace-mb`); invalid UTF-8; invalid or excessively
-  nested JSON; `NaN`, `Infinity`, floats that overflow and integers over 4,300 digits.
+  sections; files over 256 MiB (`--max-trace-mb`); invalid UTF-8; invalid JSON or JSON
+  nested more than 64 levels deep (traces use 5; checked before parsing, the same on
+  every Python version); `NaN`, `Infinity`, floats that overflow and integers over 4,300 digits.
 - **Types:** booleans posing as integers; lists or objects where an enum string is
   expected; integers outside 0..2^63−1; text over 4,096 characters or containing NUL.
 - **Identity:** duplicate function ids; ids that are not `path:qualname` (or
