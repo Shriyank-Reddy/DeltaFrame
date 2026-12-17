@@ -98,3 +98,66 @@ def test_no_git_option_records_nothing(repo):
     assert t["run"]["git"] is None
     t = record_script(repo / "app", "main.py", include_git=True).trace
     assert t["run"]["git"]["dirty"] is False
+
+
+def _project_with_import(repo):
+    (repo / "app" / "helper.py").write_text("def g():\n    return 2\n", encoding="utf-8")
+    (repo / "app" / "main.py").write_text(
+        "import helper\n"
+        "from pathlib import Path\n"
+        "helper.g()\n"
+        "Path(__file__).with_name('output.txt').write_text('made by the target')\n",
+        encoding="utf-8",
+    )
+    git(repo, "add", ".")
+    git(repo, "commit", "-q", "-m", "import")
+
+
+def test_files_written_by_the_target_do_not_describe_the_checkout(repo, monkeypatch):
+    # Regression (CI on every platform): the snapshot was taken after the target ran, so
+    # the __pycache__ written by its imports was reported as untracked files of the commit.
+    monkeypatch.setattr(runner.sys, "dont_write_bytecode", False)
+    _project_with_import(repo)
+    t = record_script(repo / "app", "main.py").trace
+    assert t["status"]["outcome"] == "completed"
+    assert (repo / "app" / "__pycache__").is_dir()  # the target really wrote bytecode
+    assert (repo / "app" / "output.txt").is_file()
+    assert t["run"]["git"]["dirty"] is False
+    assert t["run"]["git"]["untracked_files"] is False
+
+
+def test_untracked_files_present_before_the_run_are_still_reported(repo, monkeypatch):
+    monkeypatch.setattr(runner.sys, "dont_write_bytecode", False)
+    _project_with_import(repo)
+    (repo / "app" / "notes.txt").write_text("mine\n", encoding="utf-8")
+    meta = record_script(repo / "app", "main.py").trace["run"]["git"]
+    assert meta["untracked_files"] is True and meta["dirty"] is False
+
+
+def test_tracked_changes_before_the_run_are_still_dirty(repo):
+    (repo / "app" / "main.py").write_text("def f():\n    return 3\nf()\n", encoding="utf-8")
+    assert record_script(repo / "app", "main.py").trace["run"]["git"]["dirty"] is True
+
+
+def test_snapshot_is_taken_before_recording_and_timing(repo, monkeypatch):
+    events = []
+    real_meta, real_start = runner._git_metadata, runner.Recorder.start
+    real_clock = runner.time.perf_counter_ns
+
+    def meta(root):
+        events.append("git")
+        return real_meta(root)
+
+    def start(self):
+        events.append("start")
+        return real_start(self)
+
+    def clock():
+        events.append("clock")
+        return real_clock()
+
+    monkeypatch.setattr(runner, "_git_metadata", meta)
+    monkeypatch.setattr(runner.Recorder, "start", start)
+    monkeypatch.setattr(runner.time, "perf_counter_ns", clock)
+    record_script(repo / "app", "main.py")
+    assert events.index("git") < events.index("clock") < events.index("start")

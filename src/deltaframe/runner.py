@@ -140,6 +140,11 @@ def record_script(
     exit_code: int | None = 0
     exc_type: str | None = None
 
+    # Snapshot the checkout before the target runs and before timing starts: running the
+    # target writes __pycache__ directories and possibly other files, which would otherwise
+    # be reported as untracked files of the commit being recorded.
+    git_metadata = _git_metadata(root_p) if include_git else None
+
     recorder = Recorder(root_p, max_invocations=max_invocations)
     started_at = datetime.now(UTC).isoformat(timespec="seconds")
     wall_start = time.perf_counter_ns()
@@ -204,7 +209,7 @@ def record_script(
             "scope": "python functions defined under root, excluding installed packages and "
             "environments; main thread only",
         },
-        "git": _git_metadata(root_p) if include_git else None,
+        "git": git_metadata,
     }
     status = {
         "outcome": outcome,
