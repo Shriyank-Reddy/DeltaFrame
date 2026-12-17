@@ -1,6 +1,7 @@
 // Markdown export of a loaded comparison, mirroring `deltaframe compare --markdown`.
 // Every value from the file is escaped so names cannot inject markup, links or mentions.
 import type { Comparison, Finding } from './comparison'
+import { evidenceValue } from './format'
 
 // oxlint-disable-next-line no-control-regex -- matching control characters is the point
 const UNSAFE = /[\u0000-\u001f\u007f-\u009f​-‏‪-‮⁠-⁩﻿]/g
@@ -20,11 +21,8 @@ function evidenceText(ev: Record<string, unknown>): string {
   return Object.entries(ev)
     .filter(([k]) => k !== 'relative_change')
     .map(([k, v]) => {
-      let value: unknown = v
-      if (k.endsWith('_ns') && typeof v === 'number') value = ms(v)
-      else if (k === 'ratio' && typeof v === 'number') value = `${Number(v.toPrecision(4))}x`
-      else if (v !== null && typeof v === 'object') value = JSON.stringify(v)
-      return `${k.replace(/_/g, ' ')}: ${String(value)}`
+      const value = k.endsWith('_ns') && typeof v === 'number' ? ms(v) : evidenceValue(k, v)
+      return `${k.replace(/_/g, ' ')}: ${value}`
     })
     .join('; ')
 }
@@ -38,23 +36,38 @@ export function comparisonMarkdown(cmp: Comparison, limit = 25): string {
       ? `**Regression found: worst severity ${mdText(s.worst_regression_severity)}**`
       : s.verdict === 'inconclusive'
         ? '**Inconclusive: the recordings cannot support a clean result**'
-        : '**No structural regressions detected**'
+        : s.advisory_findings > 0
+          ? '**No gating regressions detected**'
+          : '**No structural regressions detected**'
+  const advisory =
+    s.advisory_findings > 0
+      ? [
+          mdText(
+            `${s.advisory_findings} advisory finding(s)${s.worst_advisory_severity ? `, worst ${s.worst_advisory_severity}` : ''}: call-volume heuristics that are shown but never used for the verdict or --fail-on`,
+          ) + '.',
+          '',
+        ]
+      : []
   const out = [
     '## DeltaFrame runtime comparison',
     '',
     head,
     '',
+    ...advisory,
     '| | baseline | modified |',
     '|---|---|---|',
     `| outcome | ${mdText(b.outcome)} | ${mdText(m.outcome)} |`,
     `| function calls | ${s.total_calls.baseline} | ${s.total_calls.modified} |`,
     `| max call depth | ${s.max_depth.baseline} | ${s.max_depth.modified} |`,
-    `| wall time (instrumented, 1 run) | ${ms(b.wall_duration_ns)} | ${ms(m.wall_duration_ns)} |`,
+    `| wall time (instrumented, ${cmp.repeat ? 'run 1' : '1 run'}) | ${ms(b.wall_duration_ns)} | ${ms(m.wall_duration_ns)} |`,
     '',
   ]
   for (const c of cmp.caveats) out.push(`> caveat: ${mdText(c, 600)}`, '>')
   if (cmp.caveats.length) out.pop()
-  const rows = cmp.findings.filter((f) => f.severity !== 'info')
+  // Gating findings first, advisory after; otherwise the comparison's own order.
+  const rows = cmp.findings
+    .filter((f) => f.severity !== 'info')
+    .sort((a, b) => Number(a.advisory) - Number(b.advisory))
   if (rows.length) {
     if (out[out.length - 1] !== '') out.push('')
     out.push('| severity | finding | location | evidence |', '|---|---|---|---|')
@@ -65,7 +78,11 @@ export function comparisonMarkdown(cmp: Comparison, limit = 25): string {
   if (info) out.push('', `${info} informational finding(s) (added/removed functions and call paths).`)
   out.push(
     '',
-    '<sub>Exported by the DeltaFrame viewer from a comparison file. Timing values come from single instrumented runs and are not benchmarks. Names come from the recorded code and may be sensitive.</sub>',
+    `<sub>Exported by the DeltaFrame viewer from a comparison file. ${
+      cmp.repeat
+        ? 'Timing values are instrumented medians over paired runs, not benchmarks.'
+        : 'Timing values come from single instrumented runs and are not benchmarks.'
+    } Names come from the recorded code and may be sensitive.</sub>`,
   )
   return out.join('\n') + '\n'
 }
@@ -75,5 +92,6 @@ function row(f: Finding): string {
   if (f.confidence !== 'deterministic') title += ` (${mdText(f.confidence)})`
   if (f.inconclusive) title += ` (inconclusive: ${mdText(f.inconclusive_reasons.join(', '))})`
   const where = f.location ? mdText(`${f.location.path}:${f.location.line}`) : 'program'
-  return `| ${mdText(f.severity)} | ${title} | ${where} | ${mdText(evidenceText(f.evidence), 400)} |`
+  const sev = mdText(f.severity) + (f.advisory ? ' (advisory)' : '')
+  return `| ${sev} | ${title} | ${where} | ${mdText(evidenceText(f.evidence), 400)} |`
 }

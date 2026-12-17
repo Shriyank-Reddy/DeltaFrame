@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { SEVERITIES, type Comparison, type Finding, type Severity } from '../model/comparison'
-import { kindLabel } from '../model/format'
-import { FnName, SeverityBadge } from './common'
+import { evidenceValue, kindLabel } from '../model/format'
+import { FindingTags, FnName, SeverityBadge } from './common'
 
 interface Props {
   cmp: Comparison
@@ -91,8 +91,7 @@ function FindingRow({
       <div className="finding-head">
         <SeverityBadge severity={f.severity} muted={f.inconclusive} />
         <span className="kind">{kindLabel(f.kind)}</span>
-        {f.confidence !== 'deterministic' && <span className="tag">{f.confidence}</span>}
-        {f.inconclusive && <span className="tag tag-warn">inconclusive: {f.inconclusive_reasons.join(', ')}</span>}
+        <FindingTags f={f} />
         <span className={`dir dir-${f.direction}`}>{f.direction}</span>
       </div>
       <button type="button" className="finding-title link" onClick={onSelect} aria-pressed={selected}>
@@ -111,7 +110,7 @@ function FindingRow({
                 .map(([k, v]) => (
                   <tr key={k}>
                     <th scope="row">{k.replace(/_/g, ' ')}</th>
-                    <td className="num">{v !== null && typeof v === 'object' ? JSON.stringify(v) : String(v)}</td>
+                    <td className="num">{evidenceValue(k, v)}</td>
                   </tr>
                 ))}
             </tbody>

@@ -43,13 +43,61 @@ const KIND_LABEL: Record<string, string> = {
   possible_rename: 'Possible rename',
   edge_added: 'New call path',
   edge_removed: 'Call path gone',
-  inclusive_time_increased: 'Slower (unconfirmed)',
-  inclusive_time_decreased: 'Faster (unconfirmed)',
+  inclusive_time_increased: 'Slower',
+  inclusive_time_decreased: 'Faster',
   outcome_changed: 'Outcome changed',
+  excessive_new_function_calls: 'Many calls to a new function',
+  total_calls_increased: 'More calls overall',
 }
 
 export function kindLabel(kind: string): string {
   return KIND_LABEL[kind] ?? kind.replace(/_/g, ' ')
+}
+
+/** What a finding's confidence means, for a tooltip. */
+export function confidenceHelp(confidence: string): string {
+  switch (confidence) {
+    case 'unconfirmed':
+      return 'One instrumented run per side: timing can be noise or recorder overhead. Capped at low severity.'
+    case 'repeated':
+      return 'Median of paired, alternating runs; every pair moved the same way. Still instrumented, so capped at low.'
+    case 'heuristic':
+      return 'A rule of thumb, not a measured fact: check it before acting on it.'
+    default:
+      return 'Derived directly from recorded counts.'
+  }
+}
+
+export const ADVISORY_HELP =
+  'Advisory: a call-volume heuristic. Shown, but never part of the verdict or --fail-on, because added work and an extracted helper look the same in call counts.'
+
+const share = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? `${(v * 100).toFixed(1)}%` : 'n/a')
+
+/** Display text for one evidence value, shared by the dashboard and the Markdown export. */
+export function evidenceValue(key: string, value: unknown): string {
+  if (key.endsWith('_ns') && typeof value === 'number') return formatNs(value)
+  if (key === 'ratio' && typeof value === 'number') return `${Number(value.toPrecision(4))}x`
+  if (key.startsWith('share_of_')) return share(value)
+  if (Array.isArray(value)) {
+    if (!value.length) return 'none'
+    return value
+      .map((it) => {
+        if (it === null || typeof it !== 'object') return String(it)
+        const o = it as Record<string, unknown>
+        if (key === 'callers') {
+          const rate = typeof o.calls_per_caller_call === 'number' ? ` (${o.calls_per_caller_call} per call)` : ''
+          return `${String(o.caller ?? '<root>')} ${String(o.calls)} calls${rate}`
+        }
+        if (key === 'top_contributors') {
+          return `${String(o.function)} +${String(o.additional_calls)} (${String(o.status)}, ${share(o.share_of_call_growth)} of growth)`
+        }
+        if ('function' in o) return `${String(o.function)} ${String(o.baseline_calls ?? '')} calls`.trim()
+        return JSON.stringify(o)
+      })
+      .join(', ')
+  }
+  if (value !== null && typeof value === 'object') return JSON.stringify(value)
+  return String(value)
 }
 
 /** Split "path/to/file.py:Qual.name" into its file and qualified name for display. */

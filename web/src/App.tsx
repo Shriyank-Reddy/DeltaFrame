@@ -569,7 +569,12 @@ function RunStrip({ session }: { session: Session }) {
             </>
           )}
           {verdict === 'inconclusive' && <>⚠ inconclusive</>}
-          {verdict === 'no_regression' && <>✓ no structural regressions</>}
+          {verdict === 'no_regression' && cmp.summary.advisory_findings === 0 && <>✓ no structural regressions</>}
+          {verdict === 'no_regression' && cmp.summary.advisory_findings > 0 && (
+            <span title="Advisory findings are call-volume heuristics: shown, never used for the verdict or --fail-on.">
+              ✓ no gating regressions · {cmp.summary.advisory_findings} advisory
+            </span>
+          )}
         </div>
       )}
     </div>

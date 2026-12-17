@@ -1,10 +1,10 @@
 import type { Finding } from '../model/comparison'
 import { leadFinding } from '../model/comparison'
-import { formatCount, formatNs, formatRatio, kindLabel, plural } from '../model/format'
+import { evidenceValue, formatCount, formatNs, formatRatio, kindLabel, plural } from '../model/format'
 import { callersOf } from '../model/graph'
 import { compareCommand, type Session } from '../model/link'
 import type { DemoInfo } from '../demo'
-import { FnName, Notice, SeverityBadge, SideTag } from './common'
+import { FindingTags, FnName, Notice, SeverityBadge, SideTag } from './common'
 
 interface Props {
   session: Session
@@ -33,12 +33,7 @@ export function Overview({ session, demo, onReplay, onGraph, onFindings, onSelec
             <div className="hero-head">
               <SeverityBadge severity={lead.severity} muted={lead.inconclusive} />
               <span className="kind">{kindLabel(lead.kind)}</span>
-              {lead.confidence !== 'deterministic' && <span className="tag">{lead.confidence}</span>}
-              {lead.inconclusive && (
-                <span className="tag tag-warn" title={lead.inconclusive_reasons.join(', ')}>
-                  inconclusive: {lead.inconclusive_reasons.join(', ')}
-                </span>
-              )}
+              <FindingTags f={lead} />
               <span className="detected">Detected from the recordings</span>
             </div>
             <h2 id="lead-title" className="hero-title">
@@ -233,11 +228,40 @@ function LeadEvidence({ finding }: { finding: Finding }) {
     )
   }
   if (finding.kind.startsWith('inclusive_time')) {
+    const runs = num('runs')
     return (
       <p className="big-evidence">
         {formatNs(num('baseline_inclusive_ns') ?? 0)} <span className="arrow">→</span>{' '}
         {formatNs(num('modified_inclusive_ns') ?? 0)}
-        <span className="evidence-sub">Single instrumented run per side: unconfirmed, at most low severity.</span>
+        <span className="evidence-sub">
+          {finding.confidence === 'repeated' && runs
+            ? `Median of ${runs} paired runs per side, same direction in every pair. Instrumented, so at most low severity.`
+            : 'Single instrumented run per side: unconfirmed, at most low severity.'}
+        </span>
+      </p>
+    )
+  }
+  if (finding.kind === 'excessive_new_function_calls' && m !== null) {
+    return (
+      <p className="big-evidence">
+        <span className="num big">0</span> <span className="arrow" aria-hidden="true">→</span>
+        <span className="sr-only">to</span> <span className="num big">{formatCount(m)}</span> calls
+        <span className="evidence-sub">
+          New function · {evidenceValue('share_of_modified_calls', ev.share_of_modified_calls)} of all calls ·
+          called from {evidenceValue('callers', ev.callers)}. An extracted helper looks the same: advisory, never gates.
+        </span>
+      </p>
+    )
+  }
+  if (finding.kind === 'total_calls_increased' && b !== null && m !== null) {
+    return (
+      <p className="big-evidence">
+        <span className="num big">{formatCount(b)}</span> <span className="arrow" aria-hidden="true">→</span>
+        <span className="sr-only">to</span> <span className="num big">{formatCount(m)}</span> calls in total
+        <span className="evidence-sub">
+          {evidenceValue('relative_change_text', ev.relative_change_text)} · top contributors:{' '}
+          {evidenceValue('top_contributors', ev.top_contributors)}. Advisory, never gates.
+        </span>
       </p>
     )
   }
@@ -248,7 +272,7 @@ function LeadEvidence({ finding }: { finding: Finding }) {
         .map(([k, v]) => (
           <div key={k} className="kv-row">
             <dt>{k.replace(/_/g, ' ')}</dt>
-            <dd>{typeof v === 'object' ? JSON.stringify(v) : String(v)}</dd>
+            <dd>{evidenceValue(k, v)}</dd>
           </div>
         ))}
     </dl>

@@ -462,6 +462,16 @@ input[type='radio'] {
   background: #1d2a40;
   color: var(--sev-low);
 }
+/* Advisory: outlined, so it never reads as a severity or a gate. */
+.tag-advisory {
+  background: transparent;
+  color: var(--text);
+  border: 1px dashed var(--border-strong);
+  cursor: help;
+}
+.tag[title] {
+  cursor: help;
+}
 .delta-up {
   color: var(--sev-high);
 }

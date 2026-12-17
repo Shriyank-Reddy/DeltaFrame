@@ -212,3 +212,67 @@ describe('markdown export', () => {
     expect(ours).toEqual(cli)
   })
 })
+
+describe('advisory call-volume findings', () => {
+  // A real comparison of two recorded revisions of DeltaFrame's own validator.
+  const refactor = () => read('tests', 'fixtures', 'validator-refactor', CMP)
+
+  it('reads the advisory flag and summary counts', () => {
+    const cmp = parseComparison(refactor())
+    const adv = cmp.findings.filter((f) => f.advisory)
+    expect(adv.map((f) => f.kind).sort()).toEqual([
+      'excessive_new_function_calls',
+      'excessive_new_function_calls',
+      'total_calls_increased',
+    ])
+    expect(cmp.summary.advisory_findings).toBe(3)
+    expect(cmp.summary.worst_advisory_severity).toBe('low')
+    const total = adv.find((f) => f.kind === 'total_calls_increased')!
+    expect(total.evidence).toMatchObject({ baseline_calls: 7990, modified_calls: 14056, additional_calls: 6066 })
+    expect(cmp.findings.filter((f) => !f.advisory).every((f) => f.advisory === false)).toBe(true)
+  })
+
+  it('leads with a gating regression before an advisory one', () => {
+    const cmp = parseComparison(refactor())
+    expect(leadFinding(cmp)!.advisory).toBe(false)
+    // Without gating regressions, the advisory finding leads (and is labelled as such).
+    const data = JSON.parse(refactor())
+    data.findings = data.findings.filter((f: { direction: string; advisory?: boolean }) =>
+      f.direction !== 'regression' || f.advisory,
+    )
+    const onlyAdvisory = parseComparison(JSON.stringify(data))
+    expect(leadFinding(onlyAdvisory)!.advisory).toBe(true)
+  })
+
+  it('rejects a non-boolean advisory flag', () => {
+    const data = JSON.parse(refactor())
+    data.findings[0].advisory = 'yes'
+    expect(() => parseComparison(JSON.stringify(data))).toThrow(/advisory must be a boolean/)
+  })
+
+  it('exports readable evidence and marks advisory rows', () => {
+    const md = comparisonMarkdown(parseComparison(refactor()))
+    expect(md).not.toContain('[object Object]')
+    expect(md).toContain('advisory finding\\(s\\), worst low')
+    const rows = md.split('\n').filter((l) => l.startsWith('| low'))
+    const firstAdvisory = rows.findIndex((l) => l.startsWith('| low (advisory)'))
+    expect(firstAdvisory).toBeGreaterThan(0)
+    expect(rows.slice(firstAdvisory).every((l) => l.startsWith('| low (advisory)'))).toBe(true)
+    expect(md).toMatch(/top contributors: dfcore\/schema\\\.py:\\_is\\_count \\\+2942/)
+  })
+})
+
+describe('JSON nesting limit', () => {
+  it('matches the Python loader: 64 levels, brackets in strings ignored', async () => {
+    const { jsonDepth, MAX_JSON_DEPTH, parseJsonText } = await import('./validate')
+    expect(MAX_JSON_DEPTH).toBe(64)
+    expect(jsonDepth('{"a": "]]]}}}", "b": [[1]]}')).toBe(3)
+    expect(jsonDepth(String.raw`["\"[[[", [[]]]`)).toBe(3)
+    expect(jsonDepth(String.raw`["\\", [[]]]`)).toBe(3)
+    const ok = '['.repeat(64) + ']'.repeat(64)
+    expect(() => parseJsonText(ok, 'file')).not.toThrow()
+    const deep = '['.repeat(100_000) + ']'.repeat(100_000)
+    expect(() => parseJsonText(deep, 'file')).toThrow(/100000 levels deep; at most 64/)
+    for (const s of ['orders', 'pricing', 'inventory']) expect(jsonDepth(art(s, CMP))).toBe(5)
+  })
+})

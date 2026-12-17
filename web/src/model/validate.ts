@@ -56,11 +56,41 @@ export function parseJsonText(text: string, what: string): unknown {
     throw new ParseError(`The ${what} is larger than the ${MAX_FILE_BYTES / 1024 / 1024} MiB limit.`)
   }
   if (!text.trim()) throw new ParseError(`The ${what} is empty.`)
+  const depth = jsonDepth(text)
+  if (depth > MAX_JSON_DEPTH) {
+    throw new ParseError(
+      `The ${what} nests JSON ${depth} levels deep; at most ${MAX_JSON_DEPTH} levels are allowed (DeltaFrame files use 5).`,
+    )
+  }
   try {
     return JSON.parse(text)
   } catch (e) {
     throw new ParseError(`The ${what} is not valid JSON (${(e as Error).message.slice(0, 200)}).`)
   }
+}
+
+/** Same limit as the Python loader (deltaframe.limits.MAX_JSON_DEPTH). */
+export const MAX_JSON_DEPTH = 64
+
+/**
+ * Deepest object/array nesting in JSON text, ignoring brackets inside strings (escapes
+ * included). One linear pass, no recursion, checked before JSON.parse.
+ */
+export function jsonDepth(text: string): number {
+  let depth = 0
+  let max = 0
+  let inString = false
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i)
+    if (inString) {
+      if (c === 92 /* \\ */) i++
+      else if (c === 34 /* " */) inString = false
+    } else if (c === 34) inString = true
+    else if (c === 91 /* [ */ || c === 123 /* { */) {
+      if (++depth > max) max = depth
+    } else if (c === 93 /* ] */ || c === 125 /* } */) depth--
+  }
+  return max
 }
 
 /** Maximum nesting depth of a JSON value, stopping early once `limit` is exceeded. */

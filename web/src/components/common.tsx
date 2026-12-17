@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
-import type { Severity } from '../model/comparison'
-import { splitId } from '../model/format'
+import type { Finding, Severity } from '../model/comparison'
+import { ADVISORY_HELP, confidenceHelp, splitId } from '../model/format'
 import { SIDE_GLYPH, type Side } from './selection'
 
 const SEV_SHAPE: Record<Severity, string> = { critical: '◆', high: '▲', medium: '■', low: '●', info: '○' }
@@ -10,6 +10,29 @@ export function SeverityBadge({ severity, muted }: { severity: Severity; muted?:
     <span className={`sev sev-${severity}${muted ? ' sev-muted' : ''}`}>
       <span aria-hidden="true">{SEV_SHAPE[severity]}</span> {severity}
     </span>
+  )
+}
+
+/** Advisory, confidence and inconclusive qualifiers of a finding, each with an explanation. */
+export function FindingTags({ f, short }: { f: Finding; short?: boolean }) {
+  return (
+    <>
+      {f.advisory && (
+        <span className="tag tag-advisory" title={ADVISORY_HELP}>
+          advisory{short ? '' : ' · never gates'}
+        </span>
+      )}
+      {f.confidence !== 'deterministic' && (
+        <span className="tag" title={confidenceHelp(f.confidence)}>
+          {f.confidence}
+        </span>
+      )}
+      {f.inconclusive && (
+        <span className="tag tag-warn" title={`Inconclusive: ${f.inconclusive_reasons.join(', ')}. Never used for --fail-on.`}>
+          inconclusive{short ? '' : `: ${f.inconclusive_reasons.join(', ')}`}
+        </span>
+      )}
+    </>
   )
 }
 

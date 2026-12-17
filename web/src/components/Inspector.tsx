@@ -4,7 +4,7 @@ import { callersOf } from '../model/graph'
 import type { Session } from '../model/link'
 import { ENTRIES, STATUSES, callerChain, type TraceIndex } from '../model/trace'
 import { occurrenceNumber } from '../model/timeline'
-import { FnName, SeverityBadge, SideTag } from './common'
+import { FindingTags, FnName, SeverityBadge, SideTag } from './common'
 import type { Selection, Side } from './selection'
 
 const STATUS_TEXT: Record<string, string> = {
@@ -272,8 +272,8 @@ function FunctionPanel({ session, fn, onSelect }: { session: Session; fn: string
           <ul className="plain findings-mini">
             {findings.map((f) => (
               <li key={f.id}>
-                <SeverityBadge severity={f.severity} muted={f.inconclusive} /> <strong>{kindLabel(f.kind)}</strong>
-                {f.inconclusive && <span className="tag tag-warn">inconclusive</span>}
+                <SeverityBadge severity={f.severity} muted={f.inconclusive} /> <strong>{kindLabel(f.kind)}</strong>{' '}
+                <FindingTags f={f} short />
                 <div className="muted small">rule: {f.rule}</div>
               </li>
             ))}

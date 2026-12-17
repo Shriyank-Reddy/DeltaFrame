@@ -68,6 +68,8 @@ export interface Finding {
   rule: string
   inconclusive: boolean
   inconclusive_reasons: string[]
+  /** Shown, but never part of the verdict, worst severity or --fail-on. */
+  advisory: boolean
 }
 
 export interface ReliabilityIssue {
@@ -113,6 +115,8 @@ export interface Comparison {
     worst_regression_severity: Severity | null
     worst_inconclusive_severity: Severity | null
     inconclusive_findings: number
+    advisory_findings: number
+    worst_advisory_severity: Severity | null
     findings_by_severity: Record<Severity, number>
     regressions: number
     improvements: number
@@ -443,12 +447,14 @@ export function validateComparison(data: unknown): Comparison {
     if (!Array.isArray(reasons) || !reasons.every((r) => isText(r))) {
       p.add(`${where}.inconclusive_reasons must be a list of strings`)
     }
+    if (f.advisory != null && typeof f.advisory !== 'boolean') p.add(`${where}.advisory must be a boolean`)
     findings.push({
       ...(f as unknown as Finding),
       function: (f.function as string | null | undefined) ?? null,
       location: readLocation(f.location, `${where}.location`, p),
       inconclusive: f.inconclusive === true,
       inconclusive_reasons: Array.isArray(reasons) ? (reasons as string[]) : [],
+      advisory: f.advisory === true,
     })
   }
 
@@ -499,6 +505,10 @@ export function validateComparison(data: unknown): Comparison {
         ? s.worst_inconclusive_severity
         : null,
       inconclusive_findings: isCount(s.inconclusive_findings) ? s.inconclusive_findings : 0,
+      advisory_findings: isCount(s.advisory_findings)
+        ? s.advisory_findings
+        : findings.filter((f) => f.advisory).length,
+      worst_advisory_severity: oneOf(s.worst_advisory_severity, SEVERITIES) ? s.worst_advisory_severity : null,
       identical_structure: s.identical_structure === true,
     },
     caveats: caveats as string[],
@@ -523,11 +533,20 @@ export function findingIndex(cmp: Comparison): Map<string, Finding[]> {
   return out
 }
 
-/** The finding to lead with: the most severe conclusive regression, else the most severe finding. */
+/** A regression that counts for the verdict and --fail-on. */
+export function isGating(f: Finding): boolean {
+  return f.direction === 'regression' && !f.advisory
+}
+
+/**
+ * The finding to lead with: the most severe conclusive gating regression, then advisory
+ * regressions, then anything else; most severe first within each group.
+ */
 export function leadFinding(cmp: Comparison, preferFunction?: string): Finding | null {
   const ranked = [...cmp.findings].sort(
     (a, b) =>
       Number(a.inconclusive) - Number(b.inconclusive) ||
+      Number(isGating(b)) - Number(isGating(a)) ||
       Number(b.direction === 'regression') - Number(a.direction === 'regression') ||
       SEV_RANK[a.severity] - SEV_RANK[b.severity],
   )
@@ -539,6 +558,7 @@ export function leadFinding(cmp: Comparison, preferFunction?: string): Finding |
       f.function === preferFunction &&
       f.severity === top.severity &&
       f.inconclusive === top.inconclusive &&
+      f.advisory === top.advisory &&
       f.direction === top.direction,
   )
   return focal ?? top
