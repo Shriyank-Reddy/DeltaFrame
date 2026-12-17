@@ -10,7 +10,11 @@ branding:
 #   project's code at both commits.
 # - Every input reaches the shell through environment variables, never through ${{ }} inside
 #   a script.
-# - The PR comment is off unless `comment: true`, and needs `pull-requests: write`.
+# - The project's code runs without the runner's command files (GITHUB_ENV, GITHUB_PATH,
+#   GITHUB_OUTPUT, ...) or runtime tokens in its environment. It is still not a sandbox.
+# - The PR comment is off unless `comment: true`, and needs `pull-requests: write`. It runs
+#   in the same job as the project's code; to keep the write token away from that code, post
+#   from a separate job with the `comment` sub-action (see docs/github-action.md).
 
 inputs:
   script:
@@ -23,11 +27,17 @@ inputs:
     description: A directory inside the repository to compare (default the workspace).
     default: "."
   base:
-    description: Baseline revision. Default the pull request's base commit, otherwise HEAD~1.
+    description: >-
+      Baseline revision. Default: on a pull request, the base side of what `head` is (the
+      first parent of GitHub's merge commit, or the merge base with the PR head); otherwise
+      the parent of `head`.
     default: ""
   head:
-    description: Modified revision.
-    default: HEAD
+    description: >-
+      Modified revision. Default the checked-out commit, which on `pull_request` is GitHub's
+      synthetic merge of the PR head into the base branch. Pass
+      github.event.pull_request.head.sha to record the PR head itself.
+    default: ""
   fail-on:
     description: Fail the step on a conclusive regression at or above this severity (critical, high, medium, low or none).
     default: high
@@ -57,6 +67,18 @@ outputs:
   worst-severity:
     description: Worst conclusive regression severity, or none.
     value: ${{ steps.report.outputs.worst-severity }}
+  base-sha:
+    description: The baseline commit that was recorded.
+    value: ${{ steps.compare.outputs.base-sha }}
+  head-sha:
+    description: The modified commit that was recorded.
+    value: ${{ steps.compare.outputs.head-sha }}
+  pr-head-sha:
+    description: The pull request's head commit (empty outside pull requests).
+    value: ${{ steps.compare.outputs.pr-head-sha }}
+  head-kind:
+    description: "What head-sha is: pr-merge (GitHub's merge commit), pr-head, or commit."
+    value: ${{ steps.compare.outputs.head-kind }}
   exit-code:
     description: Exit code of deltaframe compare-revisions.
     value: ${{ steps.compare.outputs.exit-code }}
@@ -89,6 +111,7 @@ runs:
         DF_ROOT: ${{ inputs.root }}
         DF_BASE: ${{ inputs.base }}
         DF_PR_BASE: ${{ github.event.pull_request.base.sha }}
+        DF_PR_HEAD: ${{ github.event.pull_request.head.sha }}
         DF_HEAD: ${{ inputs.head }}
         DF_FAIL_ON: ${{ inputs.fail-on }}
         DF_FAIL_INCONCLUSIVE: ${{ inputs.fail-on-inconclusive }}
@@ -99,8 +122,40 @@ runs:
         set -u
         out="$RUNNER_TEMP/deltaframe"
         mkdir -p "$out"
-        base="${DF_BASE:-${DF_PR_BASE:-HEAD~1}}"
-        args=(compare-revisions "$base" "$DF_HEAD" --script "$DF_SCRIPT" --root "$DF_ROOT"
+        commit() { git rev-parse --verify --quiet --end-of-options "$1^{commit}" 2>/dev/null; }
+        # Which commit is "head"? On pull_request the checkout is GitHub's synthetic merge of
+        # the PR head into the base branch, not the PR head itself.
+        head_sha="$(commit "${DF_HEAD:-HEAD}")" || {
+          echo "::error::head ${DF_HEAD:-HEAD} is not a commit here; check out with fetch-depth: 0"; exit 2; }
+        pr_head="${DF_PR_HEAD:-}"
+        case "$pr_head" in *[!0-9a-f]*) pr_head="" ;; esac
+        kind=commit
+        if [ -n "$pr_head" ] && [ "$head_sha" = "$pr_head" ]; then
+          kind=pr-head
+        elif [ -n "$pr_head" ] && [ "$(commit "$head_sha^2" || true)" = "$pr_head" ]; then
+          kind=pr-merge
+        fi
+        # The baseline is the base side of that same commit, so the comparison shows only
+        # what the pull request changes.
+        if [ -n "$DF_BASE" ]; then
+          base_ref="$DF_BASE"
+        elif [ "$kind" = pr-merge ]; then
+          base_ref="$head_sha^1"
+        elif [ "$kind" = pr-head ] && [ -n "${DF_PR_BASE:-}" ]; then
+          base_ref="$(git merge-base "$DF_PR_BASE" "$head_sha" 2>/dev/null || echo "$DF_PR_BASE")"
+        else
+          base_ref="${DF_PR_BASE:-$head_sha~1}"
+        fi
+        base_sha="$(commit "$base_ref")" || {
+          echo "::error::base $base_ref is not a commit here; check out with fetch-depth: 0"; exit 2; }
+        echo "DeltaFrame: baseline $base_sha, modified $head_sha ($kind${pr_head:+, PR head $pr_head})"
+        {
+          echo "base-sha=$base_sha"
+          echo "head-sha=$head_sha"
+          echo "pr-head-sha=$pr_head"
+          echo "head-kind=$kind"
+        } >> "$GITHUB_OUTPUT"
+        args=(compare-revisions "$base_sha" "$head_sha" --script "$DF_SCRIPT" --root "$DF_ROOT"
               --out "$out/comparison.json" --markdown "$out/report.md" --save-traces "$out/traces"
               --repeat "$DF_REPEAT" --warmup "$DF_WARMUP" --timeout "$DF_TIMEOUT" --force)
         case "$DF_FAIL_ON" in
@@ -110,7 +165,11 @@ runs:
         esac
         if [ "$DF_FAIL_INCONCLUSIVE" = "true" ]; then args+=(--fail-on-inconclusive); fi
         set +e
-        deltaframe "${args[@]}"
+        # The project's code must not write to later steps' environment or outputs.
+        env -u GITHUB_ENV -u GITHUB_PATH -u GITHUB_OUTPUT -u GITHUB_STATE -u GITHUB_STEP_SUMMARY \
+            -u ACTIONS_RUNTIME_TOKEN -u ACTIONS_RUNTIME_URL -u ACTIONS_RESULTS_URL \
+            -u ACTIONS_CACHE_URL -u ACTIONS_ID_TOKEN_REQUEST_TOKEN -u ACTIONS_ID_TOKEN_REQUEST_URL \
+            deltaframe "${args[@]}"
         code=$?
         set -e
         {
@@ -125,7 +184,20 @@ runs:
       shell: bash
       env:
         DF_OUT: ${{ runner.temp }}/deltaframe
+        DF_BASE_SHA: ${{ steps.compare.outputs.base-sha }}
+        DF_HEAD_SHA: ${{ steps.compare.outputs.head-sha }}
+        DF_PR_HEAD_SHA: ${{ steps.compare.outputs.pr-head-sha }}
+        DF_HEAD_KIND: ${{ steps.compare.outputs.head-kind }}
       run: |
+        case "$DF_HEAD_KIND" in
+          pr-merge) what="GitHub's merge of PR head \`$DF_PR_HEAD_SHA\` into the base branch; baseline is its first parent" ;;
+          pr-head) what="the PR head; baseline is its merge base with the base branch" ;;
+          *) what="the checked-out commit" ;;
+        esac
+        if [ -n "$DF_HEAD_SHA" ]; then
+          echo "Recorded baseline \`$DF_BASE_SHA\` and modified \`$DF_HEAD_SHA\` ($what)." >> "$GITHUB_STEP_SUMMARY"
+          echo >> "$GITHUB_STEP_SUMMARY"
+        fi
         if [ -f "$DF_OUT/report.md" ]; then
           python -m deltaframe.ci summary --markdown "$DF_OUT/report.md"
           python -m deltaframe.ci outputs --comparison "$DF_OUT/comparison.json"

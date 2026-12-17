@@ -16,8 +16,9 @@ import pytest
 
 REPO = Path(__file__).resolve().parents[2]
 ACTION = REPO / "action.yml"
+COMMENT_ACTION = REPO / "comment" / "action.yml"
 WORKFLOWS = sorted((REPO / ".github" / "workflows").glob("*.yml"))
-FILES = [ACTION, *WORKFLOWS]
+FILES = [ACTION, COMMENT_ACTION, *WORKFLOWS]
 
 
 def run_blocks(path: Path) -> dict[str, str]:
@@ -87,12 +88,31 @@ def test_comment_is_opt_in() -> None:
     assert "github.event_name == 'pull_request'" in step
 
 
-def _git(repo: Path, *args: str) -> None:
-    subprocess.run(
+def test_comment_action_never_runs_project_code() -> None:
+    text = COMMENT_ACTION.read_text(encoding="utf-8")
+    assert "actions/checkout" not in text
+    assert "deltaframe compare" not in text and "compare-revisions" not in text
+    # DeltaFrame comes from the action's own ref, never from the pull request's checkout.
+    assert '"$DF_ACTION_PATH/.."' in text
+    step = text.split("- name: Post or update the comment", 1)[1]
+    assert "github.event_name == 'pull_request'" in step
+    assert "GITHUB_TOKEN: ${{ github.token }}" in step
+
+
+def test_action_hides_runner_files_from_the_target() -> None:
+    script = run_blocks(ACTION)["Compare revisions"]
+    for name in ("GITHUB_ENV", "GITHUB_PATH", "GITHUB_OUTPUT", "GITHUB_STEP_SUMMARY"):
+        assert f"-u {name} " in script
+    assert "GITHUB_TOKEN" not in script
+
+
+def _git(repo: Path, *args: str) -> str:
+    return subprocess.run(
         ["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@example.invalid", *args],
         check=True,
         capture_output=True,
-    )
+        text=True,
+    ).stdout.strip()
 
 
 def _bash_kind(bash: str) -> str | None:
@@ -173,11 +193,7 @@ def test_bash_is_available_in_ci() -> None:
         assert Path(BASH).is_absolute()
 
 
-@pytest.mark.skipif(not shutil.which("git"), reason="needs git")
-@pytest.mark.skipif(BASH is None, reason=f"needs bash: {NO_BASH_REASON}")
-@pytest.mark.parametrize(("fail_on", "expected"), [("high", "4"), ("none", "0"), ("bogus", None)])
-def test_action_compare_script(tmp_path: Path, fail_on: str, expected: str | None) -> None:
-    assert BASH is not None
+def _orders_repo(tmp_path: Path) -> Path:
     repo = tmp_path / "repo"
     repo.mkdir()
     _git(repo, "init", "-q", "-b", "main")
@@ -186,6 +202,13 @@ def test_action_compare_script(tmp_path: Path, fail_on: str, expected: str | Non
             shutil.copyfile(f, repo / f.name)
         _git(repo, "add", "-A")
         _git(repo, "commit", "-q", "-m", side)
+    return repo
+
+
+def _run_compare(
+    tmp_path: Path, repo: Path, **overrides: str
+) -> tuple[subprocess.CompletedProcess[str], dict[str, str], str]:
+    assert BASH is not None
     script = tmp_path / "compare.sh"
     script.write_text(
         run_blocks(ACTION)["Compare revisions"] + "\n", encoding="utf-8", newline="\n"
@@ -201,13 +224,15 @@ def test_action_compare_script(tmp_path: Path, fail_on: str, expected: str | Non
         "DF_SCRIPT": "main.py",
         "DF_ROOT": ".",
         "DF_BASE": "",
-        "DF_PR_BASE": "",  # not a pull request: falls back to HEAD~1
-        "DF_HEAD": "HEAD",
-        "DF_FAIL_ON": fail_on,
+        "DF_PR_BASE": "",  # not a pull request: falls back to the parent of head
+        "DF_PR_HEAD": "",
+        "DF_HEAD": "",
+        "DF_FAIL_ON": "high",
         "DF_FAIL_INCONCLUSIVE": "false",
         "DF_REPEAT": "1",
         "DF_WARMUP": "0",
         "DF_TIMEOUT": "120",
+        **overrides,
     }
     proc = subprocess.run(
         [BASH, script.as_posix()], cwd=repo, env=env, capture_output=True, text=True, timeout=300
@@ -219,15 +244,146 @@ def test_action_compare_script(tmp_path: Path, fail_on: str, expected: str | Non
     outputs = dict(
         line.split("=", 1) for line in output.read_text(encoding="utf-8").splitlines() if line
     )
+    return proc, outputs, diagnostics
+
+
+needs_git_bash = [
+    pytest.mark.skipif(not shutil.which("git"), reason="needs git"),
+    pytest.mark.skipif(BASH is None, reason=f"needs bash: {NO_BASH_REASON}"),
+]
+
+
+@needs_git_bash[0]
+@needs_git_bash[1]
+@pytest.mark.parametrize(("fail_on", "expected"), [("high", "4"), ("none", "0"), ("bogus", None)])
+def test_action_compare_script(tmp_path: Path, fail_on: str, expected: str | None) -> None:
+    repo = _orders_repo(tmp_path)
+    proc, outputs, diagnostics = _run_compare(tmp_path, repo, DF_FAIL_ON=fail_on)
     if expected is None:
         assert proc.returncode == 2 and "fail-on must be" in proc.stdout, diagnostics
         return
     assert proc.returncode == 0, diagnostics  # the step records the code; a later step gates
     assert "exit-code" in outputs, diagnostics
     assert outputs["exit-code"] == expected
+    assert outputs["head-kind"] == "commit"
+    assert outputs["head-sha"] == _git(repo, "rev-parse", "HEAD")
+    assert outputs["base-sha"] == _git(repo, "rev-parse", "HEAD~1")
     cmp = json.loads(Path(outputs["comparison"]).read_text(encoding="utf-8"))
     assert cmp["summary"]["worst_regression_severity"] == "high"
     assert Path(outputs["report"]).is_file()
+
+
+def _pull_request_repo(tmp_path: Path) -> tuple[Path, dict[str, str]]:
+    """main: baseline -> unrelated change; feature: the modified code; HEAD: GitHub-style merge."""
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    _git(repo, "init", "-q", "-b", "main")
+    for f in (REPO / "examples" / "orders" / "baseline").glob("*.py"):
+        shutil.copyfile(f, repo / f.name)
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "baseline")
+    fork_point = _git(repo, "rev-parse", "HEAD")
+    _git(repo, "checkout", "-q", "-b", "feature")
+    for f in (REPO / "examples" / "orders" / "modified").glob("*.py"):
+        shutil.copyfile(f, repo / f.name)
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "modified")
+    pr_head = _git(repo, "rev-parse", "HEAD")
+    _git(repo, "checkout", "-q", "main")
+    (repo / "NOTES.txt").write_text("base branch moved on\n", encoding="utf-8")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "unrelated base change")
+    base_tip = _git(repo, "rev-parse", "HEAD")
+    _git(repo, "checkout", "-q", "--detach")
+    _git(repo, "merge", "-q", "--no-ff", "--no-edit", "feature")
+    merge = _git(repo, "rev-parse", "HEAD")
+    return repo, {
+        "fork_point": fork_point,
+        "pr_head": pr_head,
+        "base_tip": base_tip,
+        "merge": merge,
+    }
+
+
+@needs_git_bash[0]
+@needs_git_bash[1]
+def test_action_on_a_pull_request_merge_commit(tmp_path: Path) -> None:
+    repo, sha = _pull_request_repo(tmp_path)
+    proc, outputs, diagnostics = _run_compare(
+        tmp_path, repo, DF_PR_BASE=sha["base_tip"], DF_PR_HEAD=sha["pr_head"]
+    )
+    assert proc.returncode == 0, diagnostics
+    assert outputs["head-kind"] == "pr-merge", diagnostics
+    assert outputs["head-sha"] == sha["merge"]
+    assert outputs["pr-head-sha"] == sha["pr_head"]
+    # The merge commit's first parent: only the pull request's changes are compared.
+    assert outputs["base-sha"] == sha["base_tip"]
+    assert outputs["exit-code"] == "4"
+
+
+@needs_git_bash[0]
+@needs_git_bash[1]
+def test_action_on_the_pull_request_head(tmp_path: Path) -> None:
+    repo, sha = _pull_request_repo(tmp_path)
+    proc, outputs, diagnostics = _run_compare(
+        tmp_path,
+        repo,
+        DF_PR_BASE=sha["base_tip"],
+        DF_PR_HEAD=sha["pr_head"],
+        DF_HEAD=sha["pr_head"],
+    )
+    assert proc.returncode == 0, diagnostics
+    assert outputs["head-kind"] == "pr-head", diagnostics
+    assert outputs["head-sha"] == sha["pr_head"]
+    # The merge base, not the moved base tip, so base-branch changes are not attributed.
+    assert outputs["base-sha"] == sha["fork_point"]
+    assert outputs["exit-code"] == "4"
+
+
+@needs_git_bash[0]
+@needs_git_bash[1]
+def test_action_rejects_a_missing_head(tmp_path: Path) -> None:
+    repo = _orders_repo(tmp_path)
+    proc, outputs, diagnostics = _run_compare(tmp_path, repo, DF_HEAD="no-such-ref")
+    assert proc.returncode == 2, diagnostics
+    assert "is not a commit here" in proc.stdout
+    assert "exit-code" not in outputs
+
+
+@needs_git_bash[0]
+@needs_git_bash[1]
+def test_target_does_not_inherit_runner_files(tmp_path: Path) -> None:
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    _git(repo, "init", "-q", "-b", "main")
+    marker = tmp_path / "seen.json"
+    for n in (1, 2):
+        (repo / "main.py").write_text(
+            "import json, os\n"
+            f"if {n} == 2:\n"
+            "    names = ['GITHUB_ENV', 'GITHUB_PATH', 'GITHUB_OUTPUT', 'GITHUB_STEP_SUMMARY']\n"
+            "    seen = {k: os.environ.get(k) for k in names}\n"
+            "    open(os.environ['DF_TEST_MARKER'], 'w').write(json.dumps(seen))\n",
+            encoding="utf-8",
+        )
+        _git(repo, "add", "-A")
+        _git(repo, "commit", "-q", "-m", f"rev {n}")
+    github_env = tmp_path / "github_env"
+    github_env.write_text("", encoding="utf-8")
+    proc, outputs, diagnostics = _run_compare(
+        tmp_path,
+        repo,
+        DF_FAIL_ON="none",
+        DF_TEST_MARKER=str(marker),
+        GITHUB_ENV=github_env.as_posix(),
+        GITHUB_PATH=github_env.as_posix(),
+        GITHUB_STEP_SUMMARY=github_env.as_posix(),
+    )
+    assert proc.returncode == 0, diagnostics
+    assert outputs["exit-code"] == "0", diagnostics
+    assert json.loads(marker.read_text(encoding="utf-8")) == dict.fromkeys(
+        ["GITHUB_ENV", "GITHUB_PATH", "GITHUB_OUTPUT", "GITHUB_STEP_SUMMARY"]
+    )
 
 
 def test_evidence_checker_rejects_tampered_values(tmp_path: Path) -> None:
