@@ -24,7 +24,16 @@ from collections.abc import Callable
 from pathlib import Path
 
 from deltaframe import __version__
-from deltaframe.comparison import SEVERITY_ORDER, Thresholds, compare_traces, severity_at_least
+from deltaframe.comparison import (
+    NEW_FUNCTION_MIN_CALLS,
+    NEW_FUNCTION_MIN_SHARE,
+    SEVERITY_ORDER,
+    TOTAL_CALLS_MIN_ADDED,
+    TOTAL_CALLS_MIN_RELATIVE,
+    Thresholds,
+    compare_traces,
+    severity_at_least,
+)
 from deltaframe.recorder import DEFAULT_MAX_INVOCATIONS, RecorderError
 from deltaframe.repeats import MAX_REPEATS, RepeatRuns
 from deltaframe.reporting import (
@@ -85,6 +94,33 @@ def _bounded(low: int, high: int) -> Callable[[str], int]:
 
 _repeat_count = _bounded(1, MAX_REPEATS)
 _warmup_count = _bounded(0, 10)
+_call_minimum = _bounded(1, 10**12)
+
+
+def _add_advisory_thresholds(p: argparse.ArgumentParser) -> None:
+    p.add_argument(
+        "--new-function-min-calls",
+        type=_call_minimum,
+        default=NEW_FUNCTION_MIN_CALLS,
+        help="advisory: report a new function with at least this many calls "
+        f"(default {NEW_FUNCTION_MIN_CALLS}; it must also be >= "
+        f"{NEW_FUNCTION_MIN_SHARE * 100:g}%% of all calls)",
+    )
+    p.add_argument(
+        "--total-calls-min-added",
+        type=_call_minimum,
+        default=TOTAL_CALLS_MIN_ADDED,
+        help="advisory: report program-wide call growth of at least this many calls "
+        f"(default {TOTAL_CALLS_MIN_ADDED}; it must also be >= "
+        f"{TOTAL_CALLS_MIN_RELATIVE * 100:g}%% of the baseline)",
+    )
+
+
+def _advisory_kwargs(args: argparse.Namespace) -> dict[str, int]:
+    return {
+        "new_function_min_calls": args.new_function_min_calls,
+        "total_calls_min_added": args.total_calls_min_added,
+    }
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -155,6 +191,7 @@ def build_parser() -> argparse.ArgumentParser:
         default=50.0,
         help="minimum relative inclusive-time change to report (default 50%%)",
     )
+    _add_advisory_thresholds(c)
     c.add_argument("--json", action="store_true", help="print the comparison JSON to stdout")
     _add_size_limit(c)
 
@@ -212,6 +249,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     cr.add_argument("--dry-run", action="store_true", help="resolve and check, then print the plan")
     cr.add_argument("--show-info", action="store_true", help="also print informational findings")
+    _add_advisory_thresholds(cr)
     cr.add_argument("--json", action="store_true", help="print the comparison JSON to stdout")
     _add_size_limit(cr)
 
@@ -294,6 +332,7 @@ def cmd_compare(args: argparse.Namespace) -> int:
     th = Thresholds(
         timing_min_relative=args.timing_threshold_pct / 100.0,
         timing_min_absolute_ns=int(args.timing_threshold_ms * 1_000_000),
+        **_advisory_kwargs(args),
     )
     result = compare_traces(baseline, modified, th)
     if args.out:
@@ -400,7 +439,7 @@ def cmd_compare_revisions(args: argparse.Namespace) -> int:
         if n > 1
         else None
     )
-    result = compare_traces(baseline, modified, Thresholds(), repeats)
+    result = compare_traces(baseline, modified, Thresholds(**_advisory_kwargs(args)), repeats)
     if args.out:
         write_json(result, args.out, overwrite=args.force)
     if args.markdown:

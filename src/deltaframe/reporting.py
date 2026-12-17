@@ -36,6 +36,32 @@ def _ms(ns: int) -> str:
     return f"{ns / 1e6:.3f} ms"
 
 
+def _share(value: Any) -> str:
+    return f"{value * 100:.1f}%" if isinstance(value, (int, float)) else "n/a"
+
+
+def _fmt_list(key: str, items: list[Any]) -> str:
+    """One line for the list-valued evidence of the advisory call-volume findings."""
+    parts = []
+    for it in items:
+        if not isinstance(it, dict):
+            parts.append(str(it))
+        elif key == "callers":
+            rate = it.get("calls_per_caller_call")
+            parts.append(
+                f"{it.get('caller') or '<root>'} {it.get('calls')} calls"
+                + (f" ({rate:g} per call of the caller)" if isinstance(rate, (int, float)) else "")
+            )
+        elif key == "top_contributors":
+            parts.append(
+                f"{it.get('function')} +{it.get('additional_calls')} "
+                f"({it.get('status')}, {_share(it.get('share_of_call_growth'))} of growth)"
+            )
+        else:
+            parts.append(f"{it.get('function')} {it.get('baseline_calls')} calls")
+    return ", ".join(parts) if parts else "none"
+
+
 def _fmt_evidence(ev: dict[str, Any]) -> list[str]:
     lines = []
     for key, value in ev.items():
@@ -46,8 +72,32 @@ def _fmt_evidence(ev: dict[str, Any]) -> list[str]:
             value = _ms(value)
         elif key == "ratio" and isinstance(value, (int, float)):
             value = f"{value:.4g}x"
+        elif key.startswith("share_of_"):
+            value = _share(value)
+        elif isinstance(value, list) and key in (
+            "callers",
+            "top_contributors",
+            "removed_functions_in_same_file",
+        ):
+            value = _fmt_list(key, value)
         lines.append(f"{label}: {value}")
     return lines
+
+
+def _gating_first(findings: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Keep the engine's order, but list advisory findings after the gating ones."""
+    return sorted(findings, key=lambda f: bool(f.get("advisory")))
+
+
+def _advisory_note(s: dict[str, Any]) -> str | None:
+    n = s.get("advisory_findings") or 0
+    if not n:
+        return None
+    worst = s.get("worst_advisory_severity")
+    return (
+        f"{n} advisory finding(s){f', worst {worst}' if worst else ''}: call-volume heuristics "
+        "that are shown but never used for the verdict or --fail-on"
+    )
 
 
 # ----------------------------------------------------------------------------- inspect
@@ -201,7 +251,12 @@ def render_comparison_text(cmp: dict[str, Any], show_info: bool = False, limit: 
     verdict = _verdict(s)
     out = [
         "DeltaFrame comparison",
-        f"  verdict   {VERDICT_TEXT.get(verdict, verdict)}",
+        "  verdict   "
+        + (
+            "no gating regressions; see the advisory findings"
+            if verdict == "no_regression" and _advisory_note(s)
+            else VERDICT_TEXT.get(verdict, verdict)
+        ),
         f"  baseline  {safe_text(b['script'])}  {b['outcome']}  "
         f"{s['total_calls']['baseline']} calls  max depth {s['max_depth']['baseline']}  "
         f"{_ms(b['wall_duration_ns'])}",
@@ -222,16 +277,19 @@ def render_comparison_text(cmp: dict[str, Any], show_info: bool = False, limit: 
             f"  inconclusive regressions up to {s['worst_inconclusive_severity']} "
             "(not used for --fail-on)"
         )
+    note = _advisory_note(s)
+    if note:
+        out.append(f"  advisory  {note}")
     if cmp.get("repeat"):
         out += [f"  repeat    {safe_text(line, 600)}" for line in _repeat_lines(cmp["repeat"])]
     for c in cmp["caveats"]:
         out.append(f"  caveat: {safe_text(c, 600)}")
-    shown = [f for f in cmp["findings"] if show_info or f["severity"] != "info"]
+    shown = _gating_first([f for f in cmp["findings"] if show_info or f["severity"] != "info"])
     hidden = len(cmp["findings"]) - len(shown)
     if shown:
         out.append("")
     for f in shown[:limit]:
-        tags = []
+        tags = ["advisory"] if f.get("advisory") else []
         if f["confidence"] != "deterministic":
             tags.append(f["confidence"])
         if f.get("inconclusive"):
@@ -267,11 +325,15 @@ def render_comparison_markdown(cmp: dict[str, Any], limit: int = 25) -> str:
         head = "**Inconclusive: the recordings cannot support a clean result**"
     else:
         head = "**No structural regressions detected**"
+    note = _advisory_note(s)
+    if note and verdict == "no_regression":
+        head = "**No gating regressions detected**"
     out = [
         "## DeltaFrame runtime comparison",
         "",
         head,
         "",
+        *([md_text(note) + ".", ""] if note else []),
         "| | baseline | modified |",
         "|---|---|---|",
         f"| outcome | {md_text(b['outcome'])} | {md_text(m['outcome'])} |",
@@ -289,7 +351,7 @@ def render_comparison_markdown(cmp: dict[str, Any], limit: int = 25) -> str:
         out.append(">")
     if cmp["caveats"]:
         out.pop()
-    rows = [f for f in cmp["findings"] if f["severity"] != "info"]
+    rows = _gating_first([f for f in cmp["findings"] if f["severity"] != "info"])
     if rows:
         if out[-1] != "":
             out.append("")
@@ -306,7 +368,8 @@ def render_comparison_markdown(cmp: dict[str, Any], limit: int = 25) -> str:
                 title += " (inconclusive: " + md_text(", ".join(f["inconclusive_reasons"])) + ")"
             loc = f.get("location")
             where = md_text(f"{loc['path']}:{loc['line']}") if loc else "program"
-            out.append(f"| {f['severity']} | {title} | {where} | {ev} |")
+            sev = f["severity"] + (" (advisory)" if f.get("advisory") else "")
+            out.append(f"| {sev} | {title} | {where} | {ev} |")
         if len(rows) > limit:
             out.append(f"\n{len(rows) - limit} more finding(s) in the comparison JSON.")
     info = sum(1 for f in cmp["findings"] if f["severity"] == "info")

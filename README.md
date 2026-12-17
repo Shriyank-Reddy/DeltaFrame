@@ -197,7 +197,8 @@ a behavior recorder, not a profiler for absolute performance numbers.
 - PyPI package, Marketplace listing, hosted demo (prepared; see
   [docs/release-checklist.md](docs/release-checklist.md))
 - Threads beyond the main thread, asyncio task attribution, multiprocessing
-- A rule for many calls in *newly added* functions (see [docs/usefulness.md](docs/usefulness.md#4-gap-found-many-calls-in-new-functions-are-only-informational))
+- Gating on call volume: many calls to new functions are reported as advisory findings
+  only, until validated on real projects ([docs/usefulness.md](docs/usefulness.md#4-gap-found-now-reported-as-advisory-many-calls-in-new-functions))
 - Other languages
 
 ## Documentation

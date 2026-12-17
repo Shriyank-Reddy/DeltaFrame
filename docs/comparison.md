@@ -29,6 +29,8 @@ Each finding has:
 | `edge_added` / `edge_removed` | caller → callee relationship in only one run | info |
 | `possible_rename` | a removed and an added function have the same short name in different files, or the same file, call count and callers | info, `heuristic` |
 | `inclusive_time_increased` / `_decreased` | \|Δ\| ≥ 5 ms **and** \|relative\| ≥ 50% (configurable) | low (increase) / info (decrease), always `unconfirmed` |
+| `excessive_new_function_calls` | a function absent from the baseline has ≥ 1,000 calls **and** ≥ 5% of all modified calls (configurable) | **advisory**, `heuristic`: low; medium at ≥ 10,000 calls and ≥ 10%; info when removed functions in the same file had ≥ 50% as many calls; not reported for a `possible_rename` target |
+| `total_calls_increased` | the whole program makes ≥ 1,000 more calls **and** ≥ 10% more (configurable) | **advisory**, `heuristic`: low; medium at ≥ 10,000 more and ≥ 50% |
 
 Notes:
 
@@ -40,6 +42,39 @@ Notes:
   starting points, not tuned values; tuning them needs real-world data.
 
 Call-count increases also carry `ratio` (modified ÷ baseline, for example 40.5 for 2 → 81).
+
+## Advisory call-volume findings
+
+`call_count_increased` needs a baseline count, so many calls to a **new** function (an N+1
+pattern introduced through a new helper) were only an informational `function_added`. Two
+rules now report call volume, with the numbers needed to judge it:
+
+- `excessive_new_function_calls`: calls, share of all modified calls, share of the total
+  call growth, the callers (with each caller's own call count on both sides and the calls
+  per caller call), and removed functions in the same file with their baseline calls.
+  `pattern` is `replaces_removed_functions` when those removed functions account for at
+  least half the calls (then severity is info), otherwise `new_work_or_extraction`.
+- `total_calls_increased`: baseline and modified totals, added calls, ratio and relative
+  change, calls in new functions vs calls added to existing ones, and the top five
+  contributors with their share of the growth.
+
+They are **advisory**: `"advisory": true`, confidence `heuristic`. They appear in reports
+and the viewer, but are left out of `summary.verdict`, `worst_regression_severity` and
+`--fail-on`; `summary.advisory_findings` and `worst_advisory_severity` count them. The
+reason is that call counts cannot tell added per-item work from a helper extracted out of
+existing code: both add one new function with one call per item. Renamed functions
+(`possible_rename`) are not reported; removed code in the same file lowers the severity to
+info. Like other function-level facts, they become inconclusive on unreliable traces
+(`total_calls_increased` depends on every function) or when the counts vary between
+repeated runs.
+
+The thresholds come from the measured workloads ([usefulness.md](usefulness.md)): the three
+examples add at most 413 calls and never reach the 1,000-call minimum; the large workload's
+new `lookup` (14,770 calls, 16% of all calls) is medium; the validator refactor (+6,066
+calls, +76%) gives three low findings; identical and repeated runs give none. Change them
+with `--new-function-min-calls` and `--total-calls-min-added` (`compare` and
+`compare-revisions`); the values used are recorded in `thresholds`. They will stay advisory
+until they have been checked against real projects.
 
 ## Reliability, inconclusive findings and the verdict
 

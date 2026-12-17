@@ -42,7 +42,15 @@ it reaches 0.1.0.
 - Usefulness validation on planted regressions and on a real refactor
   (`docs/usefulness.md`); owner release checklist (`docs/release-checklist.md`).
 
+- Advisory call-volume findings `excessive_new_function_calls` and `total_calls_increased`
+  with callers, contributors and shares of growth; never part of the verdict or
+  `--fail-on`; thresholds via `--new-function-min-calls` and `--total-calls-min-added`.
+
 ### Changed
+- Git metadata is captured before the target runs, so files the run writes (such as
+  `__pycache__`) are no longer reported as untracked files of the recorded commit.
+- Trace loading enforces an explicit JSON nesting limit (64 levels) before parsing, the same
+  on every Python version and in the viewer.
 - Markdown reports escape all recorded names and cap their size, so they are safe to post
   as PR comments.
 - Virtual environments and conda environments inside the project root are excluded from

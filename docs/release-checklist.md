@@ -13,8 +13,8 @@ Nothing here has been done yet. The version is still `0.1.0.dev0`.
 
 ## 2. Decide the open product questions
 
-- [ ] Whether many calls in a *new* function should be a finding
-      ([usefulness.md §4](usefulness.md#4-gap-found-many-calls-in-new-functions-are-only-informational)).
+- [ ] Whether the advisory call-volume findings should ever gate, after running them on
+      real projects ([usefulness.md §4](usefulness.md#4-gap-found-now-reported-as-advisory-many-calls-in-new-functions)).
 - [ ] Default `fail-on` for the action (`high` today).
 
 ## 3. Version 0.1.0

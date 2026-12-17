@@ -52,17 +52,30 @@ What it showed:
 - **Verdict.** "regression found, worst severity low". That is a fair summary of the
   change (a stricter validator that costs time), and `--fail-on medium` would not block it.
 
-## 4. Gap found: many calls in *new* functions are only informational
+## 4. Gap found, now reported as advisory: many calls in *new* functions
 
-A new function is reported as `function_added` with severity `info`, however often it runs,
-and growth of the total call count is not a finding of its own. In the refactor above, 6,066
-extra calls (+76%) appear only as info findings. The large viewer workload shows the same:
-the modified version calls a new `lookup` 14,770 times and the verdict is
+A new function used to be reported only as `function_added` (info) however often it ran, and
+total call growth was not a finding. In the refactor above, 6,066 extra calls (+76%) were
+only informational, and the large viewer workload (a new `lookup` called 14,770 times) got
 "no structural regressions".
 
-This keeps refactors that split code into helpers from raising alarms, but it misses an N+1
-pattern that is introduced through a brand-new function. A rule change is a product decision
-and is **not** made here; options are listed in the session 2 handoff.
+Two advisory rules now cover this (`excessive_new_function_calls`, `total_calls_increased`;
+see [comparison.md](comparison.md#advisory-call-volume-findings)):
+
+| scenario | result |
+|---|---|
+| large workload, new `lookup` (14,770 calls, 16% of all calls) | medium advisory for `lookup`, low advisory for +14,770 calls (+19%) |
+| validator refactor (+6,066 calls, +76%) | low advisory for `_is_count` (2,942) and `_in` (2,454), low advisory for the total |
+| helper extracted from a loop (3,000 rows) | low advisory only; no structural regression |
+| renamed function | `possible_rename`, no advisory finding |
+| orders, pricing, inventory | unchanged findings and severities, no advisory finding |
+| identical runs | nothing |
+
+They stay advisory: they never change the verdict or trip `--fail-on`. Call counts cannot
+separate added per-item work from an extracted helper, and timing does not separate them
+either on these workloads (the run with the extra `lookup` was faster than the baseline
+because of machine noise). Promoting them to gating findings needs validation on real
+projects.
 
 ## 5. Not validated
 

@@ -22,6 +22,7 @@ issue: aggregate counts always cover the whole run.
 from __future__ import annotations
 
 import hashlib
+from collections import defaultdict
 from dataclasses import dataclass
 from typing import Any
 
@@ -40,12 +41,32 @@ TIMING_MIN_RELATIVE = 0.5  # +/-50 %
 TIMING_MIN_ABSOLUTE_NS = 5_000_000  # 5 ms
 # Rename heuristics compare every removed function with every added one; bound the work.
 MAX_RENAME_PAIRS = 250_000
+# Advisory call-volume rules (see docs/comparison.md). Chosen from the measured workloads:
+# the three examples add at most 413 calls, so they never trip the absolute minimums; the
+# large workload adds a 14,770-call function (+19 %), the validator refactor +6,066 calls
+# (+76 %), and identical or repeated runs add 0.
+NEW_FUNCTION_MIN_CALLS = 1_000
+NEW_FUNCTION_MIN_SHARE = 0.05  # of all calls in the modified run
+TOTAL_CALLS_MIN_ADDED = 1_000
+TOTAL_CALLS_MIN_RELATIVE = 0.10
+# Medium (still advisory) needs 10x the minimum calls and a larger share or growth.
+ADVISORY_MEDIUM_FACTOR = 10
+NEW_FUNCTION_MEDIUM_SHARE = 0.10
+TOTAL_CALLS_MEDIUM_RELATIVE = 0.50
+# Removed functions in the same file covering this share of a new function's calls mean it
+# most likely replaces them.
+REPLACEMENT_MIN_SHARE = 0.5
+MAX_CONTRIBUTORS = 5
 
 
 @dataclass(frozen=True)
 class Thresholds:
     timing_min_relative: float = TIMING_MIN_RELATIVE
     timing_min_absolute_ns: int = TIMING_MIN_ABSOLUTE_NS
+    new_function_min_calls: int = NEW_FUNCTION_MIN_CALLS
+    new_function_min_share: float = NEW_FUNCTION_MIN_SHARE
+    total_calls_min_added: int = TOTAL_CALLS_MIN_ADDED
+    total_calls_min_relative: float = TOTAL_CALLS_MIN_RELATIVE
 
 
 def _ratio(base: int, mod: int) -> float | None:
@@ -117,6 +138,8 @@ _AFFECTED_BY: dict[str, frozenset[str]] = {
     "function_added": _FUNCTION_LEVEL,
     "function_removed": _FUNCTION_LEVEL,
     "possible_rename": _FUNCTION_LEVEL,
+    "excessive_new_function_calls": _FUNCTION_LEVEL,
+    "total_calls_increased": _FUNCTION_LEVEL,
     "max_depth_increased": _FLOW_LEVEL,
     "exception_introduced": _FLOW_LEVEL,
     "exception_count_increased": _FLOW_LEVEL,
@@ -222,7 +245,8 @@ def _inconclusive_reasons(f: dict[str, Any], sides: list[dict[str, Any]]) -> lis
             if code not in affected_by:
                 continue
             listed = issue.get("functions")
-            if listed is not None and not names.intersection(listed):
+            # Program-level findings (no function) depend on every function's counts.
+            if listed is not None and names and not names.intersection(listed):
                 continue
             reasons.add(code)
     return sorted(reasons)
@@ -271,21 +295,24 @@ def compare_traces(
         function: str | None = None,
         location: dict[str, Any] | None = None,
         confidence: str = "deterministic",
+        advisory: bool = False,
     ) -> None:
-        findings.append(
-            {
-                "id": _finding_id(kind, subject),
-                "kind": kind,
-                "severity": severity,
-                "direction": direction,
-                "confidence": confidence,
-                "title": title,
-                "function": function,
-                "location": location,
-                "evidence": evidence,
-                "rule": rule,
-            }
-        )
+        finding = {
+            "id": _finding_id(kind, subject),
+            "kind": kind,
+            "severity": severity,
+            "direction": direction,
+            "confidence": confidence,
+            "title": title,
+            "function": function,
+            "location": location,
+            "evidence": evidence,
+            "rule": rule,
+        }
+        if advisory:
+            # Shown, but never part of the verdict, worst severity or --fail-on.
+            finding["advisory"] = True
+        findings.append(finding)
 
     # ---- completeness caveats -------------------------------------------------------
     for side, tr in (("baseline", baseline), ("modified", modified)):
@@ -579,6 +606,12 @@ def compare_traces(
             confidence="heuristic",
         )
 
+    # ---- call volume (advisory) -------------------------------------------------------
+    _call_volume(
+        add, th, baseline, modified, b_aggs, m_aggs, m_edges, m_meta, b_meta,
+        added_ids, removed_ids, {c["added"] for c in rename_candidates},
+    )  # fmt: skip
+
     # ---- call graph edges -----------------------------------------------------------
     edge_rows = []
     for key in sorted(set(b_edges) | set(m_edges), key=lambda k: (k[0] or "", k[1])):
@@ -653,11 +686,15 @@ def compare_traces(
     counts = {s: 0 for s in SEVERITY_ORDER}
     for f in findings:
         counts[f["severity"]] += 1
-    regressions = [f for f in findings if f["direction"] == "regression"]
+    advisory = [f for f in findings if f.get("advisory")]
+    regressions = [f for f in findings if f["direction"] == "regression" and not f.get("advisory")]
     conclusive = [f for f in regressions if not f["inconclusive"]]
     inconclusive = [f for f in regressions if f["inconclusive"]]
     worst = min((_SEV_RANK[f["severity"]] for f in conclusive), default=None)
     worst_inc = min((_SEV_RANK[f["severity"]] for f in inconclusive), default=None)
+    worst_adv = min(
+        (_SEV_RANK[f["severity"]] for f in advisory if not f["inconclusive"]), default=None
+    )
     unreliable = not (b_rel["reliable"] and m_rel["reliable"])
     if conclusive:
         verdict = "regression"
@@ -683,6 +720,8 @@ def compare_traces(
             "worst_regression_severity": None if worst is None else SEVERITY_ORDER[worst],
             "worst_inconclusive_severity": None if worst_inc is None else SEVERITY_ORDER[worst_inc],
             "inconclusive_findings": sum(1 for f in findings if f["inconclusive"]),
+            "advisory_findings": len(advisory),
+            "worst_advisory_severity": None if worst_adv is None else SEVERITY_ORDER[worst_adv],
             "findings_by_severity": counts,
             "regressions": len(regressions),
             "improvements": sum(1 for f in findings if f["direction"] == "improvement"),
@@ -701,6 +740,10 @@ def compare_traces(
         "thresholds": {
             "timing_min_relative": th.timing_min_relative,
             "timing_min_absolute_ns": th.timing_min_absolute_ns,
+            "new_function_min_calls": th.new_function_min_calls,
+            "new_function_min_share": th.new_function_min_share,
+            "total_calls_min_added": th.total_calls_min_added,
+            "total_calls_min_relative": th.total_calls_min_relative,
         },
         "caveats": caveats,
         "findings": findings,
@@ -720,6 +763,8 @@ def _varies(f: dict[str, Any], var: dict[str, Any]) -> bool:
     sides = (var["baseline"], var["modified"])
     if f["kind"] == "outcome_changed":
         return any(v["outcome_varies"] for v in sides)
+    if f["kind"] == "total_calls_increased":
+        return any(v["varying_functions"] for v in sides)
     if any(v["functions_truncated"] for v in sides):
         return any(not v["stable"] for v in sides)
     names = _finding_functions(f)
@@ -767,6 +812,157 @@ def _repeated_timing(add: Any, fid: str, loc: Any, row: dict[str, Any], th: Thre
         function=fid,
         location=loc,
         confidence="repeated",
+    )
+
+
+def _call_volume(
+    add: Any,
+    th: Thresholds,
+    baseline: dict[str, Any],
+    modified: dict[str, Any],
+    b_aggs: dict[str, Any],
+    m_aggs: dict[str, Any],
+    m_edges: dict[tuple[str | None, str], int],
+    m_meta: dict[str, dict[str, Any]],
+    b_meta: dict[str, dict[str, Any]],
+    added_ids: list[str],
+    removed_ids: list[str],
+    renamed_targets: set[str],
+) -> None:
+    """Advisory findings about call volume that per-function rules cannot express.
+
+    A brand-new function has no baseline to compare with, so many calls to it (an N+1
+    introduced through a new helper) are invisible to call_count_increased. Neither rule can
+    tell added per-item work from a helper extracted out of existing code: both look the same
+    in call counts. They are therefore advisory, heuristic, and never gate.
+    """
+    tb = baseline["aggregates"]["totals"]["calls"]
+    tm = modified["aggregates"]["totals"]["calls"]
+    growth = tm - tb
+    callers_of: dict[str, list[tuple[str | None, int]]] = defaultdict(list)
+    for (caller, callee), n in m_edges.items():
+        callers_of[callee].append((caller, n))
+
+    def caller_rows(fid: str) -> list[dict[str, Any]]:
+        rows = []
+        for caller, n in sorted(callers_of.get(fid, []), key=lambda x: (-x[1], x[0] or "")):
+            c_mod = m_aggs.get(caller, {}).get("calls") if caller else None
+            c_base = b_aggs.get(caller, {}).get("calls") if caller else None
+            rows.append(
+                {
+                    "caller": caller,
+                    "calls": n,
+                    "caller_calls_modified": c_mod,
+                    "caller_calls_baseline": c_base,
+                    "calls_per_caller_call": None if not c_mod else round(n / c_mod, 3),
+                }
+            )
+        return rows[:MAX_CONTRIBUTORS]
+
+    medium_calls = th.new_function_min_calls * ADVISORY_MEDIUM_FACTOR
+    for fid in added_ids:
+        calls = m_aggs[fid]["calls"]
+        share = calls / tm if tm else 0.0
+        if calls < th.new_function_min_calls or share < th.new_function_min_share:
+            continue
+        if fid in renamed_targets:
+            continue  # reported as possible_rename; its calls are not new work
+        path = m_meta[fid]["path"]
+        replaced = [
+            {"function": r, "baseline_calls": b_aggs[r]["calls"]}
+            for r in removed_ids
+            if b_meta[r]["path"] == path
+        ]
+        replaced_calls = sum(r["baseline_calls"] for r in replaced)
+        replaces = replaced_calls >= REPLACEMENT_MIN_SHARE * calls
+        if replaces:
+            severity = "info"
+        elif calls >= medium_calls and share >= NEW_FUNCTION_MEDIUM_SHARE:
+            severity = "medium"
+        else:
+            severity = "low"
+        add(
+            "excessive_new_function_calls",
+            fid,
+            severity,
+            "regression",
+            f"New function {fid} is called {calls} times",
+            {
+                "baseline_calls": 0,
+                "modified_calls": calls,
+                "additional_calls": calls,
+                "relative_change": None,
+                "relative_change_text": _pct(None),
+                "share_of_modified_calls": round(share, 4),
+                "share_of_call_growth": None if growth <= 0 else round(calls / growth, 4),
+                "callers": caller_rows(fid),
+                "removed_functions_in_same_file": replaced[:MAX_CONTRIBUTORS],
+                "removed_calls_in_same_file": replaced_calls,
+                "pattern": "replaces_removed_functions" if replaces else "new_work_or_extraction",
+            },
+            f"advisory: a function absent from the baseline with >= {th.new_function_min_calls} "
+            f"calls and >= {th.new_function_min_share * 100:g}% of all calls is low; >= "
+            f"{medium_calls} calls and >= {NEW_FUNCTION_MEDIUM_SHARE * 100:g}% is medium; info "
+            f"when removed functions in the same file had >= "
+            f"{REPLACEMENT_MIN_SHARE * 100:g}% as many calls. Added per-item work and an "
+            "extracted helper look the same in call counts, so this never gates",
+            function=fid,
+            location=_location(m_meta.get(fid)),
+            confidence="heuristic",
+            advisory=True,
+        )
+
+    if tb <= 0 or growth < th.total_calls_min_added:
+        return
+    rel = growth / tb
+    if rel < th.total_calls_min_relative:
+        return
+    deltas = []
+    for fid in set(b_aggs) | set(m_aggs):
+        d = m_aggs.get(fid, {}).get("calls", 0) - b_aggs.get(fid, {}).get("calls", 0)
+        if d > 0:
+            deltas.append((d, fid))
+    deltas.sort(key=lambda x: (-x[0], x[1]))
+    contributors = [
+        {
+            "function": fid,
+            "status": "added" if fid not in b_aggs else "common",
+            "baseline_calls": b_aggs.get(fid, {}).get("calls", 0),
+            "modified_calls": m_aggs[fid]["calls"],
+            "additional_calls": d,
+            "share_of_call_growth": round(d / growth, 4),
+        }
+        for d, fid in deltas[:MAX_CONTRIBUTORS]
+    ]
+    new_calls = sum(m_aggs[f]["calls"] for f in added_ids)
+    medium = (
+        growth >= th.total_calls_min_added * ADVISORY_MEDIUM_FACTOR
+        and rel >= TOTAL_CALLS_MEDIUM_RELATIVE
+    )
+    add(
+        "total_calls_increased",
+        "program",
+        "medium" if medium else "low",
+        "regression",
+        f"The program makes {tm} calls instead of {tb}",
+        {
+            "baseline_calls": tb,
+            "modified_calls": tm,
+            "additional_calls": growth,
+            "ratio": tm / tb,
+            "relative_change": rel,
+            "relative_change_text": _pct(rel),
+            "calls_in_new_functions": new_calls,
+            "calls_added_to_existing_functions": sum(d for d, fid in deltas if fid in b_aggs),
+            "top_contributors": contributors,
+        },
+        f"advisory: >= {th.total_calls_min_added} more recorded calls and >= "
+        f"{th.total_calls_min_relative * 100:g}% more than the baseline is low; >= "
+        f"{th.total_calls_min_added * ADVISORY_MEDIUM_FACTOR} and >= "
+        f"{TOTAL_CALLS_MEDIUM_RELATIVE * 100:g}% is medium. Refactors that split code into "
+        "helpers also add calls, so this never gates",
+        confidence="heuristic",
+        advisory=True,
     )
 
 

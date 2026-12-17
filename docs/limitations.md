@@ -53,10 +53,10 @@ Current limitations of the 0.1 development version, roughly in order of impact.
 15. **Path case is part of identity.** Identity uses the on-disk case of each file relative
     to the root, so two checkouts whose files differ only in case produce different ids (a
     real difference on Linux).
-16. **Many calls in new functions are informational.** A function that did not exist in the
-    baseline is reported as `function_added` (info) however often it runs, and total call
-    growth is not a finding of its own, so an N+1 introduced through a brand-new function
-    does not produce a regression verdict ([usefulness.md](usefulness.md#4-gap-found-many-calls-in-new-functions-are-only-informational)).
+16. **Call-volume findings are advisory.** Many calls to a new function and overall call
+    growth are reported (`excessive_new_function_calls`, `total_calls_increased`) but never
+    gate, because call counts cannot tell added per-item work from an extracted helper
+    ([comparison.md](comparison.md#advisory-call-volume-findings)).
 17. **`compare-revisions` records commits, not the working tree.** Uncommitted changes are
     not included, and the project must run from a clean checkout (no untracked generated
     files, no installed local packages that differ between commits). Dependencies are
