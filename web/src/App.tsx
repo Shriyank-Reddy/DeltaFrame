@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Background,
   Controls,
@@ -29,30 +29,60 @@ const DEMOS = [
 
 type Tab = 'overview' | 'graph' | 'findings'
 
+async function fetchDemo(id: string): Promise<Comparison> {
+  const res = await fetch(`${import.meta.env.BASE_URL}demo/${id}/comparison.json`)
+  if (!res.ok) throw new ComparisonError(`Demo file not found (HTTP ${res.status}). Run npm run sync-demo.`)
+  return parseComparison(await res.text())
+}
+
+const demoSource = (id: string) => `demo: examples/${id} (recorded by running both versions)`
+
 export default function App() {
   const [cmp, setCmp] = useState<Comparison | null>(null)
   const [source, setSource] = useState<string>('')
   const [error, setError] = useState<string | null>(null)
   const [tab, setTab] = useState<Tab>('overview')
+  // Only the most recent load may update state, so a slow earlier request can't
+  // overwrite a newer demo or an imported file.
+  const latestLoad = useRef(0)
 
-  const loadDemo = useCallback(async (id: string) => {
-    setError(null)
-    try {
-      const res = await fetch(`${import.meta.env.BASE_URL}demo/${id}/comparison.json`)
-      if (!res.ok) throw new ComparisonError(`Demo file not found (HTTP ${res.status}). Run npm run sync-demo.`)
-      setCmp(parseComparison(await res.text()))
-      setSource(`demo: examples/${id} (recorded by running both versions)`)
-    } catch (e) {
-      setError((e as Error).message)
-    }
+  const show = useCallback((load: number, data: Comparison, label: string) => {
+    if (load !== latestLoad.current) return
+    setCmp(data)
+    setSource(label)
   }, [])
 
+  const fail = useCallback((load: number, e: unknown) => {
+    if (load !== latestLoad.current) return
+    setError((e as Error).message)
+  }, [])
+
+  // Initial demo. State is only set when the fetch settles. The cleanup discards the
+  // result if the effect is torn down first (StrictMode runs effects twice in development).
   useEffect(() => {
-    void loadDemo('orders')
-  }, [loadDemo])
+    let active = true
+    const load = ++latestLoad.current
+    fetchDemo('orders').then(
+      (data) => active && show(load, data, demoSource('orders')),
+      (e) => active && fail(load, e),
+    )
+    return () => {
+      active = false
+    }
+  }, [show, fail])
+
+  const onDemo = (id: string) => {
+    const load = ++latestLoad.current
+    setError(null)
+    fetchDemo(id).then(
+      (data) => show(load, data, demoSource(id)),
+      (e) => fail(load, e),
+    )
+  }
 
   const onFile = async (file: File | undefined) => {
     if (!file) return
+    const load = ++latestLoad.current
     setError(null)
     if (file.size > MAX_FILE_BYTES) {
       setError(`File is ${(file.size / 1e6).toFixed(1)} MB; the viewer accepts up to ${MAX_FILE_BYTES / 1e6} MB.`)
@@ -60,10 +90,9 @@ export default function App() {
     }
     try {
       // The file is read locally; it is never uploaded anywhere.
-      setCmp(parseComparison(await file.text()))
-      setSource(`local file: ${file.name} (stays in your browser)`)
+      show(load, parseComparison(await file.text()), `local file: ${file.name} (stays in your browser)`)
     } catch (e) {
-      setError((e as Error).message)
+      fail(load, e)
     }
   }
 
@@ -75,7 +104,7 @@ export default function App() {
           <span className="tagline">runtime behavior diff</span>
         </div>
         <div className="loaders">
-          <select aria-label="Demo comparison" onChange={(e) => void loadDemo(e.target.value)} defaultValue="orders">
+          <select aria-label="Demo comparison" onChange={(e) => onDemo(e.target.value)} defaultValue="orders">
             {DEMOS.map((d) => (
               <option key={d.id} value={d.id}>{d.label}</option>
             ))}
