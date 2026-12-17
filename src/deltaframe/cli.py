@@ -4,16 +4,21 @@ Exit codes
   0  success
   1  internal error
   2  usage error or invalid input (bad arguments, invalid/unsupported trace)
-  3  the recorded target program did not complete successfully (trace still written)
+  3  the recorded target program did not complete successfully (trace still written);
+     compare-revisions: a recording failed or timed out, or the script did not complete
+     at a revision and no gate below applies
   4  compare: a conclusive regression at or above --fail-on severity was found
   5  compare: --fail-on-inconclusive was given and the comparison is inconclusive
      (an unreliable recording means DeltaFrame cannot confirm there is no regression)
+
+compare-revisions applies the same gates: 4 takes precedence over 5, and 5 over 3.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import shutil
 import sys
 from pathlib import Path
 
@@ -25,6 +30,15 @@ from deltaframe.reporting import (
     render_comparison_markdown,
     render_comparison_text,
     render_trace_summary,
+)
+from deltaframe.revisions import (
+    DEFAULT_TIMEOUT_S,
+    RevisionError,
+    RunFailed,
+    Workspace,
+    describe_plan,
+    plan_revisions,
+    record_side,
 )
 from deltaframe.runner import RecordingSetupError, record_script
 from deltaframe.schema import (
@@ -127,6 +141,50 @@ def build_parser() -> argparse.ArgumentParser:
     )
     c.add_argument("--json", action="store_true", help="print the comparison JSON to stdout")
     _add_size_limit(c)
+
+    cr = sub.add_parser(
+        "compare-revisions",
+        help="record a script at two Git revisions and compare them",
+        description="Check out BASE and HEAD into temporary detached worktrees, record SCRIPT "
+        "at each in a fresh interpreter, and compare the two recordings. Your checkout is not "
+        "changed and uncommitted changes are not included. Arguments after `--` are passed to "
+        "the script. This runs the project's code at both revisions: only use it on code you "
+        "trust.",
+    )
+    cr.add_argument("base", help="baseline revision (commit, tag, branch, HEAD~1, ...)")
+    cr.add_argument("head", help="modified revision")
+    cr.add_argument("--script", required=True, help="entry script, relative to --root")
+    cr.add_argument(
+        "--root", default=".", help="project directory inside the repository (default: its top)"
+    )
+    cr.add_argument("--repo", default=".", help="a directory inside the repository (default .)")
+    cr.add_argument("--out", help="write the comparison JSON here")
+    cr.add_argument("--markdown", help="write a Markdown report here")
+    cr.add_argument("--save-traces", metavar="DIR", help="keep both recordings in this directory")
+    cr.add_argument("--force", action="store_true", help="overwrite output files if they exist")
+    cr.add_argument("--fail-on", choices=SEVERITY_ORDER[:-1], help="as for compare (exit 4)")
+    cr.add_argument("--fail-on-inconclusive", action="store_true", help="as for compare (exit 5)")
+    cr.add_argument(
+        "--timeout",
+        type=float,
+        default=DEFAULT_TIMEOUT_S,
+        help=f"seconds allowed per recording before it is stopped (default {DEFAULT_TIMEOUT_S:g})",
+    )
+    cr.add_argument(
+        "--python",
+        help="interpreter for the recordings; DeltaFrame must be installed in it "
+        "(default: the one running this command)",
+    )
+    cr.add_argument(
+        "--max-invocations",
+        type=_positive_int,
+        default=DEFAULT_MAX_INVOCATIONS,
+        help="as for record",
+    )
+    cr.add_argument("--dry-run", action="store_true", help="resolve and check, then print the plan")
+    cr.add_argument("--show-info", action="store_true", help="also print informational findings")
+    cr.add_argument("--json", action="store_true", help="print the comparison JSON to stdout")
+    _add_size_limit(cr)
 
     i = sub.add_parser("inspect", help="validate a trace and print a summary")
     i.add_argument("trace")
@@ -231,6 +289,76 @@ def gate_exit_code(result: dict, fail_on: str | None, fail_on_inconclusive: bool
     return EXIT_OK
 
 
+def _note(msg: str) -> None:
+    print(f"deltaframe: {msg}", file=sys.stderr)
+
+
+def cmd_compare_revisions(args: argparse.Namespace) -> int:
+    script_args = list(getattr(args, "script_args", None) or [])
+    try:
+        plan = plan_revisions(
+            args.base,
+            args.head,
+            script=args.script,
+            root=args.root,
+            repo=args.repo,
+            python=args.python,
+            script_args=script_args,
+            timeout_s=args.timeout,
+            max_invocations=args.max_invocations,
+        )
+    except RevisionError as exc:
+        _err(str(exc))
+        return EXIT_USAGE
+    if args.dry_run:
+        print(describe_plan(plan))
+        return EXIT_OK
+    save_dir = Path(args.save_traces) if args.save_traces else None
+    saved = [save_dir / f"{side}.json" for side in ("baseline", "modified")] if save_dir else []
+    for path in [args.out, args.markdown, *saved]:
+        if path and Path(path).exists() and not args.force:
+            _err(f"{path} already exists (use --force to overwrite)")
+            return EXIT_USAGE
+    for note in plan.notes:
+        _note(f"note: {note}")
+    for rev in plan.revisions:
+        _note(f"{rev.side}: {rev.ref} -> {rev.commit[:12]}")
+
+    with Workspace(plan) as ws:
+        try:
+            runs = []
+            for order, rev in enumerate(plan.revisions):
+                ws.add(rev)
+                runs.append(record_side(plan, ws, rev, 0, order, _note))
+        except RunFailed as exc:
+            _err(str(exc))
+            return EXIT_TARGET_FAILED
+        except RevisionError as exc:
+            _err(str(exc))
+            return EXIT_USAGE
+        baseline = load_trace(runs[0].trace_path, _max_bytes(args))
+        modified = load_trace(runs[1].trace_path, _max_bytes(args))
+        if save_dir:
+            save_dir.mkdir(parents=True, exist_ok=True)
+            for run, dest in zip(runs, saved, strict=True):
+                shutil.copyfile(run.trace_path, dest)
+            _note(f"recordings saved to {save_dir}")
+    result = compare_traces(baseline, modified, Thresholds())
+    if args.out:
+        write_json(result, args.out, overwrite=args.force)
+    if args.markdown:
+        write_text(render_comparison_markdown(result) + "\n", args.markdown, overwrite=args.force)
+    if args.json:
+        json.dump(result, sys.stdout, indent=1)
+        sys.stdout.write("\n")
+    else:
+        print(render_comparison_text(result, show_info=args.show_info))
+    code = gate_exit_code(result, args.fail_on, args.fail_on_inconclusive)
+    if code == EXIT_OK and any(r.exit_code == EXIT_TARGET_FAILED for r in runs):
+        return EXIT_TARGET_FAILED
+    return code
+
+
 def cmd_inspect(args: argparse.Namespace) -> int:
     trace = load_trace(args.trace, _max_bytes(args))
     print(render_trace_summary(trace, top=args.top))
@@ -257,10 +385,20 @@ def cmd_validate(args: argparse.Namespace) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
+    argv = list(sys.argv[1:] if argv is None else argv)
+    # compare-revisions takes positionals first, so its script arguments follow `--`.
+    script_args: list[str] = []
+    first = next((a for a in argv if not a.startswith("-")), None)
+    if first == "compare-revisions" and "--" in argv:
+        cut = argv.index("--")
+        argv, script_args = argv[:cut], argv[cut + 1 :]
     args = parser.parse_args(argv)
+    if args.command == "compare-revisions":
+        args.script_args = script_args
     handlers = {
         "record": cmd_record,
         "compare": cmd_compare,
+        "compare-revisions": cmd_compare_revisions,
         "inspect": cmd_inspect,
         "validate": cmd_validate,
     }
