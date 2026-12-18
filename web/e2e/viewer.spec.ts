@@ -30,7 +30,15 @@ test.describe('demo', () => {
     await expect(evidence).toContainText('40.5×')
     await expect(hero.locator('.sev').first()).toContainText('high')
     await expect(hero).toContainText('added >= 10 calls and modified/baseline >= 5x')
-    await expect(page.getByRole('heading', { name: /Same example output/ })).toBeVisible()
+    // The cause, from the caller-edge counts, kept apart from the 81 total.
+    await expect(hero.locator('.cause-line')).toHaveText(
+      'In the modified run, load_customer called run_query 80 times, once per order.',
+    )
+    await expect(hero.locator('.cause-rest')).toHaveText('The 81 total also counts 1 call from load_orders.')
+    await expect(hero.locator('.output-check')).toHaveText('✓ Both versions printed identical output')
+    // The verification details live in the evidence disclosure.
+    await hero.getByText('Source of these numbers').click()
+    await expect(hero.locator('details.source')).toContainText('compared byte for byte: identical')
     await expect(page.getByText('Curated explanation of the planted change, not detected by DeltaFrame')).toBeVisible()
     // The real caller edge that changed.
     const callers = page.locator('aside.facts table')
@@ -73,13 +81,15 @@ test.describe('demo', () => {
     await page.goto('/')
     await page.getByRole('button', { name: /Replay both recordings/ }).click()
     await expect(page.getByRole('tab', { name: 'Timeline' })).toHaveAttribute('aria-selected', 'true')
-    await expect(page.locator('.occ')).toHaveText(/occurrence 1 of 81 in modified/)
-    await page.getByRole('button', { name: 'Next occurrence or segment' }).click()
+    // Opens at the first call made by load_customer (occurrence 1 is load_orders' call).
+    await expect(page).toHaveURL(/tab=timeline&fn=db\.py%3Arun_query/)
     await expect(page.locator('.occ')).toHaveText(/occurrence 2 of 81 in modified/)
+    await expect(page.locator('.inspector ol')).toContainText('load_customer')
+    await page.getByRole('button', { name: 'Next occurrence or segment' }).click()
+    await expect(page.locator('.occ')).toHaveText(/occurrence 3 of 81 in modified/)
     await page.getByRole('button', { name: 'Previous occurrence or segment' }).click()
-    await expect(page.locator('.occ')).toHaveText(/occurrence 1 of 81 in modified/)
+    await expect(page.locator('.occ')).toHaveText(/occurrence 2 of 81 in modified/)
     await expect(page.locator('.inspector')).toContainText('Modified segment')
-    await expect(page.locator('.inspector')).toContainText('load_customer')
 
     const time = page.locator('output.time')
     const before = await time.textContent()

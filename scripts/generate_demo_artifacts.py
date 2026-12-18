@@ -45,6 +45,9 @@ SCENARIOS: dict[str, dict[str, str]] = {
     "orders": {
         "title": "Orders: one query per order (SQLite N+1)",
         "focal_function": "db.py:run_query",
+        # What one call of the growing caller stands for in this example (it is called once
+        # per order). The rate itself is measured; this word is the example's design.
+        "caller_unit": "order",
         "curated_context": (
             "The modified report looks up each order's customer with its own query "
             "(report.py:load_customer) instead of loading all customers once. This is the "
@@ -148,6 +151,7 @@ def generate(out_root: Path) -> dict:
                 "curated": {
                     "focal_function": meta["focal_function"],
                     "context": meta["curated_context"],
+                    **({"caller_unit": meta["caller_unit"]} if "caller_unit" in meta else {}),
                 },
             }
         )

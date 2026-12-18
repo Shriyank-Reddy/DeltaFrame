@@ -16,6 +16,8 @@ export interface DemoInfo {
   outputCheck: string
   focalFunction: string
   context: string
+  /** Curated: what one call of the growing caller stands for ("order"), if known. */
+  callerUnit: string | null
 }
 
 export interface DemoManifest {
@@ -49,6 +51,10 @@ export async function loadManifest(signal?: AbortSignal): Promise<DemoManifest> 
       outputCheck: String(s.output_check ?? ''),
       focalFunction: String(curated.focal_function ?? ''),
       context: String(curated.context ?? ''),
+      callerUnit:
+        typeof curated.caller_unit === 'string' && /^[a-z][a-z -]{0,30}$/.test(curated.caller_unit)
+          ? curated.caller_unit
+          : null,
     })
   }
   const env = isObj(data.environment) ? data.environment : {}

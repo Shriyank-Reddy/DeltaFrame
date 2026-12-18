@@ -155,3 +155,21 @@ export function rulerStep(span: number, ticks: number): number {
   const m = raw / pow
   return (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * pow
 }
+
+/**
+ * The first recorded call of `fn` whose direct caller is `caller` (a function id), else the
+ * first call of `fn`. Undefined when `fn` was not recorded.
+ */
+export function firstOccurrenceFrom(trace: TraceIndex, fn: string, caller: string | null): number | undefined {
+  const idx = trace.fnById.get(fn)
+  if (idx === undefined) return undefined
+  const calls = trace.byFn[idx]
+  const callerIdx = caller === null ? undefined : trace.fnById.get(caller)
+  if (callerIdx !== undefined) {
+    for (const inv of calls) {
+      const parent = trace.parent[inv]
+      if (parent >= 0 && trace.fn[parent] === callerIdx) return inv
+    }
+  }
+  return calls.length ? calls[0] : undefined
+}

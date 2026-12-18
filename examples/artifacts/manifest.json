@@ -42,7 +42,8 @@
    "output_check": "stdout of `python main.py` for both versions, run in fresh interpreters, compared byte for byte",
    "curated": {
     "focal_function": "db.py:run_query",
-    "context": "The modified report looks up each order's customer with its own query (report.py:load_customer) instead of loading all customers once. This is the classic N+1 query pattern, planted deliberately in this example. In arbitrary projects a call-count increase alone does not prove an N+1."
+    "context": "The modified report looks up each order's customer with its own query (report.py:load_customer) instead of loading all customers once. This is the classic N+1 query pattern, planted deliberately in this example. In arbitrary projects a call-count increase alone does not prove an N+1.",
+    "caller_unit": "order"
    }
   },
   {

@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { firstOccurrenceFrom } from './model/timeline'
 import { Notice, SideTag, SeverityBadge } from './components/common'
 import { EMPTY_SELECTION, type Selection, type Side } from './components/selection'
 import { ErrorBoundary } from './components/ErrorBoundary'
@@ -270,11 +271,12 @@ export default function App() {
     return edge?.caller ?? null
   }, [selection.fn, cmp, session])
 
-  const replay = (fn: string) => {
+  // Open the timeline at the first modified-run call of `fn` made by `caller` (the caller
+  // edge the Overview names), so the replay starts where the regression is.
+  const replay = (fn: string, caller: string | null = null) => {
     setTab('timeline')
     const t = session?.modified
-    const idx = t?.fnById.get(fn)
-    const first = t && idx !== undefined ? t.byFn[idx][0] : undefined
+    const first = t ? firstOccurrenceFrom(t, fn, caller) : undefined
     setSelection({ fn, inv: first !== undefined ? { side: 'modified', index: first } : null, group: null })
   }
 

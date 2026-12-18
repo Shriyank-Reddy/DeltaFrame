@@ -2,8 +2,10 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { leadFinding, parseComparison } from './comparison'
+import { causeOf } from './graph'
 import { buildSession, compareCommand, LinkError } from './link'
 import { comparisonMarkdown, mdText } from './markdown'
+import { firstOccurrenceFrom } from './timeline'
 import { parseTrace } from './trace'
 import { ParseError } from './validate'
 
@@ -274,5 +276,31 @@ describe('JSON nesting limit', () => {
     const deep = '['.repeat(100_000) + ']'.repeat(100_000)
     expect(() => parseJsonText(deep, 'file')).toThrow(/100000 levels deep; at most 64/)
     for (const s of ['orders', 'pricing', 'inventory']) expect(jsonDepth(art(s, CMP))).toBe(5)
+  })
+})
+
+describe('Orders cause and replay start', () => {
+  it('names the caller edge that grew, apart from the total', () => {
+    const cause = causeOf(parseComparison(art('orders', CMP)), 'db.py:run_query')!
+    expect(cause).toMatchObject({
+      caller: 'report.py:load_customer',
+      edgeCalls: 80,
+      callerCalls: 80,
+      perCallerCall: 1,
+      totalCalls: 81,
+      others: [{ caller: 'report.py:load_orders', calls: 1 }],
+    })
+    // No caller edge grew: no cause is claimed.
+    expect(causeOf(parseComparison(art('inventory', CMP)), 'parsing.py:parse_quantity')).toBeNull()
+  })
+
+  it('starts the replay at the first call from that caller', () => {
+    const t = parseTrace(art('orders', MOD))
+    const inv = firstOccurrenceFrom(t, 'db.py:run_query', 'report.py:load_customer')!
+    expect(t.functions[t.fn[t.parent[inv]]].id).toBe('report.py:load_customer')
+    expect(t.byFn[t.fnById.get('db.py:run_query')!].indexOf(inv)).toBe(1)
+    // Unknown caller or none: the first call.
+    expect(firstOccurrenceFrom(t, 'db.py:run_query', null)).toBe(t.byFn[t.fnById.get('db.py:run_query')!][0])
+    expect(firstOccurrenceFrom(t, 'nope.py:x', null)).toBeUndefined()
   })
 })

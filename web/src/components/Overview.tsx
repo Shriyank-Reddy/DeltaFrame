@@ -1,7 +1,7 @@
 import type { Finding } from '../model/comparison'
 import { leadFinding } from '../model/comparison'
 import { evidenceValue, formatCount, formatNs, formatRatio, kindLabel, plural } from '../model/format'
-import { callersOf } from '../model/graph'
+import { callersOf, causeOf, type Cause } from '../model/graph'
 import { compareCommand, type Session } from '../model/link'
 import type { DemoInfo } from '../demo'
 import { FindingTags, FnName, Notice, SeverityBadge, SideTag } from './common'
@@ -21,7 +21,10 @@ export function Overview({ session, demo, onReplay, onGraph, onFindings, onSelec
   if (!cmp) return <NoComparison session={session} onQuickstart={onQuickstart} />
   const lead = leadFinding(cmp, demo?.focalFunction)
   const callers = lead?.function ? callersOf(cmp, lead.function) : []
-  const topCaller = callers.find((c) => c.caller !== null && c.modified > 0)?.caller ?? callers[0]?.caller ?? null
+  const cause = lead?.function && lead.kind === 'call_count_increased' ? causeOf(cmp, lead.function) : null
+  // Replay starts at the caller edge that grew, else at the busiest caller.
+  const topCaller =
+    cause?.caller ?? callers.find((c) => c.caller !== null && c.modified > 0)?.caller ?? callers[0]?.caller ?? null
   const hasTraces = session.baseline !== null && session.modified !== null
   const nonInfo = cmp.findings.filter((f) => f.severity !== 'info').length
 
@@ -56,8 +59,18 @@ export function Overview({ session, demo, onReplay, onGraph, onFindings, onSelec
               {lead.function ? <FnName id={lead.function} strong /> : 'Whole program'}
             </h2>
             <LeadEvidence finding={lead} />
+            <CauseLine cause={cause} unit={demo?.callerUnit ?? null} />
+            {demo && (
+              <p className={`output-check ${demo.sameExampleOutput ? 'output-same' : 'output-differs'}`}>
+                <span aria-hidden="true">{demo.sameExampleOutput ? '✓' : '✗'}</span>{' '}
+                {demo.sameExampleOutput ? 'Both versions printed identical output' : 'The two versions printed different output'}
+              </p>
+            )}
             <p className="rule">
-              <span className="label">Rule</span> {lead.rule} <span aria-hidden="true">→</span> {lead.severity}
+              <span className="label">Rule</span> {lead.rule}{' '}
+              <span className="nowrap">
+                <span aria-hidden="true">→</span> {lead.severity}
+              </span>
             </p>
             <div className="hero-actions">
               {lead.function && hasTraces && (
@@ -80,6 +93,13 @@ export function Overview({ session, demo, onReplay, onGraph, onFindings, onSelec
                 Finding <code>{lead.id}</code> in the comparison file, produced by <code>deltaframe compare</code>{' '}
                 from the two recordings. The viewer displays it; it does not compute severities.
               </p>
+              {demo && (
+                <p>
+                  Output check, by the demo generator:{' '}
+                  {demo.outputCheck.split('`').map((part, i) => (i % 2 ? <code key={i}>{part}</code> : part))}:{' '}
+                  {demo.sameExampleOutput ? 'identical' : 'different'}.
+                </p>
+              )}
               <pre>{JSON.stringify(lead, null, 1)}</pre>
             </details>
           </>
@@ -97,18 +117,6 @@ export function Overview({ session, demo, onReplay, onGraph, onFindings, onSelec
       </section>
 
       <aside className="facts" aria-label="Context">
-        {demo && (
-          <div className={`fact ${demo.sameExampleOutput ? 'fact-ok' : 'fact-warn'}`}>
-            <h3>
-              <span aria-hidden="true">{demo.sameExampleOutput ? '✓' : '✗'}</span>{' '}
-              {demo.sameExampleOutput ? 'Same example output' : 'Example output differs'}
-            </h3>
-            <p>
-              Verified by the demo generator:{' '}
-              {demo.outputCheck.split('`').map((part, i) => (i % 2 ? <code key={i}>{part}</code> : part))}.
-            </p>
-          </div>
-        )}
         <div className="fact">
           <h3>Whole program</h3>
           <dl className="kv">
@@ -209,6 +217,49 @@ export function Overview({ session, demo, onReplay, onGraph, onFindings, onSelec
           Only the comparison is loaded, so the timeline is unavailable. Use <strong>Import</strong> and select this
           comparison together with its two trace files to replay them.
         </Notice>
+      )}
+    </div>
+  )
+}
+
+const shortName = (id: string) => id.split(':').pop() ?? id
+
+/** "In the modified run, load_customer called run_query 80 times, once per order." */
+function CauseLine({ cause, unit }: { cause: Cause | null; unit: string | null }) {
+  if (!cause) return null
+  const rate =
+    cause.perCallerCall === 1
+      ? unit
+        ? `, once per ${unit}`
+        : `, once per call of ${shortName(cause.caller)}`
+      : cause.perCallerCall !== null && Number.isInteger(cause.perCallerCall)
+        ? `, ${cause.perCallerCall} times per call of ${shortName(cause.caller)}`
+        : ''
+  const rest = cause.totalCalls - cause.edgeCalls
+  const rateHelp =
+    cause.callerCalls !== null
+      ? `${cause.caller} ran ${formatCount(cause.callerCalls)} times and called ${cause.callee} ${formatCount(cause.edgeCalls)} times (caller-edge counts from the comparison).` +
+        (unit && cause.perCallerCall === 1 ? ` One ${shortName(cause.caller)} call per ${unit} is how the example is built.` : '')
+      : undefined
+  return (
+    <div className="cause">
+      <p className="cause-line" title={rateHelp}>
+        In the modified run, <code title={cause.caller}>{shortName(cause.caller)}</code> called{' '}
+        <code title={cause.callee}>{shortName(cause.callee)}</code>{' '}
+        <span className="num">{formatCount(cause.edgeCalls)}</span> times{rate}.
+      </p>
+      {rest > 0 && cause.others.length > 0 && (
+        <p className="cause-rest">
+          The {formatCount(cause.totalCalls)} total also counts{' '}
+          {cause.others.map((o, i) => (
+            <span key={o.caller ?? 'root'}>
+              {i > 0 && (i === cause.others.length - 1 ? ' and ' : ', ')}
+              {plural(o.calls, 'call')} from{' '}
+              {o.caller ? <code title={o.caller}>{shortName(o.caller)}</code> : 'the program entry'}
+            </span>
+          ))}
+          .
+        </p>
       )}
     </div>
   )

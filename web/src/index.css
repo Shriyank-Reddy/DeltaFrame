@@ -599,6 +599,34 @@ details pre {
 .overview > .notice {
   grid-column: 1 / -1;
 }
+.nowrap {
+  white-space: nowrap;
+}
+.cause {
+  margin: 6px 0 10px;
+}
+.cause-line {
+  margin: 0;
+  font-size: 1.05rem;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.cause-rest {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+.output-check {
+  margin: 0 0 10px;
+  font-weight: 600;
+}
+.output-same {
+  color: var(--ok);
+}
+.output-differs {
+  color: var(--warn);
+}
 .hero {
   background: var(--panel);
   border: 1px solid var(--border);
@@ -1107,7 +1135,9 @@ ol.chain li {
     width: 100%;
   }
   .tl-controls .search {
-    flex: 1;
+    flex: 1 1 10rem;
+    /* Wrap to its own line rather than squeezing the placeholder. */
+    min-width: 10rem;
   }
 }
 @media (prefers-reduced-motion: reduce) {
