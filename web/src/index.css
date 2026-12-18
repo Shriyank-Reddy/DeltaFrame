@@ -237,9 +237,62 @@ input[type='radio'] {
   align-items: center;
   flex-wrap: wrap;
 }
-.menu-inline {
+.more-menu {
+  position: relative;
+}
+.more-menu > summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--panel-2);
+}
+.more-menu > summary::-webkit-details-marker {
+  display: none;
+}
+.more-menu > summary::after {
+  content: ' ▾';
+  color: var(--muted);
+}
+.more-pop {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 30;
+  min-width: 220px;
   display: flex;
-  gap: 4px;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  background: var(--panel);
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 40%);
+}
+/* History opens inside the More menu instead of floating beside it (stays on screen on phones). */
+.more-pop .menu-pop {
+  position: static;
+  width: auto;
+  margin-top: 6px;
+  box-shadow: none;
+}
+.more-pop {
+  max-width: calc(100vw - 24px);
+}
+.more-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.more-pop button {
+  text-align: left;
+}
+.inspector-toggle {
+  margin-left: auto;
+}
+.layout.layout-solo {
+  grid-template-columns: minmax(0, 1fr);
 }
 .menu {
   position: relative;
@@ -358,7 +411,7 @@ input[type='radio'] {
   font-size: 0.8rem;
 }
 .attach {
-  margin: 0 0 6px auto;
+  margin: 0 0 6px 8px;
 }
 
 .layout {
@@ -588,11 +641,13 @@ details pre {
 }
 
 /* Overview */
+/* Beginner-first: one column, the answer first, everything else under Details. */
 .overview {
   display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(260px, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: 18px;
   align-items: start;
+  max-width: 1080px;
 }
 .overview .caveats,
 .overview .verdict-note,
@@ -651,6 +706,45 @@ details pre {
   font-size: 1.45rem;
   margin: 14px 0 6px;
   font-weight: 500;
+}
+.plain-headline {
+  display: block;
+  font-size: clamp(1.6rem, 4.5vw, 2.4rem);
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.plain-headline .num {
+  font-variant-numeric: tabular-nums;
+}
+.overview-details {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel);
+}
+.overview-details > summary {
+  cursor: pointer;
+  padding: 12px 18px;
+  color: var(--muted);
+  font-weight: 600;
+}
+.overview-details[open] > summary {
+  border-bottom: 1px solid var(--border);
+}
+.details-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(260px, 1fr);
+  gap: 18px;
+  padding: 16px 18px;
+  align-items: start;
+}
+.details-body .details-fn {
+  margin: 0;
+}
+@media (max-width: 1100px) {
+  .details-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 .big-evidence {
   margin: 10px 0 14px;

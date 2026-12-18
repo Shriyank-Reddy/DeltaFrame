@@ -17,35 +17,56 @@ async function importFiles(page: Page, files: string[]) {
 }
 
 const lead = (page: Page) => page.locator('section.hero')
+// The Orders demo leads with plain words (curated) and counts (from the finding).
+const ORDERS_HEADLINE = 'Same report. 2 to 81 database queries'
+const ordersHeadline = (page: Page) => lead(page).getByRole('heading', { level: 2, name: ORDERS_HEADLINE })
+const openDetails = (page: Page) => page.locator('.overview-details > summary').click()
+const showInspector = (page: Page) => page.getByRole('button', { name: 'Show inspector' }).click()
+const openMore = async (page: Page) => {
+  const menu = page.locator('details.more-menu', { has: page.locator('summary', { hasText: 'More' }) })
+  if ((await menu.getAttribute('open')) === null) await menu.locator('summary').click()
+}
 
 test.describe('demo', () => {
-  test('Orders opens by default with the N+1 evidence above the fold', async ({ page }) => {
+  test('Orders opens beginner-first: one headline, one sentence, one button', async ({ page }) => {
     await page.goto('/')
     const hero = lead(page)
-    await expect(hero.getByRole('heading', { level: 2 })).toHaveText('db.py:run_query')
-    const evidence = hero.locator('.big-evidence')
-    await expect(evidence.locator('.big').nth(0)).toHaveText('2')
-    await expect(evidence.locator('.big').nth(1)).toHaveText('81')
-    await expect(evidence).toContainText('+79')
-    await expect(evidence).toContainText('40.5×')
-    await expect(hero.locator('.sev').first()).toContainText('high')
-    await expect(hero).toContainText('added >= 10 calls and modified/baseline >= 5x')
+    await expect(ordersHeadline(page)).toBeVisible()
     // The cause, from the caller-edge counts, kept apart from the 81 total.
     await expect(hero.locator('.cause-line')).toHaveText(
       'In the modified run, load_customer called run_query 80 times, once per order.',
     )
-    await expect(hero.locator('.cause-rest')).toHaveText('The 81 total also counts 1 call from load_orders.')
-    await expect(hero.locator('.output-check')).toHaveText('✓ Both versions printed identical output')
-    // The verification details live in the evidence disclosure.
-    await hero.getByText('Source of these numbers').click()
-    await expect(hero.locator('details.source')).toContainText('compared byte for byte: identical')
+    await expect(hero.locator('.sev').first()).toContainText('high')
+    // One primary action in the hero; the rest wait under Details, the inspector is closed.
+    await expect(hero.locator('button')).toHaveCount(1)
+    const primary = hero.getByRole('button', { name: 'See where it happened' })
+    await expect(primary).toHaveClass(/primary/)
+    await expect(page.locator('.overview-details')).not.toHaveAttribute('open', '')
+    await expect(page.locator('#inspector')).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Import…' })).toBeVisible()
+    // Above the fold at 1280x720.
+    const box = await primary.boundingBox()
+    expect(box && box.y + box.height).toBeLessThan(720)
+
+    // Everything else is still there under Details.
+    await openDetails(page)
+    const details = page.locator('.overview-details')
+    const evidence = details.locator('.big-evidence')
+    await expect(evidence.locator('.big').nth(0)).toHaveText('2')
+    await expect(evidence.locator('.big').nth(1)).toHaveText('81')
+    await expect(evidence).toContainText('+79')
+    await expect(evidence).toContainText('40.5×')
+    await expect(details).toContainText('added >= 10 calls and modified/baseline >= 5x')
+    await expect(details.locator('.cause-rest')).toHaveText('The 81 total also counts 1 call from load_orders.')
+    await expect(details.locator('.output-check')).toHaveText('✓ Both versions printed identical output')
+    await details.getByText('Source of these numbers').click()
+    await expect(details.locator('details.source')).toContainText('compared byte for byte: identical')
     await expect(page.getByText('Curated explanation of the planted change, not detected by DeltaFrame')).toBeVisible()
     // The real caller edge that changed.
     const callers = page.locator('aside.facts table')
     await expect(callers.locator('tr', { hasText: 'load_customer' }).first()).toContainText('80')
-    // Above the fold at 1280x720.
-    const box = await evidence.boundingBox()
-    expect(box && box.y + box.height).toBeLessThan(720)
+    await expect(details.getByRole('button', { name: 'Show callers in the call graph' })).toBeVisible()
+    await expect(details.getByRole('button', { name: /All findings/ })).toBeVisible()
   })
 
   test('Pricing and Inventory show their detected regressions', async ({ page }) => {
@@ -79,11 +100,13 @@ test.describe('demo', () => {
 
   test('timeline replay: play, pause, step through occurrences', async ({ page }) => {
     await page.goto('/')
-    await page.getByRole('button', { name: /Replay both recordings/ }).click()
+    await page.getByRole('button', { name: 'See where it happened' }).click()
     await expect(page.getByRole('tab', { name: 'Timeline' })).toHaveAttribute('aria-selected', 'true')
     // Opens at the first call made by load_customer (occurrence 1 is load_orders' call).
     await expect(page).toHaveURL(/tab=timeline&fn=db\.py%3Arun_query/)
     await expect(page.locator('.occ')).toHaveText(/occurrence 2 of 81 in modified/)
+    await expect(page.locator('#inspector')).toHaveCount(0)
+    await showInspector(page)
     await expect(page.locator('.inspector ol')).toContainText('load_customer')
     await page.getByRole('button', { name: 'Next occurrence or segment' }).click()
     await expect(page.locator('.occ')).toHaveText(/occurrence 3 of 81 in modified/)
@@ -108,20 +131,23 @@ test.describe('demo', () => {
     await expect(page.locator('.react-flow__node').first()).toBeVisible()
     await expect(page.locator('.react-flow__node.gnode-selected')).toContainText('run_query')
     await page.locator('.react-flow__node', { hasText: 'load_customer' }).first().click()
+    await showInspector(page)
     await expect(page.locator('.inspector .fn-big').first()).toContainText('load_customer')
   })
 
   test('downloads the comparison', async ({ page }) => {
     await page.goto('/')
+    await openMore(page)
     const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: /JSON/ }).click()])
     expect(download.suggestedFilename()).toBe('deltaframe-comparison.json')
+    await openMore(page)
     const [md] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: /Markdown/ }).click()])
     expect(md.suggestedFilename()).toBe('deltaframe-report.md')
   })
 
   test('works under a /DeltaFrame/ subpath', async ({ page }) => {
     await page.goto('http://127.0.0.1:4180/DeltaFrame/')
-    await expect(lead(page).getByRole('heading', { level: 2 })).toHaveText('db.py:run_query')
+    await expect(ordersHeadline(page)).toBeVisible()
     await page.getByLabel('Demo').selectOption('inventory')
     await expect(lead(page).getByRole('heading', { level: 2 })).toHaveText('parsing.py:parse_quantity')
   })
@@ -130,7 +156,7 @@ test.describe('demo', () => {
 test.describe('local import', () => {
   test('comparison plus both traces in any order, with no network use', async ({ page }) => {
     await page.goto('/')
-    await expect(lead(page).getByRole('heading', { level: 2 })).toHaveText('db.py:run_query')
+    await expect(ordersHeadline(page)).toBeVisible()
     await page.waitForLoadState('networkidle')
     const requests: string[] = []
     page.on('request', (r) => requests.push(`${r.method()} ${r.url()}${r.postData() ? ' +body' : ''}`))
@@ -183,16 +209,16 @@ test.describe('local import', () => {
 
   test('invalid and mismatched files are rejected without losing the current view', async ({ page }) => {
     await page.goto('/')
-    await expect(lead(page).getByRole('heading', { level: 2 })).toHaveText('db.py:run_query')
+    await expect(ordersHeadline(page)).toBeVisible()
     await importFiles(page, [shared('invalid-depth.json')])
     const bar = page.locator('.error-bar')
     await expect(bar).toContainText('Could not open that.')
     await expect(bar).toContainText('Still showing: Demo: orders')
-    await expect(lead(page).getByRole('heading', { level: 2 })).toHaveText('db.py:run_query')
+    await expect(ordersHeadline(page)).toBeVisible()
 
     await importFiles(page, [ORDERS.cmp, artifact('pricing', 'baseline.trace-v1.json'), artifact('pricing', 'modified.trace-v1.json')])
     await expect(bar).toContainText(/run id|does not match|belong/i)
-    await expect(lead(page).getByRole('heading', { level: 2 })).toHaveText('db.py:run_query')
+    await expect(ordersHeadline(page)).toBeVisible()
   })
 
   test('a repeated-run comparison shows run statistics', async ({ page }) => {
@@ -202,6 +228,7 @@ test.describe('local import', () => {
     const fact = page.locator('.fact', { hasText: 'Repeated runs' })
     await expect(fact).toContainText('3 paired runs per side, alternating order (AB BA AB)')
     await expect(fact).toContainText('identical in every run')
+    await showInspector(page)
     await expect(page.locator('.inspector')).toContainText('Timing over 3 paired runs')
     await expect(page.locator('.inspector')).toContainText(/slower in \d of 3 pairs/)
   })
@@ -224,8 +251,10 @@ test.describe('local import', () => {
   test('history keeps imports in memory and can remove them', async ({ page }) => {
     await page.goto('/')
     await importFiles(page, [ORDERS.cmp])
+    await openMore(page)
     await page.getByRole('button', { name: /History \(2\)/ }).click()
     await page.getByRole('button', { name: 'Remove comparison.json' }).click()
+    await openMore(page)
     await expect(page.getByRole('button', { name: /History \(1\)/ })).toBeVisible()
     await expect(page.getByLabel('Demo')).toHaveValue('orders')
   })
@@ -240,10 +269,10 @@ test.describe('screenshots', () => {
     test(`overview and timeline at ${w}x${h}`, async ({ page }) => {
       await page.setViewportSize({ width: w, height: h })
       await page.goto('/')
-      await expect(lead(page).locator('.big').nth(1)).toHaveText('81')
+      await expect(ordersHeadline(page)).toBeVisible()
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(w)
       await page.screenshot({ path: path.join(here, 'screens', `overview-${w}x${h}.png`) })
-      await page.getByRole('button', { name: /Replay both recordings/ }).click()
+      await page.getByRole('button', { name: 'See where it happened' }).click()
       await expect(page.locator('.tl-canvas-wrap canvas')).toBeVisible()
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(w)
       await page.screenshot({ path: path.join(here, 'screens', `timeline-${w}x${h}.png`) })
