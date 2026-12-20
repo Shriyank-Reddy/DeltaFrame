@@ -7,7 +7,7 @@ A code diff shows which lines changed. DeltaFrame records what a Python program 
 exceptions escaped) and compares two recorded runs, so you can review a change against
 measured behavior instead of guessing from the diff.
 
-> **Status: pre-alpha (0.1.0.dev0).** Recording, the trace format, comparison, the CLI
+> **Status: pre-alpha (0.1.0).** Recording, the trace format, comparison, the CLI
 > (including `compare-revisions` for Git commits), a web viewer with timeline replay and a
 > GitHub Action work and are tested. Nothing is published yet: no PyPI package, no
 > Marketplace action, no hosted demo. See [Project status](#project-status).

@@ -1,9 +1,11 @@
 # Changelog
 
-All notable changes are documented here. The project follows semantic versioning once
-it reaches 0.1.0.
+All notable changes are documented here. The project follows semantic versioning
+from 0.1.0 on.
 
 ## [Unreleased]
+
+## [0.1.0] - 2026-12-19
 
 ### Added
 - `sys.monitoring`-based recorder for Python 3.12+: project-scoped function calls, parent
@@ -41,7 +43,6 @@ it reaches 0.1.0.
 - Manual, inert GitHub Pages workflow for the static demo.
 - Usefulness validation on planted regressions and on a real refactor
   (`docs/usefulness.md`); owner release checklist (`docs/release-checklist.md`).
-
 - Advisory call-volume findings `excessive_new_function_calls` and `total_calls_increased`
   with callers, contributors and shares of growth; never part of the verdict or
   `--fail-on`; thresholds via `--new-function-min-calls` and `--total-calls-min-added`.
