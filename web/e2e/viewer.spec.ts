@@ -20,7 +20,7 @@ const lead = (page: Page) => page.locator('section.hero')
 
 test.describe('demo', () => {
   test('Orders opens by default with the N+1 evidence above the fold', async ({ page }) => {
-    await page.goto('/')
+    await page.goto('./')
     const hero = lead(page)
     await expect(hero.getByRole('heading', { level: 2 })).toHaveText('db.py:run_query')
     const evidence = hero.locator('.big-evidence')
@@ -41,7 +41,7 @@ test.describe('demo', () => {
   })
 
   test('Pricing and Inventory show their detected regressions', async ({ page }) => {
-    await page.goto('/')
+    await page.goto('./')
     await page.getByLabel('Demo').selectOption('pricing')
     await expect(lead(page).getByRole('heading', { level: 2 })).toHaveText('rules.py:parse_rules')
     await expect(lead(page).locator('.big').nth(0)).toHaveText('1')
@@ -59,7 +59,7 @@ test.describe('demo', () => {
   })
 
   test('share links restore demo state, and tabs work from the keyboard', async ({ page }) => {
-    await page.goto('/#demo=pricing&tab=findings')
+    await page.goto('./#demo=pricing&tab=findings')
     await expect(page.getByRole('tab', { name: /Findings/ })).toHaveAttribute('aria-selected', 'true')
     await expect(page.getByLabel('Demo')).toHaveValue('pricing')
     await page.getByRole('tab', { name: /Findings/ }).focus()
@@ -70,7 +70,7 @@ test.describe('demo', () => {
   })
 
   test('timeline replay: play, pause, step through occurrences', async ({ page }) => {
-    await page.goto('/')
+    await page.goto('./')
     await page.getByRole('button', { name: /Replay both recordings/ }).click()
     await expect(page.getByRole('tab', { name: 'Timeline' })).toHaveAttribute('aria-selected', 'true')
     await expect(page.locator('.occ')).toHaveText(/occurrence 1 of 81 in modified/)
@@ -94,7 +94,7 @@ test.describe('demo', () => {
   })
 
   test('call graph shows the focus neighborhood', async ({ page }) => {
-    await page.goto('/#demo=orders&tab=graph&fn=db.py%3Arun_query')
+    await page.goto('./#demo=orders&tab=graph&fn=db.py%3Arun_query')
     await expect(page.locator('.react-flow__node').first()).toBeVisible()
     await expect(page.locator('.react-flow__node.gnode-selected')).toContainText('run_query')
     await page.locator('.react-flow__node', { hasText: 'load_customer' }).first().click()
@@ -102,7 +102,7 @@ test.describe('demo', () => {
   })
 
   test('downloads the comparison', async ({ page }) => {
-    await page.goto('/')
+    await page.goto('./')
     const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: /JSON/ }).click()])
     expect(download.suggestedFilename()).toBe('deltaframe-comparison.json')
     const [md] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: /Markdown/ }).click()])
@@ -118,8 +118,8 @@ test.describe('demo', () => {
 })
 
 test.describe('local import', () => {
-  test('comparison plus both traces in any order, with no network use', async ({ page }) => {
-    await page.goto('/')
+  test('comparison plus both traces in any order, with no network use', async ({ page, baseURL }) => {
+    await page.goto('./')
     await expect(lead(page).getByRole('heading', { level: 2 })).toHaveText('db.py:run_query')
     await page.waitForLoadState('networkidle')
     const requests: string[] = []
@@ -135,8 +135,9 @@ test.describe('local import', () => {
 
     // Imported data stays in the tab: only same-origin static files (code chunks, the icon) may load,
     // without a query string or body, and the URL carries nothing.
-    const allowed = /^GET http:\/\/127\.0\.0\.1:4179\/(assets\/[\w.-]+\.(js|css)|favicon\.svg)$/
-    const foreign = requests.filter((r) => !allowed.test(r))
+    const allowed = /^(assets\/[\w.-]+\.(js|css)|favicon\.svg)$/
+    const prefix = `GET ${baseURL}`
+    const foreign = requests.filter((r) => !r.startsWith(prefix) || !allowed.test(r.slice(prefix.length)))
     expect(foreign).toEqual([])
     expect(page.url()).not.toContain('#')
     expect(page.url()).not.toContain('comparison')
@@ -144,7 +145,7 @@ test.describe('local import', () => {
   })
 
   test('a comparison alone, then attaching its recordings', async ({ page }) => {
-    await page.goto('/')
+    await page.goto('./')
     await importFiles(page, [ORDERS.cmp])
     await expect(lead(page).locator('.big').nth(1)).toHaveText('81')
     await page.getByRole('tab', { name: 'Timeline' }).click()
@@ -154,7 +155,7 @@ test.describe('local import', () => {
   })
 
   test('two traces without a comparison show the CLI command', async ({ page }) => {
-    await page.goto('/')
+    await page.goto('./')
     await importFiles(page, [ORDERS.base, ORDERS.mod])
     await expect(lead(page).getByRole('heading', { level: 2 })).toHaveText('Two recordings side by side')
     await expect(page.locator('pre.command').first()).toContainText(
@@ -164,7 +165,7 @@ test.describe('local import', () => {
   })
 
   test('a single trace', async ({ page }) => {
-    await page.goto('/')
+    await page.goto('./')
     await importFiles(page, [shared('valid-small.json')])
     await expect(lead(page).getByRole('heading', { level: 2 })).toHaveText('One recording')
     await page.getByRole('tab', { name: 'Timeline' }).click()
@@ -172,7 +173,7 @@ test.describe('local import', () => {
   })
 
   test('invalid and mismatched files are rejected without losing the current view', async ({ page }) => {
-    await page.goto('/')
+    await page.goto('./')
     await expect(lead(page).getByRole('heading', { level: 2 })).toHaveText('db.py:run_query')
     await importFiles(page, [shared('invalid-depth.json')])
     const bar = page.locator('.error-bar')
@@ -187,7 +188,7 @@ test.describe('local import', () => {
 
   test('a repeated-run comparison shows run statistics', async ({ page }) => {
     const dir = path.join(repo, 'tests', 'fixtures', 'repeat-orders')
-    await page.goto('/')
+    await page.goto('./')
     await importFiles(page, ['comparison.json', 'baseline.json', 'modified.json'].map((f) => path.join(dir, f)))
     const fact = page.locator('.fact', { hasText: 'Repeated runs' })
     await expect(fact).toContainText('3 paired runs per side, alternating order (AB BA AB)')
@@ -198,7 +199,7 @@ test.describe('local import', () => {
 
   test('advisory call-volume findings are labelled and never shown as gating', async ({ page }) => {
     const dir = path.join(repo, 'tests', 'fixtures', 'validator-refactor')
-    await page.goto('/')
+    await page.goto('./')
     await importFiles(page, ['comparison.json', 'baseline.json', 'modified.json'].map((f) => path.join(dir, f)))
     // The lead is a gating finding; advisory findings never lead while one exists.
     await expect(lead(page).locator('.tag-advisory')).toHaveCount(0)
@@ -212,7 +213,9 @@ test.describe('local import', () => {
   })
 
   test('history keeps imports in memory and can remove them', async ({ page }) => {
-    await page.goto('/')
+    await page.goto('./')
+    // An import made while the demo is still loading supersedes it, so wait for the demo first.
+    await expect(page.getByRole('button', { name: /History \(1\)/ })).toBeVisible()
     await importFiles(page, [ORDERS.cmp])
     await page.getByRole('button', { name: /History \(2\)/ }).click()
     await page.getByRole('button', { name: 'Remove comparison.json' }).click()
@@ -227,16 +230,16 @@ test.describe('screenshots', () => {
     [1280, 720],
     [390, 844],
   ]) {
-    test(`overview and timeline at ${w}x${h}`, async ({ page }) => {
+    test(`overview and timeline at ${w}x${h}`, async ({ page }, testInfo) => {
       await page.setViewportSize({ width: w, height: h })
-      await page.goto('/')
+      await page.goto('./')
       await expect(lead(page).locator('.big').nth(1)).toHaveText('81')
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(w)
-      await page.screenshot({ path: path.join(here, 'screens', `overview-${w}x${h}.png`) })
+      await page.screenshot({ path: path.join(here, 'screens', testInfo.project.name, `overview-${w}x${h}.png`) })
       await page.getByRole('button', { name: /Replay both recordings/ }).click()
       await expect(page.locator('.tl-canvas-wrap canvas')).toBeVisible()
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(w)
-      await page.screenshot({ path: path.join(here, 'screens', `timeline-${w}x${h}.png`) })
+      await page.screenshot({ path: path.join(here, 'screens', testInfo.project.name, `timeline-${w}x${h}.png`) })
     })
   }
 })

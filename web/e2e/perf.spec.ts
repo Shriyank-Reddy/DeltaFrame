@@ -15,7 +15,7 @@ test('large recordings: import, timeline and playback', async ({ page, browserNa
   test.setTimeout(180_000)
   const files = ['comparison.json', 'baseline.json', 'modified.json'].map((f) => path.join(dir!, f))
   await page.setViewportSize({ width: 1440, height: 900 })
-  await page.goto('/')
+  await page.goto('./')
   await expect(page.locator('section.hero h2')).toHaveText('db.py:run_query')
 
   const t0 = Date.now()
