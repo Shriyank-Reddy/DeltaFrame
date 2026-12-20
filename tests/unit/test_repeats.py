@@ -14,6 +14,9 @@ from deltaframe.runner import record_script
 from deltaframe.schema import validate_trace
 
 EXAMPLES = Path(__file__).resolve().parents[2] / "examples"
+# Wall time depends on the machine, and a slow run adds a (low) timing finding that counts
+# toward the verdict. Tests of structural verdicts switch timing findings off.
+NO_TIMING = Thresholds(timing_min_absolute_ns=10**12)
 
 
 def record(root: Path) -> dict:
@@ -76,7 +79,7 @@ def test_varying_structure_marks_findings_inconclusive(tmp_path: Path) -> None:
     )
     traces = [record(tmp_path) for _ in range(6)]  # b1 m1 b2 m2 b3 m3
     runs = RepeatRuns(traces[0::2], traces[1::2])
-    cmp = compare_traces(traces[0], traces[1], repeats=runs)
+    cmp = compare_traces(traces[0], traces[1], NO_TIMING, runs)
     var = cmp["repeat"]["variability"]
     assert not var["baseline"]["stable"]
     assert "main.py:step" in var["baseline"]["functions"]

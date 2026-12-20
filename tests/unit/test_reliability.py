@@ -7,7 +7,7 @@ import copy
 import pytest
 
 from deltaframe.cli import EXIT_INCONCLUSIVE, EXIT_OK, EXIT_REGRESSION, gate_exit_code
-from deltaframe.comparison import compare_traces
+from deltaframe.comparison import Thresholds, compare_traces
 from deltaframe.reporting import render_comparison_markdown, render_comparison_text
 from deltaframe.runner import record_script
 from deltaframe.schema import validate_trace
@@ -21,6 +21,10 @@ def work():
 work()
 """
 MORE = BASE.replace("range(2)", "range(40)")
+
+# Wall time depends on the machine, and a slow run adds a (low) timing finding that counts
+# toward the verdict. Tests of structural verdicts switch timing findings off.
+NO_TIMING = Thresholds(timing_min_absolute_ns=10**12)
 
 
 @pytest.fixture
@@ -53,7 +57,7 @@ def test_reliable_regression_gates_normally(traces):
 def test_threads_touching_the_function_make_its_finding_inconclusive(traces):
     b, m = traces
     m = degrade(m, foreign_thread_events=3, foreign_thread_functions=["main.py:query"])
-    cmp = compare_traces(b, m)
+    cmp = compare_traces(b, m, NO_TIMING)
     f = focal(cmp)
     assert f["inconclusive"] is True and f["inconclusive_reasons"] == ["foreign_threads"]
     assert f["severity"] == "high"  # evidence and rule unchanged, but it does not gate
@@ -105,7 +109,7 @@ def test_truncated_timeline_alone_is_not_inconclusive(project):
     full = record_script(root, "main.py", include_git=False).trace
     capped = record_script(root, "main.py", include_git=False, max_invocations=2).trace
     assert capped["completeness"]["truncated"] is True
-    cmp = compare_traces(full, capped, None)
+    cmp = compare_traces(full, capped, NO_TIMING)
     assert cmp["summary"]["verdict"] == "no_regression"
     assert cmp["modified"]["reliability"]["reliable"] is True
     assert cmp["modified"]["reliability"]["timeline_truncated"] is True
