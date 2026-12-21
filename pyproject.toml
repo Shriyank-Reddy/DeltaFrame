@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "deltaframe"
-version = "0.1.0.dev0"
+version = "0.1.0"
 description = "Record Python execution and compare runtime behavior between two versions of a program."
 readme = "README.md"
 license = "MIT"

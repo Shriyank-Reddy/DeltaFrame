@@ -22,6 +22,9 @@ from deltaframe.schema import load_trace
 
 REPO = Path(__file__).resolve().parents[2]
 ADVISORY_KINDS = {"excessive_new_function_calls", "total_calls_increased"}
+# Wall time depends on the machine, and a slow run adds a (low) timing finding that counts
+# toward the verdict. Tests of structural verdicts switch timing findings off.
+NO_TIMING = Thresholds(timing_min_absolute_ns=10**12)
 
 
 def record(tmp_path: Path, name: str, source: str, args: tuple[str, ...] = ()) -> dict:
@@ -67,7 +70,7 @@ def test_new_lookup_function_with_14770_calls(tmp_path):
     work = REPO / "benchmarks" / "workloads"
     b = record_script(work / "large_baseline", "main.py", include_git=False).trace
     m = record_script(work / "large_modified", "main.py", include_git=False).trace
-    cmp = compare_traces(b, m)
+    cmp = compare_traces(b, m, NO_TIMING)
     adv = advisory(cmp)
     f = adv["excessive_new_function_calls|main.py:lookup"]
     ev = f["evidence"]

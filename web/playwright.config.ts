@@ -14,10 +14,14 @@ export default defineConfig({
   use: {
     ...devices['Desktop Chrome'],
     channel,
-    baseURL: 'http://127.0.0.1:4179',
     trace: 'retain-on-failure',
     serviceWorkers: 'block',
   },
+  // The whole suite runs against both builds: at / and under /DeltaFrame/ as on GitHub Pages.
+  projects: [
+    { name: 'root', use: { baseURL: 'http://127.0.0.1:4179/' } },
+    { name: 'subpath', use: { baseURL: 'http://127.0.0.1:4180/DeltaFrame/' } },
+  ],
   webServer: [
     {
       command: 'npx vite preview --host 127.0.0.1 --port 4179 --strictPort',

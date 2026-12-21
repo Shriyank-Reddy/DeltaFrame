@@ -1,9 +1,11 @@
 # Changelog
 
-All notable changes are documented here. The project follows semantic versioning once
-it reaches 0.1.0.
+All notable changes are documented here. The project follows semantic versioning
+from 0.1.0 on.
 
 ## [Unreleased]
+
+## [0.1.0] - 2026-12-19
 
 ### Added
 - `sys.monitoring`-based recorder for Python 3.12+: project-scoped function calls, parent
@@ -32,6 +34,10 @@ it reaches 0.1.0.
   order, matched by run id, nothing uploaded), overview with evidence and rules, timeline
   replay with zoom, search and a text alternative, call graph, findings, inspector, history,
   JSON/Markdown downloads, demo share links, keyboard navigation and responsive layouts.
+- Beginner-first overview: one plain headline with the counts from the finding, one
+  sentence naming the changed caller, and one "See where it happened" button that opens the
+  timeline at the first changed call. Evidence, rules and output checks sit under Details;
+  the inspector starts closed; downloads and history are under More.
 - Playwright end-to-end tests (also under the `/DeltaFrame/` base path) and a measured
   large-recording run (`docs/benchmarks.md`).
 - Composite GitHub Action (`action.yml`) with job summary, outputs and an opt-in PR comment
@@ -41,7 +47,6 @@ it reaches 0.1.0.
 - Manual, inert GitHub Pages workflow for the static demo.
 - Usefulness validation on planted regressions and on a real refactor
   (`docs/usefulness.md`); owner release checklist (`docs/release-checklist.md`).
-
 - Advisory call-volume findings `excessive_new_function_calls` and `total_calls_increased`
   with callers, contributors and shares of growth; never part of the verdict or
   `--fail-on`; thresholds via `--new-function-min-calls` and `--total-calls-min-added`.

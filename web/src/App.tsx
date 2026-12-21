@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Notice, SideTag, SeverityBadge } from './components/common'
+import { firstOccurrenceFrom } from './model/timeline'
+import { Menu, Notice, SideTag, SeverityBadge } from './components/common'
 import { EMPTY_SELECTION, type Selection, type Side } from './components/selection'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { Findings } from './components/Findings'
@@ -62,6 +63,8 @@ export default function App() {
   const [loading, setLoading] = useState<string | null>(() => `Loading the ${initialLink.demo ?? 'orders'} demo…`)
   const [error, setError] = useState<UiError | null>(null)
   const [quickstart, setQuickstart] = useState(false)
+  // The inspector is extra detail: closed until asked for.
+  const [inspectorOpen, setInspectorOpen] = useState(false)
   // Only the most recent load may change what is shown.
   const latest = useRef(0)
   const entriesRef = useRef<Entry[]>([])
@@ -270,11 +273,12 @@ export default function App() {
     return edge?.caller ?? null
   }, [selection.fn, cmp, session])
 
-  const replay = (fn: string) => {
+  // Open the timeline at the first modified-run call of `fn` made by `caller` (the caller
+  // edge the Overview names), so the replay starts where the regression is.
+  const replay = (fn: string, caller: string | null = null) => {
     setTab('timeline')
     const t = session?.modified
-    const idx = t?.fnById.get(fn)
-    const first = t && idx !== undefined ? t.byFn[idx][0] : undefined
+    const first = t ? firstOccurrenceFrom(t, fn, caller) : undefined
     setSelection({ fn, inv: first !== undefined ? { side: 'modified', index: first } : null, group: null })
   }
 
@@ -352,42 +356,44 @@ export default function App() {
               e.target.value = ''
             }}
           />
-          <History
-            items={historyItems}
-            activeKey={activeKey}
-            budget={MAX_SESSION_BYTES}
-            onOpen={(key) => {
-              latest.current++
-              setLoading(null)
-              setActiveKey(key)
-              setSelection(EMPTY_SELECTION)
-              setError(null)
-            }}
-            onRemove={removeEntry}
-            onClear={clearImports}
-          />
-          {cmp && (
-            <div className="menu-inline" role="group" aria-label="Download">
-              <button
-                type="button"
-                onClick={() =>
-                  download('deltaframe-comparison.json', cmpText ?? JSON.stringify(cmp, null, 1), 'application/json')
-                }
-              >
-                ⤓ JSON
-              </button>
-              <button
-                type="button"
-                title="Function and file names from the recorded code may be sensitive"
-                onClick={() => download('deltaframe-report.md', comparisonMarkdown(cmp), 'text/markdown')}
-              >
-                ⤓ Markdown
-              </button>
-            </div>
-          )}
-          <button type="button" className="primary" onClick={() => setQuickstart(true)}>
+          <button type="button" onClick={() => setQuickstart(true)}>
             Run on your code
           </button>
+          <Menu label="More">
+            <History
+              items={historyItems}
+              activeKey={activeKey}
+              budget={MAX_SESSION_BYTES}
+              onOpen={(key) => {
+                latest.current++
+                setLoading(null)
+                setActiveKey(key)
+                setSelection(EMPTY_SELECTION)
+                setError(null)
+              }}
+              onRemove={removeEntry}
+              onClear={clearImports}
+            />
+            {cmp && (
+              <div className="more-group" role="group" aria-label="Download">
+                <button
+                  type="button"
+                  onClick={() =>
+                    download('deltaframe-comparison.json', cmpText ?? JSON.stringify(cmp, null, 1), 'application/json')
+                  }
+                >
+                  ⤓ Download JSON
+                </button>
+                <button
+                  type="button"
+                  title="Function and file names from the recorded code may be sensitive"
+                  onClick={() => download('deltaframe-report.md', comparisonMarkdown(cmp), 'text/markdown')}
+                >
+                  ⤓ Download Markdown
+                </button>
+              </div>
+            )}
+          </Menu>
         </div>
       </header>
 
@@ -441,6 +447,15 @@ export default function App() {
               </button>
             ))}
           </div>
+          <button
+            type="button"
+            className="inspector-toggle"
+            aria-expanded={inspectorOpen}
+            aria-controls="inspector"
+            onClick={() => setInspectorOpen((o) => !o)}
+          >
+            {inspectorOpen ? 'Hide inspector' : 'Show inspector'}
+          </button>
           {active?.kind === 'import' && session.kind === 'comparison' && (
             <>
               <button type="button" className="attach" onClick={() => attachInput.current?.click()}>
@@ -463,7 +478,10 @@ export default function App() {
         </nav>
       )}
 
-      <main id="main" className="layout" role="tabpanel" aria-labelledby={`tab-${currentTab}`}>
+      <main
+        id="main"
+        className={`layout${session && inspectorOpen ? '' : ' layout-solo'}`}
+        role="tabpanel" aria-labelledby={`tab-${currentTab}`}>
         <section className="main-panel">
           <ErrorBoundary resetKey={`${activeKey}:${currentTab}`} onReset={() => openDemo('orders')}>
             {!session && !loading && !error && <p className="muted">Loading…</p>}
@@ -501,8 +519,8 @@ export default function App() {
             )}
           </ErrorBoundary>
         </section>
-        {session && (
-          <aside className="side-panel" aria-label="Inspector">
+        {session && inspectorOpen && (
+          <aside id="inspector" className="side-panel" aria-label="Inspector">
             <ErrorBoundary
               resetKey={`${activeKey}:${selection.fn}:${selection.inv?.index}`}
               onReset={() => setSelection(EMPTY_SELECTION)}

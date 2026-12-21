@@ -80,6 +80,12 @@ def test_pages_deploy_is_manual_only() -> None:
     assert on.strip() == "workflow_dispatch:"
 
 
+def test_fail_on_defaults_to_high() -> None:
+    text = ACTION.read_text(encoding="utf-8")
+    block = re.search(r"^  fail-on:\n((?:    .*\n)+)", text, re.M)
+    assert block and re.search(r"^    default: high$", block.group(1), re.M)
+
+
 def test_comment_is_opt_in() -> None:
     text = ACTION.read_text(encoding="utf-8")
     assert re.search(r"  comment:\n    description: .+\n    default: \"false\"", text)

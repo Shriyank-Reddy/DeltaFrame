@@ -77,6 +77,11 @@ for (const id of SCENARIOS) {
     curated: {
       focal_function: String(entry.curated?.focal_function ?? ''),
       context: String(entry.curated?.context ?? ''),
+      ...Object.fromEntries(
+        ['caller_unit', 'calls_noun', 'output_noun']
+          .filter((k) => typeof entry.curated?.[k] === 'string')
+          .map((k) => [k, entry.curated[k]]),
+      ),
     },
     run_ids: { baseline: base.run.id, modified: mod.run.id },
     files: FILES,
