@@ -1,19 +1,19 @@
-/* Graphite: a neutral dark theme. Color always comes with text or shape. */
+/* Dark workspace. Run colors are paired with labels. */
 :root {
   color-scheme: dark;
-  --bg: #121316;
-  --panel: #1a1c20;
-  --panel-2: #22252b;
-  --panel-3: #2b2f36;
-  --border: #33373f;
-  --border-strong: #464b55;
-  --text: #e8eaed;
-  --muted: #a2a8b3;
-  --faint: #7c838f;
-  --accent: #e9c46a;
-  --accent-ink: #1b1608;
-  --baseline: #4fb6a8;
-  --modified: #a58cf0;
+  --bg: #10141c;
+  --panel: #171e29;
+  --panel-2: #202936;
+  --panel-3: #293545;
+  --border: #303c4e;
+  --border-strong: #47566b;
+  --text: #f2f5fb;
+  --muted: #aab6c8;
+  --faint: #8998ae;
+  --accent: #bee879;
+  --accent-ink: #17220e;
+  --baseline: #70d1c1;
+  --modified: #b8a4ff;
   --select: #f4f1de;
   --tl-bg: #15171b;
   --tl-grid: #2a2d34;
@@ -26,7 +26,8 @@
   --ok: #6fcf97;
   --warn: #f2c14e;
   --error: #ff7b72;
-  --radius: 8px;
+  --radius: 10px;
+  --workspace-padding: clamp(18px, 4vw, 52px);
   --mono: ui-monospace, 'Cascadia Code', 'SF Mono', Menlo, Consolas, monospace;
   font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   font-size: 14px;
@@ -148,8 +149,8 @@ button.primary {
   font-weight: 600;
 }
 button.primary:hover:not(:disabled) {
-  background: #f1d48a;
-  border-color: #f1d48a;
+  background: #d1f6a0;
+  border-color: #d1f6a0;
 }
 button.link {
   background: none;
@@ -196,9 +197,9 @@ input[type='radio'] {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 10px 18px;
+  padding: 15px var(--workspace-padding);
   border-bottom: 1px solid var(--border);
-  background: var(--panel);
+  background: var(--bg);
   flex-wrap: wrap;
 }
 .brand {
@@ -212,9 +213,9 @@ input[type='radio'] {
 .brand-mark {
   display: inline-grid;
   place-items: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 6px;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
   background: var(--accent);
   color: var(--accent-ink);
   font-weight: 800;
@@ -343,7 +344,7 @@ input[type='radio'] {
   display: flex;
   flex-wrap: wrap;
   gap: 8px 18px;
-  padding: 10px 18px;
+  padding: 10px var(--workspace-padding);
   align-items: center;
   border-bottom: 1px solid var(--border);
 }
@@ -377,7 +378,7 @@ input[type='radio'] {
   display: flex;
   align-items: flex-end;
   gap: 8px;
-  padding: 0 18px;
+  padding: 0 var(--workspace-padding);
   border-bottom: 1px solid var(--border);
   flex-wrap: wrap;
 }
@@ -421,7 +422,7 @@ input[type='radio'] {
   min-height: 0;
 }
 .main-panel {
-  padding: 18px;
+  padding: 24px var(--workspace-padding);
   min-width: 0;
 }
 .side-panel {
@@ -434,7 +435,7 @@ input[type='radio'] {
   top: 0;
 }
 .footer {
-  padding: 10px 18px;
+  padding: 14px var(--workspace-padding);
   border-top: 1px solid var(--border);
 }
 
@@ -647,7 +648,8 @@ details pre {
   grid-template-columns: minmax(0, 1fr);
   gap: 18px;
   align-items: start;
-  max-width: 1080px;
+  max-width: 1160px;
+  margin-inline: auto;
 }
 .overview .caveats,
 .overview .verdict-note,
@@ -662,8 +664,8 @@ details pre {
 }
 .cause-line {
   margin: 0;
-  font-size: 1.05rem;
-  color: var(--text);
+  font-size: 1rem;
+  color: var(--muted);
   overflow-wrap: anywhere;
 }
 .cause-rest {
@@ -685,8 +687,9 @@ details pre {
 .hero {
   background: var(--panel);
   border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 22px 24px;
+  border-radius: 20px;
+  padding: clamp(20px, 4vw, 44px);
+  background: linear-gradient(135deg, #1d2737, var(--panel) 68%);
 }
 .hero-head {
   display: flex;
@@ -697,11 +700,6 @@ details pre {
 .kind {
   font-weight: 600;
 }
-.detected {
-  margin-left: auto;
-  font-size: 0.8rem;
-  color: var(--faint);
-}
 .hero-title {
   font-size: 1.45rem;
   margin: 14px 0 6px;
@@ -709,13 +707,87 @@ details pre {
 }
 .plain-headline {
   display: block;
-  font-size: clamp(1.6rem, 4.5vw, 2.4rem);
-  font-weight: 700;
-  line-height: 1.2;
+  font-size: clamp(1.7rem, 4.1vw, 3.05rem);
+  font-weight: 720;
+  line-height: 1.13;
+  letter-spacing: -0.035em;
   overflow-wrap: anywhere;
 }
 .plain-headline .num {
   font-variant-numeric: tabular-nums;
+}
+/* Use a shared zero-based scale so differences in bar lengths match the counts. */
+.hero-with-comparison {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(180px, 0.54fr);
+  align-items: center;
+  gap: clamp(18px, 4vw, 46px);
+}
+.hero-copy {
+  min-width: 0;
+}
+.headline-context {
+  display: block;
+}
+.headline-unit {
+  font-weight: 560;
+}
+.call-comparison {
+  display: grid;
+  gap: 22px;
+  margin: 0;
+  padding: clamp(14px, 2.6vw, 26px);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--bg);
+}
+.call-comparison-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 7px 12px;
+}
+.call-comparison dt {
+  font-size: 0.87rem;
+  font-weight: 600;
+}
+.call-comparison dd {
+  margin: 0;
+}
+.call-comparison .num {
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+.call-comparison-baseline {
+  color: var(--baseline);
+}
+.call-comparison-modified {
+  color: var(--modified);
+}
+.call-comparison-track {
+  grid-column: 1 / -1;
+  overflow: hidden;
+  height: 6px;
+  border-radius: 100px;
+  background: var(--panel-3);
+}
+.call-comparison-track > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: currentColor;
+}
+.hero .hero-actions:last-child {
+  margin-bottom: 0;
+}
+.hero-actions .primary {
+  min-height: 42px;
+  padding-inline: 15px;
+}
+@media (max-width: 760px) {
+  .hero-with-comparison {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 .overview-details {
   border: 1px solid var(--border);
@@ -724,8 +796,8 @@ details pre {
 }
 .overview-details > summary {
   cursor: pointer;
-  padding: 12px 18px;
-  color: var(--muted);
+  padding: 16px 20px;
+  color: var(--text);
   font-weight: 600;
 }
 .overview-details[open] > summary {
@@ -1206,8 +1278,23 @@ ol.chain li {
     padding-left: 12px;
     padding-right: 12px;
   }
+  .runstrip {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 8px 12px;
+  }
+  .run-meta {
+    order: 1;
+    flex-basis: 100%;
+  }
   .verdict {
+    grid-column: 1 / -1;
+    justify-self: start;
     margin-left: 0;
+  }
+  .tabs [role='tab'] {
+    padding-inline: 9px;
   }
   .hero {
     padding: 16px;
@@ -1217,10 +1304,6 @@ ol.chain li {
   }
   .big-evidence .big {
     font-size: 2rem;
-  }
-  .detected {
-    margin-left: 0;
-    width: 100%;
   }
   .graph-canvas {
     height: 420px;

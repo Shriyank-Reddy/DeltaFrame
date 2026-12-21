@@ -32,6 +32,9 @@ test.describe('demo', () => {
     await page.goto('./')
     const hero = lead(page)
     await expect(ordersHeadline(page)).toBeVisible()
+    const comparison = hero.locator('.call-comparison')
+    await expect(comparison.locator('dt')).toHaveText(['Baseline', 'Modified'])
+    await expect(comparison.locator('dd.num')).toHaveText(['2', '81'])
     // The cause, from the caller-edge counts, kept apart from the 81 total.
     await expect(hero.locator('.cause-line')).toHaveText(
       'In the modified run, load_customer called run_query 80 times, once per order.',

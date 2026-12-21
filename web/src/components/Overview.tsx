@@ -53,45 +53,49 @@ export function Overview({ session, demo, onReplay, onGraph, onFindings, onSelec
           </Notice>
         </div>
       )}
-      <section className="hero" aria-labelledby="lead-title">
+      <section className={plain ? 'hero hero-with-comparison' : 'hero'} aria-labelledby="lead-title">
         {lead ? (
           <>
-            <div className="hero-head">
-              <SeverityBadge severity={lead.severity} muted={lead.inconclusive} />
-              <span className="kind">{kindLabel(lead.kind)}</span>
-              <FindingTags f={lead} />
-              <span className="detected">Detected from the recordings</span>
-            </div>
-            <h2 id="lead-title" className="hero-title">
-              {plain ? (
-                <span className="plain-headline">
-                  {demo?.sameExampleOutput && <>Same {demo.outputNoun ?? 'output'}. </>}
-                  <span className="num">{formatCount(plain.baseline)}</span> <span aria-hidden="true">→</span>
-                  <span className="sr-only">to</span> <span className="num">{formatCount(plain.modified)}</span>{' '}
-                  {plain.noun}
-                </span>
-              ) : lead.function ? (
-                <FnName id={lead.function} strong />
-              ) : (
-                'Whole program'
-              )}
-            </h2>
-            {!plain && <LeadEvidence finding={lead} />}
-            <CauseLine cause={cause} unit={demo?.callerUnit ?? null} />
-            {demo && !plain && <OutputCheck demo={demo} />}
-            <div className="hero-actions">
-              {lead.function && hasTraces ? (
-                <button type="button" className="primary" onClick={() => onReplay(lead.function!, topCaller)}>
-                  See where it happened
-                </button>
-              ) : (
-                lead.function && (
-                  <button type="button" className="primary" onClick={() => onGraph(lead.function!)}>
+            <div className="hero-copy">
+              <div className="hero-head">
+                <SeverityBadge severity={lead.severity} muted={lead.inconclusive} />
+                <span className="kind">{kindLabel(lead.kind)}</span>
+                <FindingTags f={lead} />
+              </div>
+              <h2 id="lead-title" className="hero-title">
+                {plain ? (
+                  <span className="plain-headline">
+                    {demo?.sameExampleOutput && (
+                      <span className="headline-context">Same {demo.outputNoun ?? 'output'}. </span>
+                    )}
+                    <span className="num">{formatCount(plain.baseline)}</span> <span aria-hidden="true">→</span>
+                    <span className="sr-only">to</span> <span className="num">{formatCount(plain.modified)}</span>{' '}
+                    <span className="headline-unit">{plain.noun}</span>
+                  </span>
+                ) : lead.function ? (
+                  <FnName id={lead.function} strong />
+                ) : (
+                  'Whole program'
+                )}
+              </h2>
+              {!plain && <LeadEvidence finding={lead} />}
+              <CauseLine cause={cause} unit={demo?.callerUnit ?? null} />
+              {demo && !plain && <OutputCheck demo={demo} />}
+              <div className="hero-actions">
+                {lead.function && hasTraces ? (
+                  <button type="button" className="primary" onClick={() => onReplay(lead.function!, topCaller)}>
                     See where it happened
                   </button>
-                )
-              )}
+                ) : (
+                  lead.function && (
+                    <button type="button" className="primary" onClick={() => onGraph(lead.function!)}>
+                      See where it happened
+                    </button>
+                  )
+                )}
+              </div>
             </div>
+            {plain && <CallComparison baseline={plain.baseline} modified={plain.modified} />}
           </>
         ) : (
           <>
@@ -107,7 +111,7 @@ export function Overview({ session, demo, onReplay, onGraph, onFindings, onSelec
       </section>
 
       <details className="overview-details">
-        <summary>Details: numbers, callers, rule and more actions</summary>
+        <summary>View evidence and comparison details</summary>
         <div className="details-body">
           {lead && (
             <div className="details-lead">
@@ -263,6 +267,27 @@ export function Overview({ session, demo, onReplay, onGraph, onFindings, onSelec
 const shortName = (id: string) => id.split(':').pop() ?? id
 
 /** "In the modified run, load_customer called run_query 80 times, once per order." */
+function CallComparison({ baseline, modified }: { baseline: number; modified: number }) {
+  const scale = Math.max(baseline, modified, 1)
+  const runs = [
+    { label: 'Baseline', side: 'baseline', calls: baseline },
+    { label: 'Modified', side: 'modified', calls: modified },
+  ]
+  return (
+    <dl className="call-comparison" aria-label="Call counts by run">
+      {runs.map(({ label, side, calls }) => (
+        <div key={side} className={`call-comparison-row call-comparison-${side}`}>
+          <dt>{label}</dt>
+          <dd className="num">{formatCount(calls)}</dd>
+          <dd className="call-comparison-track" aria-hidden="true">
+            <span style={{ width: `${(calls / scale) * 100}%` }} />
+          </dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
 function CauseLine({ cause, unit }: { cause: Cause | null; unit: string | null }) {
   if (!cause) return null
   const rate =
