@@ -57,22 +57,6 @@ export function Overview({ session, demo, onReplay, onGraph, onFindings, onSelec
           </Notice>
         </div>
       )}
-      <dl className="metrics" aria-label="Comparison metrics">
-        {[
-          { label: 'Total function calls', ...sm.total_calls },
-          { label: 'Maximum call depth', ...sm.max_depth },
-          { label: 'Escaping exceptions', baseline: cmp.baseline.totals.exceptions, modified: cmp.modified.totals.exceptions },
-        ].map(({ label, baseline, modified }) => (
-          <div className="metric" key={label}>
-            <dt>{label}</dt>
-            <dd>
-              <span className="metric-baseline num"><span className="sr-only">Baseline </span>{formatCount(baseline)}</span>
-              <span aria-hidden="true" className="metric-arrow">→</span>
-              <span className="metric-modified num"><span className="sr-only">Modified </span>{formatCount(modified)}</span>
-            </dd>
-          </div>
-        ))}
-      </dl>
       <section className={showActivity ? 'hero hero-with-comparison' : 'hero'} aria-labelledby="lead-title">
         {lead ? (
           <>
@@ -88,8 +72,8 @@ export function Overview({ session, demo, onReplay, onGraph, onFindings, onSelec
                     {demo?.sameExampleOutput && (
                       <span className="headline-context">Same {demo.outputNoun ?? 'output'}. </span>
                     )}
-                    <span className="num">{formatCount(plain.baseline)}</span> <span aria-hidden="true">→</span>
-                    <span className="sr-only">to</span> <span className="num">{formatCount(plain.modified)}</span>{' '}
+                    <span className="num baseline-value">{formatCount(plain.baseline)}</span> <span aria-hidden="true">→</span>
+                    <span className="sr-only">to</span> <span className="num modified-value">{formatCount(plain.modified)}</span>{' '}
                     <span className="headline-unit">{plain.noun}</span>
                   </span>
                 ) : lead.function ? (
@@ -104,12 +88,12 @@ export function Overview({ session, demo, onReplay, onGraph, onFindings, onSelec
               <div className="hero-actions">
                 {lead.function && hasTraces ? (
                   <button type="button" className="primary" onClick={() => onReplay(lead.function!, topCaller)}>
-                    See where it happened
+                    Replay finding
                   </button>
                 ) : (
                   lead.function && (
                     <button type="button" className="primary" onClick={() => onGraph(lead.function!)}>
-                      See where it happened
+                      View call graph
                     </button>
                   )
                 )}
@@ -129,6 +113,43 @@ export function Overview({ session, demo, onReplay, onGraph, onFindings, onSelec
         )}
         {showActivity && <RunActivity baseline={session.baseline!} modified={session.modified!} />}
       </section>
+
+      <dl className="metrics" aria-label="Comparison metrics">
+        {[
+          { label: 'Total function calls', ...sm.total_calls },
+          { label: 'Maximum call depth', ...sm.max_depth },
+          { label: 'Escaping exceptions', baseline: cmp.baseline.totals.exceptions, modified: cmp.modified.totals.exceptions },
+        ].map(({ label, baseline, modified }) => (
+          <div className="metric" key={label}>
+            <dt>{label}</dt>
+            <dd>
+              <span className="metric-baseline num"><span className="sr-only">Baseline </span>{formatCount(baseline)}</span>
+              <span aria-hidden="true" className="metric-arrow">→</span>
+              <span className="metric-modified num"><span className="sr-only">Modified </span>{formatCount(modified)}</span>
+            </dd>
+          </div>
+        ))}
+      </dl>
+
+      {lead?.function && typeof ev.baseline_calls === 'number' && typeof ev.modified_calls === 'number' && (
+        <section className="evidence-summary" aria-labelledby="evidence-title">
+          <h3 id="evidence-title">Evidence</h3>
+          <dl>
+            {[
+              { side: 'baseline' as const, label: 'Baseline', count: ev.baseline_calls },
+              { side: 'modified' as const, label: 'Modified', count: ev.modified_calls },
+            ].map(({ side, label, count }) => (
+              <div className={`evidence-run evidence-${side}`} key={side}>
+                <dt><SideTag side={side}>{label}</SideTag></dt>
+                <dd>
+                  <code>{shortName(lead.function!)}</code>
+                  <strong className="num">{formatCount(count)} {count === 1 ? 'call' : 'calls'}</strong>
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      )}
 
       <details className="overview-details">
         <summary>View evidence and comparison details</summary>
@@ -314,9 +335,16 @@ function RunActivity({ baseline, modified }: { baseline: TraceIndex; modified: T
   return (
     <figure className="run-activity" aria-labelledby="activity-caption">
       <figcaption id="activity-caption">
-        <h3>Recorded activity</h3>
-        <span>Function calls over elapsed time</span>
+        <h3>Activity <span>Calls over time</span></h3>
       </figcaption>
+      <dl className="activity-legend" aria-label="Recorded calls by run">
+        {runs.map(({ label, side, calls }) => (
+          <div key={side} className={`activity-${side}`}>
+            <dt>{label}</dt>
+            <dd className="num">{formatCount(calls[ACTIVITY_STEPS])}</dd>
+          </div>
+        ))}
+      </dl>
       <div className="activity-chart" aria-hidden="true">
         <div className="activity-values num">
           <span>{formatCount(ceiling)}</span><span>{formatCount(ceiling / 2)}</span><span>0</span>
@@ -340,14 +368,6 @@ function RunActivity({ baseline, modified }: { baseline: TraceIndex; modified: T
         </div>
         <div className="activity-time num"><span>0</span><span>{formatNs(endNs / 2)}</span><span>{formatNs(endNs)}</span></div>
       </div>
-      <dl className="activity-legend" aria-label="Recorded calls by run">
-        {runs.map(({ label, side, calls }) => (
-          <div key={side} className={`activity-${side}`}>
-            <dt>{label}</dt>
-            <dd className="num">{formatCount(calls[ACTIVITY_STEPS])}</dd>
-          </div>
-        ))}
-      </dl>
     </figure>
   )
 }

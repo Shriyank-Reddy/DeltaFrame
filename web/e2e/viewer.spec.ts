@@ -33,7 +33,7 @@ test.describe('demo', () => {
     await page.goto('./')
     const hero = lead(page)
     await expect(ordersHeadline(page)).toBeVisible()
-    const activity = hero.getByRole('figure', { name: /Recorded activity/ })
+    const activity = hero.getByRole('figure', { name: /Activity Calls over time/ })
     await expect(activity.locator('dt')).toHaveText(['Baseline', 'Modified'])
     const counts = await Promise.all([ORDERS.base, ORDERS.mod].map(async (file) =>
       String(JSON.parse(await readFile(file, 'utf8')).invocations.filter((inv: { entry: string }) => inv.entry === 'call').length),
@@ -41,6 +41,10 @@ test.describe('demo', () => {
     await expect(activity.locator('dd.num')).toHaveText(counts)
     const totalCalls = page.locator('.metric').filter({ hasText: 'Total function calls' })
     await expect(totalCalls.locator('.num')).toHaveText(['Baseline 16', 'Modified 173'])
+    const evidenceSummary = page.getByRole('region', { name: 'Evidence', exact: true })
+    await expect(evidenceSummary.locator('code')).toHaveText(['run_query', 'run_query'])
+    await expect(evidenceSummary.locator('strong')).toHaveText(['2 calls', '81 calls'])
+    expect(await page.locator('.hero + .metrics + .evidence-summary').count()).toBe(1)
     // The cause, from the caller-edge counts, kept apart from the 81 total.
     await expect(hero.locator('.cause-line')).toHaveText(
       'In the modified run, load_customer called run_query 80 times, once per order.',
@@ -48,7 +52,7 @@ test.describe('demo', () => {
     await expect(hero.locator('.sev').first()).toContainText('high')
     // One primary action in the hero; the rest wait under Details, the inspector is closed.
     await expect(hero.locator('button')).toHaveCount(1)
-    const primary = hero.getByRole('button', { name: 'See where it happened' })
+    const primary = hero.getByRole('button', { name: 'Replay finding' })
     await expect(primary).toHaveClass(/primary/)
     await expect(page.locator('.overview-details')).not.toHaveAttribute('open', '')
     await expect(page.locator('#inspector')).toHaveCount(0)
@@ -111,7 +115,7 @@ test.describe('demo', () => {
 
   test('timeline replay: play, pause, step through occurrences', async ({ page }) => {
     await page.goto('./')
-    await page.getByRole('button', { name: 'See where it happened' }).click()
+    await page.getByRole('button', { name: 'Replay finding' }).click()
     await expect(page.getByRole('tab', { name: 'Timeline' })).toHaveAttribute('aria-selected', 'true')
     // Opens at the first call made by load_customer (occurrence 1 is load_orders' call).
     await expect(page).toHaveURL(/tab=timeline&fn=db\.py%3Arun_query/)
@@ -288,7 +292,7 @@ test.describe('screenshots', () => {
       await expect(ordersHeadline(page)).toBeVisible()
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(w)
       await page.screenshot({ path: path.join(here, 'screens', testInfo.project.name, `overview-${w}x${h}.png`) })
-      await page.getByRole('button', { name: 'See where it happened' }).click()
+      await page.getByRole('button', { name: 'Replay finding' }).click()
       await expect(page.locator('.tl-canvas-wrap canvas')).toBeVisible()
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(w)
       await page.screenshot({ path: path.join(here, 'screens', testInfo.project.name, `timeline-${w}x${h}.png`) })
