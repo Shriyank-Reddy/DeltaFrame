@@ -354,12 +354,11 @@ input[type='radio'] {
   flex-direction: column;
 }
 .workspace-toolbar {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  flex-wrap: wrap;
-  justify-content: space-between;
   gap: 10px;
-  padding: 12px var(--workspace-padding);
+  padding: 10px var(--workspace-padding);
   border-bottom: 1px solid var(--border);
 }
 .workspace-actions {
@@ -782,12 +781,11 @@ details pre {
 .plain-headline .num {
   font-variant-numeric: tabular-nums;
 }
-/* Use a shared zero-based scale so differences in bar lengths match the counts. */
 .hero-with-comparison {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(180px, 0.54fr);
+  grid-template-columns: minmax(0, 0.85fr) minmax(280px, 1.3fr);
   align-items: center;
-  gap: clamp(18px, 4vw, 46px);
+  gap: clamp(18px, 3vw, 42px);
 }
 .hero-copy {
   min-width: 0;
@@ -798,50 +796,81 @@ details pre {
 .headline-unit {
   font-weight: 560;
 }
-.call-comparison {
-  display: grid;
-  gap: 22px;
+.hero-with-comparison .plain-headline {
+  font-size: clamp(1.65rem, 3vw, 2.6rem);
+}
+.run-activity {
+  min-width: 0;
   margin: 0;
-  padding: clamp(14px, 2.6vw, 26px);
+  padding: clamp(14px, 2vw, 23px);
   border: 1px solid var(--border);
-  border-radius: 14px;
+  border-radius: 13px;
   background: var(--bg);
 }
-.call-comparison-row {
+.run-activity figcaption span {
+  color: var(--muted);
+  font-size: 0.81rem;
+}
+.activity-chart {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: baseline;
-  gap: 7px 12px;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px;
+  margin-top: 16px;
 }
-.call-comparison dt {
-  font-size: 0.87rem;
-  font-weight: 600;
+.activity-values {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  text-align: right;
 }
-.call-comparison dd {
-  margin: 0;
+.activity-time {
+  grid-column: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
 }
-.call-comparison .num {
-  font-size: 1.3rem;
-  font-weight: 700;
+.activity-values, .activity-time {
+  color: var(--faint);
+  font-size: 0.71rem;
 }
-.call-comparison-baseline {
+.activity-plot {
+  position: relative;
+  min-height: clamp(112px, 16vw, 210px);
+  border-block: 1px solid var(--border);
+  background: linear-gradient(var(--border), var(--border)) 0 50% / 100% 1px no-repeat;
+}
+.activity-series, .activity-fill, .activity-line {
+  position: absolute;
+  inset: 0;
+}
+.activity-baseline {
   color: var(--baseline);
 }
-.call-comparison-modified {
+.activity-modified {
   color: var(--modified);
 }
-.call-comparison-track {
-  grid-column: 1 / -1;
-  overflow: hidden;
-  height: 6px;
-  border-radius: 100px;
-  background: var(--panel-3);
+.activity-fill {
+  background: linear-gradient(to bottom, color-mix(in srgb, currentColor 30%, transparent), transparent);
 }
-.call-comparison-track > span {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
+.activity-line {
   background: currentColor;
+}
+.activity-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px 18px;
+  margin: 13px 0 0;
+  padding-top: 11px;
+  border-top: 1px solid var(--border);
+  font-size: 0.8rem;
+}
+.activity-legend > div {
+  display: flex;
+  gap: 7px;
+}
+.activity-legend dd {
+  margin: 0;
+  font-weight: 650;
 }
 .hero .hero-actions:last-child {
   margin-bottom: 0;
@@ -850,7 +879,7 @@ details pre {
   min-height: 42px;
   padding-inline: 15px;
 }
-@media (max-width: 760px) {
+@media (max-width: 900px) {
   .hero-with-comparison {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1362,6 +1391,7 @@ ol.chain li {
     padding: 12px;
   }
   .workspace-toolbar {
+    grid-template-columns: minmax(0, 1fr);
     padding: 10px 12px;
   }
   .workspace-actions {

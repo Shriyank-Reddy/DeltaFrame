@@ -1,8 +1,11 @@
+import { useMemo } from 'react'
 import type { Finding } from '../model/comparison'
 import { leadFinding } from '../model/comparison'
 import { evidenceValue, formatCount, formatNs, formatRatio, kindLabel, plural } from '../model/format'
 import { callersOf, causeOf, type Cause } from '../model/graph'
 import { compareCommand, type Session } from '../model/link'
+import { segmentsStartedBy } from '../model/timeline'
+import { ENTRIES, type TraceIndex } from '../model/trace'
 import type { DemoInfo } from '../demo'
 import { FindingTags, FnName, Notice, SeverityBadge, SideTag } from './common'
 
@@ -26,6 +29,7 @@ export function Overview({ session, demo, onReplay, onGraph, onFindings, onSelec
   const topCaller =
     cause?.caller ?? callers.find((c) => c.caller !== null && c.modified > 0)?.caller ?? callers[0]?.caller ?? null
   const hasTraces = session.baseline !== null && session.modified !== null
+  const showActivity = hasTraces && (session.baseline!.n > 0 || session.modified!.n > 0)
   // Beginner headline ("Same report. 2 → 81 database queries"): curated words for a
   // verified demo, counts from the finding's own evidence.
   const ev = lead?.evidence ?? {}
@@ -69,7 +73,7 @@ export function Overview({ session, demo, onReplay, onGraph, onFindings, onSelec
           </div>
         ))}
       </dl>
-      <section className={plain ? 'hero hero-with-comparison' : 'hero'} aria-labelledby="lead-title">
+      <section className={showActivity ? 'hero hero-with-comparison' : 'hero'} aria-labelledby="lead-title">
         {lead ? (
           <>
             <div className="hero-copy">
@@ -111,10 +115,9 @@ export function Overview({ session, demo, onReplay, onGraph, onFindings, onSelec
                 )}
               </div>
             </div>
-            {plain && <CallComparison baseline={plain.baseline} modified={plain.modified} />}
           </>
         ) : (
-          <>
+          <div className="hero-copy">
             <h2 id="lead-title" className="hero-title">
               {sm.verdict === 'inconclusive' ? 'No differences found (inconclusive)' : 'No behavioral differences'}
             </h2>
@@ -122,8 +125,9 @@ export function Overview({ session, demo, onReplay, onGraph, onFindings, onSelec
               The two recordings have the same functions, call counts, call paths and escaping exceptions
               {sm.verdict === 'inconclusive' ? ', as far as their unreliable parts allow.' : '.'}
             </p>
-          </>
+          </div>
         )}
+        {showActivity && <RunActivity baseline={session.baseline!} modified={session.modified!} />}
       </section>
 
       <details className="overview-details">
@@ -282,28 +286,73 @@ export function Overview({ session, demo, onReplay, onGraph, onFindings, onSelec
 
 const shortName = (id: string) => id.split(':').pop() ?? id
 
-/** "In the modified run, load_customer called run_query 80 times, once per order." */
-function CallComparison({ baseline, modified }: { baseline: number; modified: number }) {
-  const scale = Math.max(baseline, modified, 1)
+const ACTIVITY_STEPS = 80
+const CALL_ENTRY = ENTRIES.indexOf('call')
+
+function sampledCalls(trace: TraceIndex, endNs: number) {
+  let index = 0
+  let count = 0
+  return Array.from({ length: ACTIVITY_STEPS + 1 }, (_, step) => {
+    const end = segmentsStartedBy(trace, step * endNs / ACTIVITY_STEPS)
+    while (index < end) {
+      if (trace.entry[index] === CALL_ENTRY) count++
+      index++
+    }
+    return count
+  })
+}
+
+function RunActivity({ baseline, modified }: { baseline: TraceIndex; modified: TraceIndex }) {
+  const endNs = Math.max(baseline.endNs, modified.endNs, 1)
+  const baselineCalls = useMemo(() => sampledCalls(baseline, endNs), [baseline, endNs])
+  const modifiedCalls = useMemo(() => sampledCalls(modified, endNs), [modified, endNs])
+  const ceiling = Math.max(2, Math.ceil(Math.max(baselineCalls[ACTIVITY_STEPS], modifiedCalls[ACTIVITY_STEPS]) / 2) * 2)
   const runs = [
-    { label: 'Baseline', side: 'baseline', calls: baseline },
-    { label: 'Modified', side: 'modified', calls: modified },
+    { label: 'Baseline', side: 'baseline', calls: baselineCalls },
+    { label: 'Modified', side: 'modified', calls: modifiedCalls },
   ]
   return (
-    <dl className="call-comparison" aria-label="Call counts by run">
-      {runs.map(({ label, side, calls }) => (
-        <div key={side} className={`call-comparison-row call-comparison-${side}`}>
-          <dt>{label}</dt>
-          <dd className="num">{formatCount(calls)}</dd>
-          <dd className="call-comparison-track" aria-hidden="true">
-            <span style={{ width: `${(calls / scale) * 100}%` }} />
-          </dd>
+    <figure className="run-activity" aria-labelledby="activity-caption">
+      <figcaption id="activity-caption">
+        <h3>Recorded activity</h3>
+        <span>Function calls over elapsed time</span>
+      </figcaption>
+      <div className="activity-chart" aria-hidden="true">
+        <div className="activity-values num">
+          <span>{formatCount(ceiling)}</span><span>{formatCount(ceiling / 2)}</span><span>0</span>
         </div>
-      ))}
-    </dl>
+        <div className="activity-plot">
+          {runs.map(({ side, calls }) => {
+            const heights = calls.map((count) => 100 * (1 - count / ceiling))
+            const points = heights.flatMap((y, i) => {
+              const x = i * 100 / ACTIVITY_STEPS
+              return i === 0 ? [[0, y]] : [[x, heights[i - 1]], [x, y]]
+            })
+            const edge = points.map(([x, y]) => `${x}% ${y}%`).join(', ')
+            const stroke = [...points].reverse().map(([x, y]) => `${x}% ${Math.min(100, y + 1.1)}%`).join(', ')
+            return (
+              <div className={`activity-series activity-${side}`} key={side}>
+                <div className="activity-fill" style={{ clipPath: `polygon(${edge}, 100% 100%, 0 100%)` }} />
+                <div className="activity-line" style={{ clipPath: `polygon(${edge}, ${stroke})` }} />
+              </div>
+            )
+          })}
+        </div>
+        <div className="activity-time num"><span>0</span><span>{formatNs(endNs / 2)}</span><span>{formatNs(endNs)}</span></div>
+      </div>
+      <dl className="activity-legend" aria-label="Recorded calls by run">
+        {runs.map(({ label, side, calls }) => (
+          <div key={side} className={`activity-${side}`}>
+            <dt>{label}</dt>
+            <dd className="num">{formatCount(calls[ACTIVITY_STEPS])}</dd>
+          </div>
+        ))}
+      </dl>
+    </figure>
   )
 }
 
+/** "In the modified run, load_customer called run_query 80 times, once per order." */
 function CauseLine({ cause, unit }: { cause: Cause | null; unit: string | null }) {
   if (!cause) return null
   const rate =

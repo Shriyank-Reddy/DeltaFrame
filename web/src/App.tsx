@@ -568,7 +568,7 @@ function RunStrip({ session }: { session: Session }) {
         side: side as Side,
         label: s?.label ?? t?.meta.label ?? side,
         script: s?.script ?? t!.meta.script,
-        revision: revisionText(s?.git ?? t?.meta.git ?? null),
+        revision: s?.git ?? t?.meta.git ?? null,
         outcome: s?.outcome ?? t!.meta.outcome,
         calls: s?.totals.calls ?? t!.meta.totals.calls,
         status: issues.length
@@ -587,8 +587,8 @@ function RunStrip({ session }: { session: Session }) {
         <div key={s.side} className={`run run-${s.side}`}>
           <SideTag side={s.side}>{s.label}</SideTag>
           <span className="run-meta">
-            <code>{s.script}</code> · {s.revision} · {s.outcome} · <span className="num">{formatCount(s.calls)}</span>{' '}
-            calls
+            <code>{s.script}</code>{s.revision && <> · {revisionText(s.revision)}</>}
+            {s.outcome !== 'completed' && <> · {s.outcome}</>} · <span className="num">{formatCount(s.calls)}</span> calls
           </span>
           <span className={`tag tag-${s.tone}`}>{s.status}</span>
         </div>

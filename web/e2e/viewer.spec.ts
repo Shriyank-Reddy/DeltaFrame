@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
 
@@ -32,9 +33,12 @@ test.describe('demo', () => {
     await page.goto('./')
     const hero = lead(page)
     await expect(ordersHeadline(page)).toBeVisible()
-    const comparison = hero.locator('.call-comparison')
-    await expect(comparison.locator('dt')).toHaveText(['Baseline', 'Modified'])
-    await expect(comparison.locator('dd.num')).toHaveText(['2', '81'])
+    const activity = hero.getByRole('figure', { name: /Recorded activity/ })
+    await expect(activity.locator('dt')).toHaveText(['Baseline', 'Modified'])
+    const counts = await Promise.all([ORDERS.base, ORDERS.mod].map(async (file) =>
+      String(JSON.parse(await readFile(file, 'utf8')).invocations.filter((inv: { entry: string }) => inv.entry === 'call').length),
+    ))
+    await expect(activity.locator('dd.num')).toHaveText(counts)
     const totalCalls = page.locator('.metric').filter({ hasText: 'Total function calls' })
     await expect(totalCalls.locator('.num')).toHaveText(['Baseline 16', 'Modified 173'])
     // The cause, from the caller-edge counts, kept apart from the 81 total.
