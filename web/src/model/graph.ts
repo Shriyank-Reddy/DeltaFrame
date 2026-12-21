@@ -193,3 +193,46 @@ export function callersOf(cmp: Comparison, fn: string) {
     .map((e) => ({ caller: e.caller, baseline: e.baseline_calls, modified: e.modified_calls, status: e.status }))
     .sort((a, b) => b.modified + b.baseline - (a.modified + a.baseline) || String(a.caller).localeCompare(String(b.caller)))
 }
+
+export interface Cause {
+  /** The caller whose edge to the function grew the most. */
+  caller: string
+  callee: string
+  /** Calls of `callee` from `caller` in the modified run (the caller edge). */
+  edgeCalls: number
+  /** The caller's own calls in the modified run, when recorded. */
+  callerCalls: number | null
+  /** Calls of `callee` per call of `caller`, when both are known. */
+  perCallerCall: number | null
+  /** All calls of `callee` in the modified run, from every caller. */
+  totalCalls: number
+  /** The other callers in the modified run and their calls, largest first. */
+  others: { caller: string | null; calls: number }[]
+}
+
+/**
+ * The caller edge that explains most of a call-count increase, from the comparison's own
+ * edge and function counts. Null when no single caller edge grew.
+ */
+export function causeOf(cmp: Comparison, fn: string): Cause | null {
+  const rows = callersOf(cmp, fn)
+  const grown = rows
+    .filter((r) => r.caller !== null && r.modified > r.baseline)
+    .sort((a, b) => b.modified - b.baseline - (a.modified - a.baseline))
+  const top = grown[0]
+  if (!top || top.caller === null) return null
+  const callerRow = cmp.functions.find((f) => f.function === top.caller)
+  const callerCalls = callerRow?.modified?.calls ?? null
+  const totalCalls = cmp.functions.find((f) => f.function === fn)?.modified?.calls ?? 0
+  return {
+    caller: top.caller,
+    callee: fn,
+    edgeCalls: top.modified,
+    callerCalls,
+    perCallerCall: callerCalls ? top.modified / callerCalls : null,
+    totalCalls,
+    others: rows
+      .filter((r) => r !== top && r.modified > 0)
+      .map((r) => ({ caller: r.caller, calls: r.modified })),
+  }
+}

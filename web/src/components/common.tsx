@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import type { Finding, Severity } from '../model/comparison'
 import { ADVISORY_HELP, confidenceHelp, splitId } from '../model/format'
 import { SIDE_GLYPH, type Side } from './selection'
@@ -80,5 +80,29 @@ export function Empty({ title, children }: { title: string; children?: ReactNode
       <h3>{title}</h3>
       {children}
     </div>
+  )
+}
+
+/** A small disclosure menu for secondary actions; closes on Escape or a click outside. */
+export function Menu({ label, children }: { label: string; children: ReactNode }) {
+  const ref = useRef<HTMLDetailsElement>(null)
+  useEffect(() => {
+    const close = (e: MouseEvent | KeyboardEvent) => {
+      const el = ref.current
+      if (!el?.open) return
+      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !el.contains(e.target as Node)) el.open = false
+    }
+    document.addEventListener('mousedown', close)
+    document.addEventListener('keydown', close)
+    return () => {
+      document.removeEventListener('mousedown', close)
+      document.removeEventListener('keydown', close)
+    }
+  }, [])
+  return (
+    <details ref={ref} className="more-menu">
+      <summary>{label}</summary>
+      <div className="more-pop">{children}</div>
+    </details>
   )
 }

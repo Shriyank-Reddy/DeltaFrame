@@ -34,6 +34,10 @@ from 0.1.0 on.
   order, matched by run id, nothing uploaded), overview with evidence and rules, timeline
   replay with zoom, search and a text alternative, call graph, findings, inspector, history,
   JSON/Markdown downloads, demo share links, keyboard navigation and responsive layouts.
+- Beginner-first overview: one plain headline with the counts from the finding, one
+  sentence naming the changed caller, and one "See where it happened" button that opens the
+  timeline at the first changed call. Evidence, rules and output checks sit under Details;
+  the inspector starts closed; downloads and history are under More.
 - Playwright end-to-end tests (also under the `/DeltaFrame/` base path) and a measured
   large-recording run (`docs/benchmarks.md`).
 - Composite GitHub Action (`action.yml`) with job summary, outputs and an opt-in PR comment

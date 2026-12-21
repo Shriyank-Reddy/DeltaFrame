@@ -111,7 +111,9 @@ comparison, one trace, two traces, or a comparison with both traces in any order
 by run id). Imported files are parsed and validated in the browser tab: nothing is uploaded,
 stored or put in the URL. It offers:
 
-- **Overview**: the most important finding with its evidence and the rule that fired.
+- **Overview**: the most important finding in one headline and one sentence, with a
+  button that jumps to where it happened; the evidence and the rule that fired are under
+  Details.
 - **Timeline**: both recordings as call stacks on a shared time ruler, replayed at a
   labelled speed, with zoom, pan, search, stepping through occurrences and a text version.
 - **Call graph**: the neighborhood of the selected function, with call counts on both

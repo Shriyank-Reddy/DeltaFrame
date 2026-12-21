@@ -28,6 +28,14 @@ visibility.**
 - [x] Checked by hand at `/DeltaFrame/`: the three demos, timeline replay, and importing
       recordings made by the installed wheel. All requests stayed under `/DeltaFrame/`.
 - [x] Python tests, ruff, oxlint, TypeScript and Vitest pass.
+- [x] Beginner-first overview merged in (headline, one sentence, "See where it happened",
+      Details collapsed, inspector closed, More menu). After the merge: Playwright passes at
+      `/` and `/DeltaFrame/`, the History test passed 30 of 30 repeats, Vitest, TypeScript,
+      Python tests and ruff pass, and the button opens the timeline at the first changed call
+      at `/DeltaFrame/` with no console errors. Regenerating the demo artifacts changes only
+      per-run values (dates, run ids, hashes, sizes), so the curated text still matches.
+      oxlint could not run on this machine after the merge (Windows Application Control
+      blocked its native binary); the `web` CI job runs it.
 
 Not verified here: Linux and Python 3.12/3.13 for this commit (CI does that on the pull
 request), the `comment/` action on real GitHub, and the Pages deployment itself.

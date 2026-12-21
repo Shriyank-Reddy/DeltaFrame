@@ -16,6 +16,12 @@ export interface DemoInfo {
   outputCheck: string
   focalFunction: string
   context: string
+  /** Curated: what one call of the growing caller stands for ("order"), if known. */
+  callerUnit: string | null
+  /** Curated: plain words for the focal function's calls ("database queries"). */
+  callsNoun: string | null
+  /** Curated: what the program's output is ("report"). */
+  outputNoun: string | null
 }
 
 export interface DemoManifest {
@@ -33,6 +39,9 @@ async function fetchText(path: string, signal?: AbortSignal): Promise<string> {
   return res.text()
 }
 
+/** A short lowercase phrase from the manifest, or null: it is shown as text, never as markup. */
+const plainWords = (v: unknown): string | null => (typeof v === 'string' && /^[a-z][a-z -]{0,30}$/.test(v) ? v : null)
+
 export async function loadManifest(signal?: AbortSignal): Promise<DemoManifest> {
   const data: unknown = JSON.parse(await fetchText('demo/manifest.json', signal))
   if (!isObj(data) || data.format !== 'deltaframe.demo-manifest.public' || !Array.isArray(data.scenarios)) {
@@ -49,6 +58,9 @@ export async function loadManifest(signal?: AbortSignal): Promise<DemoManifest> 
       outputCheck: String(s.output_check ?? ''),
       focalFunction: String(curated.focal_function ?? ''),
       context: String(curated.context ?? ''),
+      callerUnit: plainWords(curated.caller_unit),
+      callsNoun: plainWords(curated.calls_noun),
+      outputNoun: plainWords(curated.output_noun),
     })
   }
   const env = isObj(data.environment) ? data.environment : {}
