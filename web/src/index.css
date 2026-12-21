@@ -1,19 +1,19 @@
 /* Dark workspace. Run colors are paired with labels. */
 :root {
   color-scheme: dark;
-  --bg: #10141c;
-  --panel: #171e29;
-  --panel-2: #202936;
-  --panel-3: #293545;
-  --border: #303c4e;
-  --border-strong: #47566b;
-  --text: #f2f5fb;
-  --muted: #aab6c8;
-  --faint: #8998ae;
-  --accent: #bee879;
+  --bg: #121415;
+  --panel: #1a1d1e;
+  --panel-2: #212526;
+  --panel-3: #2b3031;
+  --border: #303536;
+  --border-strong: #515b5d;
+  --text: #f1f3ee;
+  --muted: #aeb8b5;
+  --faint: #919c98;
+  --accent: #c9ef83;
   --accent-ink: #17220e;
-  --baseline: #70d1c1;
-  --modified: #b8a4ff;
+  --baseline: #9eb3af;
+  --modified: #c9ef83;
   --select: #f4f1de;
   --tl-bg: #15171b;
   --tl-grid: #2a2d34;
@@ -27,7 +27,7 @@
   --warn: #f2c14e;
   --error: #ff7b72;
   --radius: 10px;
-  --workspace-padding: clamp(18px, 4vw, 52px);
+  --workspace-padding: clamp(18px, 3vw, 42px);
   --mono: ui-monospace, 'Cascadia Code', 'SF Mono', Menlo, Consolas, monospace;
   font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   font-size: 14px;
@@ -133,6 +133,9 @@ button {
   padding: 6px 11px;
   cursor: pointer;
   min-height: 32px;
+}
+button {
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
 }
 button:hover:not(:disabled) {
   background: var(--panel-3);
@@ -289,9 +292,6 @@ input[type='radio'] {
 .more-pop button {
   text-align: left;
 }
-.inspector-toggle {
-  margin-left: auto;
-}
 .layout.layout-solo {
   grid-template-columns: minmax(0, 1fr);
 }
@@ -340,13 +340,40 @@ input[type='radio'] {
   border: 1px solid #6b2c2c;
 }
 
+.workspace {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 188px minmax(0, 1fr);
+}
+.workspace-empty {
+  grid-template-columns: minmax(0, 1fr);
+}
+.workspace-content {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.workspace-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px var(--workspace-padding);
+  border-bottom: 1px solid var(--border);
+}
+.workspace-actions {
+  margin-left: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
 .runstrip {
   display: flex;
   flex-wrap: wrap;
   gap: 8px 18px;
-  padding: 10px var(--workspace-padding);
   align-items: center;
-  border-bottom: 1px solid var(--border);
+  min-width: 0;
 }
 .run {
   display: flex;
@@ -375,44 +402,49 @@ input[type='radio'] {
 }
 
 .tabs {
-  display: flex;
-  align-items: flex-end;
-  gap: 8px;
-  padding: 0 var(--workspace-padding);
-  border-bottom: 1px solid var(--border);
-  flex-wrap: wrap;
+  padding: 18px 12px;
+  border-right: 1px solid var(--border);
+  background: #151819;
 }
 .tablist {
   display: flex;
-  gap: 2px;
-  overflow-x: auto;
+  flex-direction: column;
+  gap: 5px;
 }
 .tabs [role='tab'] {
-  background: none;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  border-radius: 0;
-  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 40px;
+  padding: 8px 10px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 8px;
   color: var(--muted);
   white-space: nowrap;
 }
 .tabs [role='tab'][aria-selected='true'] {
-  color: var(--text);
-  border-bottom-color: var(--accent);
-  font-weight: 600;
+  color: var(--accent);
+  background: #253021;
+  border-color: #384b30;
+  font-weight: 650;
 }
-.tabs [role='tab']:hover {
-  background: var(--panel);
+.tabs [role='tab']:hover:not([aria-selected='true']) {
+  background: var(--panel-2);
+}
+.tab-mark {
+  display: inline-block;
+  min-width: 17px;
+  text-align: center;
+  line-height: 1;
+  font-size: 1rem;
 }
 .count {
-  margin-left: 6px;
+  margin-left: auto;
   background: var(--panel-3);
   border-radius: 999px;
   padding: 0 7px;
   font-size: 0.8rem;
-}
-.attach {
-  margin: 0 0 6px 8px;
 }
 
 .layout {
@@ -651,6 +683,40 @@ details pre {
   max-width: 1160px;
   margin-inline: auto;
 }
+/* Summary values are whole-program aggregates, separate from the focal finding. */
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+.metric {
+  min-width: 0;
+  padding: 16px 19px;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: var(--panel);
+}
+.metric dt {
+  color: var(--muted);
+  font-size: 0.83rem;
+}
+.metric dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  margin: 5px 0 0;
+  font-size: clamp(1.1rem, 2.6vw, 1.6rem);
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.metric-baseline, .metric-arrow {
+  color: var(--muted);
+}
+.metric-arrow {
+  font-size: 0.8em;
+}
 .overview .caveats,
 .overview .verdict-note,
 .overview > .notice {
@@ -689,7 +755,7 @@ details pre {
   border: 1px solid var(--border);
   border-radius: 20px;
   padding: clamp(20px, 4vw, 44px);
-  background: linear-gradient(135deg, #1d2737, var(--panel) 68%);
+  background: linear-gradient(135deg, #222723, var(--panel) 70%);
 }
 .hero-head {
   display: flex;
@@ -1244,6 +1310,28 @@ ol.chain li {
 }
 
 /* Narrow layouts */
+@media (max-width: 840px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .workspace-empty {
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .tabs {
+    padding: 6px 12px;
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .tablist {
+    flex-direction: row;
+    overflow-x: auto;
+  }
+  .tabs [role='tab']:focus-visible {
+    outline-offset: -2px;
+  }
+}
+
 @media (max-width: 1100px) {
   .layout {
     grid-template-columns: minmax(0, 1fr);
@@ -1273,10 +1361,24 @@ ol.chain li {
   .side-panel {
     padding: 12px;
   }
-  .runstrip,
-  .tabs {
-    padding-left: 12px;
-    padding-right: 12px;
+  .workspace-toolbar {
+    padding: 10px 12px;
+  }
+  .workspace-actions {
+    justify-content: flex-end;
+    width: 100%;
+  }
+  .metrics {
+    gap: 6px;
+  }
+  .metric {
+    padding: 9px 7px;
+  }
+  .metric dd {
+    gap: 1px 4px;
+  }
+  .tab-mark {
+    display: none;
   }
   .runstrip {
     display: grid;

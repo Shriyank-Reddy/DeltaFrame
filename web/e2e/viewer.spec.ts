@@ -35,6 +35,8 @@ test.describe('demo', () => {
     const comparison = hero.locator('.call-comparison')
     await expect(comparison.locator('dt')).toHaveText(['Baseline', 'Modified'])
     await expect(comparison.locator('dd.num')).toHaveText(['2', '81'])
+    const totalCalls = page.locator('.metric').filter({ hasText: 'Total function calls' })
+    await expect(totalCalls.locator('.num')).toHaveText(['Baseline 16', 'Modified 173'])
     // The cause, from the caller-edge counts, kept apart from the 81 total.
     await expect(hero.locator('.cause-line')).toHaveText(
       'In the modified run, load_customer called run_query 80 times, once per order.',
@@ -99,6 +101,8 @@ test.describe('demo', () => {
     await expect(page.getByRole('tab', { name: 'Call graph' })).toHaveAttribute('aria-selected', 'true')
     await expect(page.getByRole('tab', { name: 'Call graph' })).toBeFocused()
     await expect(page).toHaveURL(/tab=graph/)
+    await page.keyboard.press('ArrowDown')
+    await expect(page.getByRole('tab', { name: /Findings/ })).toBeFocused()
   })
 
   test('timeline replay: play, pause, step through occurrences', async ({ page }) => {

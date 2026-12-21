@@ -50,6 +50,7 @@ function leadFn(s: Session): string | null {
 // React Flow is only needed for the call graph tab.
 const GraphView = lazy(() => import('./components/GraphView').then((m) => ({ default: m.GraphView })))
 
+const TAB_MARK: Record<Tab, string> = { overview: '▦', timeline: '≋', graph: '◇', findings: '≡' }
 const TAB_LABEL: Record<Tab, string> = { overview: 'Overview', timeline: 'Timeline', graph: 'Call graph', findings: 'Findings' }
 let importCounter = 0
 
@@ -300,7 +301,10 @@ export default function App() {
   const currentTab = availableTabs.includes(tab) ? tab : 'overview'
   const onTabKey = (e: React.KeyboardEvent) => {
     const i = availableTabs.indexOf(currentTab)
-    const keys: Record<string, number> = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: availableTabs.length - 1 }
+    const keys: Record<string, number> = {
+      ArrowRight: i + 1, ArrowDown: i + 1, ArrowLeft: i - 1, ArrowUp: i - 1,
+      Home: 0, End: availableTabs.length - 1,
+    }
     if (!(e.key in keys)) return
     e.preventDefault()
     const t = availableTabs[(keys[e.key] + availableTabs.length) % availableTabs.length]
@@ -424,112 +428,122 @@ export default function App() {
         </div>
       )}
 
-      {session && <RunStrip session={session} />}
-
-      {session && (
-        <nav className="tabs" aria-label="Views">
-          <div role="tablist" aria-label="Views" onKeyDown={onTabKey} className="tablist">
-            {availableTabs.map((t) => (
-              <button
-                key={t}
-                id={`tab-${t}`}
-                type="button"
-                role="tab"
-                aria-selected={currentTab === t}
-                aria-controls="main"
-                tabIndex={currentTab === t ? 0 : -1}
-                onClick={() => setTab(t)}
-              >
-                {TAB_LABEL[t]}
-                {t === 'findings' && cmp && (
-                  <span className="count">{cmp.findings.filter((f) => f.severity !== 'info').length}</span>
-                )}
-              </button>
-            ))}
-          </div>
-          <button
-            type="button"
-            className="inspector-toggle"
-            aria-expanded={inspectorOpen}
-            aria-controls="inspector"
-            onClick={() => setInspectorOpen((o) => !o)}
-          >
-            {inspectorOpen ? 'Hide inspector' : 'Show inspector'}
-          </button>
-          {active?.kind === 'import' && session.kind === 'comparison' && (
-            <>
-              <button type="button" className="attach" onClick={() => attachInput.current?.click()}>
-                Attach the two recordings…
-              </button>
-              <input
-                ref={attachInput}
-                type="file"
-                accept=".json"
-                multiple
-                hidden
-                aria-label="Attach trace files"
-                onChange={(e) => {
-                  void onAttach(e.target.files)
-                  e.target.value = ''
-                }}
-              />
-            </>
-          )}
-        </nav>
-      )}
-
-      <main
-        id="main"
-        className={`layout${session && inspectorOpen ? '' : ' layout-solo'}`}
-        role="tabpanel" aria-labelledby={`tab-${currentTab}`}>
-        <section className="main-panel">
-          <ErrorBoundary resetKey={`${activeKey}:${currentTab}`} onReset={() => openDemo('orders')}>
-            {!session && !loading && !error && <p className="muted">Loading…</p>}
-            {session && currentTab === 'overview' && (
-              <Overview
-                session={session}
-                demo={demoInfo}
-                onReplay={replay}
-                onGraph={(fn) => {
-                  setTab('graph')
-                  selectFn(fn)
-                }}
-                onFindings={() => setTab('findings')}
-                onSelectFn={selectFn}
-                onQuickstart={() => setQuickstart(true)}
-              />
-            )}
-            {session &&
-              currentTab === 'timeline' &&
-              (lanes.length ? (
-                <Timeline key={activeKey} lanes={lanes} selection={selection} callerFn={callerFn} onSelect={select} />
-              ) : (
-                <Notice>
-                  The timeline needs the recordings. Import this comparison together with its two trace files, or use
-                  “Attach the two recordings”.
-                </Notice>
+      <div className={session ? 'workspace' : 'workspace workspace-empty'}>
+        {session && (
+          <nav className="tabs" aria-label="Views">
+            <div role="tablist" aria-label="Views" onKeyDown={onTabKey} className="tablist">
+              {availableTabs.map((t) => (
+                <button
+                  key={t}
+                  id={`tab-${t}`}
+                  type="button"
+                  role="tab"
+                  aria-selected={currentTab === t}
+                  aria-controls="main"
+                  tabIndex={currentTab === t ? 0 : -1}
+                  onClick={() => setTab(t)}
+                >
+                  <span className="tab-mark" aria-hidden="true">{TAB_MARK[t]}</span>
+                  {TAB_LABEL[t]}
+                  {t === 'findings' && cmp && (
+                    <span className="count">{cmp.findings.filter((f) => f.severity !== 'info').length}</span>
+                  )}
+                </button>
               ))}
-            {cmp && currentTab === 'graph' && (
-              <Suspense fallback={<p className="muted">Loading the call graph…</p>}>
-                <GraphView cmp={cmp} selectedFn={selection.fn} onSelectFn={selectFn} />
-              </Suspense>
-            )}
-            {cmp && currentTab === 'findings' && (
-              <Findings cmp={cmp} selectedFn={selection.fn} onSelectFn={selectFn} />
-            )}
-          </ErrorBoundary>
-        </section>
-        {session && inspectorOpen && (
-          <aside id="inspector" className="side-panel" aria-label="Inspector">
-            <ErrorBoundary
-              resetKey={`${activeKey}:${selection.fn}:${selection.inv?.index}`}
-              onReset={() => setSelection(EMPTY_SELECTION)}
-            >
-              <Inspector session={session} selection={selection} onSelect={select} />
-            </ErrorBoundary>
-          </aside>
+            </div>
+          </nav>
         )}
-      </main>
+        <div className="workspace-content">
+          {session && (
+            <div className="workspace-toolbar">
+              <RunStrip session={session} />
+              <div className="workspace-actions">
+                <button
+                  type="button"
+                  className="inspector-toggle"
+                  aria-expanded={inspectorOpen}
+                  aria-controls="inspector"
+                  onClick={() => setInspectorOpen((o) => !o)}
+                >
+                  {inspectorOpen ? 'Hide inspector' : 'Show inspector'}
+                </button>
+                {active?.kind === 'import' && session.kind === 'comparison' && (
+                  <>
+                    <button type="button" className="attach" onClick={() => attachInput.current?.click()}>
+                      Attach the two recordings…
+                    </button>
+                    <input
+                      ref={attachInput}
+                      type="file"
+                      accept=".json"
+                      multiple
+                      hidden
+                      aria-label="Attach trace files"
+                      onChange={(e) => {
+                        void onAttach(e.target.files)
+                        e.target.value = ''
+                      }}
+                    />
+                  </>
+                )}
+              </div>
+            </div>
+          )}
+
+          <main
+            id="main"
+            className={`layout${session && inspectorOpen ? '' : ' layout-solo'}`}
+            role="tabpanel" aria-labelledby={`tab-${currentTab}`}>
+            <section className="main-panel">
+              <ErrorBoundary resetKey={`${activeKey}:${currentTab}`} onReset={() => openDemo('orders')}>
+                {!session && !loading && !error && <p className="muted">Loading…</p>}
+                {session && currentTab === 'overview' && (
+                  <Overview
+                    session={session}
+                    demo={demoInfo}
+                    onReplay={replay}
+                    onGraph={(fn) => {
+                      setTab('graph')
+                      selectFn(fn)
+                    }}
+                    onFindings={() => setTab('findings')}
+                    onSelectFn={selectFn}
+                    onQuickstart={() => setQuickstart(true)}
+                  />
+                )}
+                {session &&
+                  currentTab === 'timeline' &&
+                  (lanes.length ? (
+                    <Timeline key={activeKey} lanes={lanes} selection={selection} callerFn={callerFn} onSelect={select} />
+                  ) : (
+                    <Notice>
+                      The timeline needs the recordings. Import this comparison together with its two trace files, or use
+                      “Attach the two recordings”.
+                    </Notice>
+                  ))}
+                {cmp && currentTab === 'graph' && (
+                  <Suspense fallback={<p className="muted">Loading the call graph…</p>}>
+                    <GraphView cmp={cmp} selectedFn={selection.fn} onSelectFn={selectFn} />
+                  </Suspense>
+                )}
+                {cmp && currentTab === 'findings' && (
+                  <Findings cmp={cmp} selectedFn={selection.fn} onSelectFn={selectFn} />
+                )}
+              </ErrorBoundary>
+            </section>
+            {session && inspectorOpen && (
+              <aside id="inspector" className="side-panel" aria-label="Inspector">
+                <ErrorBoundary
+                  resetKey={`${activeKey}:${selection.fn}:${selection.inv?.index}`}
+                  onReset={() => setSelection(EMPTY_SELECTION)}
+                >
+                  <Inspector session={session} selection={selection} onSelect={select} />
+                </ErrorBoundary>
+              </aside>
+            )}
+          </main>
+        </div>
+      </div>
 
       <footer className="footer muted small">
         {active?.kind === 'demo' && manifest

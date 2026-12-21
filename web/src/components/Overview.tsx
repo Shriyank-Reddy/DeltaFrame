@@ -53,6 +53,22 @@ export function Overview({ session, demo, onReplay, onGraph, onFindings, onSelec
           </Notice>
         </div>
       )}
+      <dl className="metrics" aria-label="Comparison metrics">
+        {[
+          { label: 'Total function calls', ...sm.total_calls },
+          { label: 'Maximum call depth', ...sm.max_depth },
+          { label: 'Escaping exceptions', baseline: cmp.baseline.totals.exceptions, modified: cmp.modified.totals.exceptions },
+        ].map(({ label, baseline, modified }) => (
+          <div className="metric" key={label}>
+            <dt>{label}</dt>
+            <dd>
+              <span className="metric-baseline num"><span className="sr-only">Baseline </span>{formatCount(baseline)}</span>
+              <span aria-hidden="true" className="metric-arrow">→</span>
+              <span className="metric-modified num"><span className="sr-only">Modified </span>{formatCount(modified)}</span>
+            </dd>
+          </div>
+        ))}
+      </dl>
       <section className={plain ? 'hero hero-with-comparison' : 'hero'} aria-labelledby="lead-title">
         {lead ? (
           <>
