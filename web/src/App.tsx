@@ -8,6 +8,7 @@ import { History, type HistoryItem } from './components/History'
 import { Inspector } from './components/Inspector'
 import { Overview } from './components/Overview'
 import { Quickstart } from './components/Quickstart'
+import { Welcome } from './components/Welcome'
 import { Timeline, type Lane } from './components/Timeline'
 import {
   DEMO_IDS,
@@ -61,7 +62,7 @@ export default function App() {
   const [tab, setTab] = useState<Tab>('overview')
   const [selection, setSelection] = useState<Selection>(EMPTY_SELECTION)
   const [initialLink] = useState(() => readHash(window.location.hash))
-  const [loading, setLoading] = useState<string | null>(() => `Loading the ${initialLink.demo ?? 'orders'} demo…`)
+  const [loading, setLoading] = useState<string | null>(() => initialLink.demo ? 'Loading the example…' : null)
   const [error, setError] = useState<UiError | null>(null)
   const [quickstart, setQuickstart] = useState(false)
   // The inspector is extra detail: closed until asked for.
@@ -153,11 +154,11 @@ export default function App() {
     [fetchDemo],
   )
 
-  // First load: manifest plus the demo named in the link (Orders by default).
+  // Shared demo links open their recording directly. The bare URL opens the welcome screen.
   useEffect(() => {
     const ctrl = new AbortController()
     loadManifest(ctrl.signal).then(setManifest, () => {})
-    fetchDemo(initialLink.demo ?? 'orders', ++latest.current, { tab: initialLink.tab, fn: initialLink.fn })
+    if (initialLink.demo) fetchDemo(initialLink.demo, ++latest.current, { tab: initialLink.tab, fn: initialLink.fn })
     return () => ctrl.abort()
   }, [fetchDemo, initialLink])
 
@@ -312,6 +313,17 @@ export default function App() {
     document.getElementById(`tab-${t}`)?.focus()
   }
 
+  const goHome = () => {
+    latest.current++
+    setActiveKey(null)
+    setError(null)
+    setLoading(null)
+    setInspectorOpen(false)
+    const url = new URL(window.location.href)
+    url.hash = ''
+    window.history.replaceState(null, '', url.href)
+  }
+
   const historyItems: HistoryItem[] = entries.map((e) => ({ key: e.key, title: e.title, kind: e.kind, bytes: e.bytes }))
   const cmpText = active?.files.find((f) => f.name === active.session.files.comparison)?.text
 
@@ -322,12 +334,12 @@ export default function App() {
       </a>
       <header className="topbar">
         <h1 className="brand">
-          <span className="brand-mark" aria-hidden="true">
-            Δ
-          </span>
-          DeltaFrame
+          <button type="button" className="brand-home" onClick={goHome} aria-label="DeltaFrame home">
+            <span className="brand-mark" aria-hidden="true">Δ</span>
+            DeltaFrame
+          </button>
         </h1>
-        <label className="demo-pick">
+        {session && <label className="demo-pick">
           <span className="sr-only">Demo</span>
           <select
             value={active?.demo ?? ''}
@@ -342,11 +354,11 @@ export default function App() {
               </option>
             ))}
           </select>
-        </label>
+        </label>}
         <div className="topbar-actions">
-          <button type="button" onClick={() => importInput.current?.click()}>
+          {session && <button type="button" onClick={() => importInput.current?.click()}>
             Import…
-          </button>
+          </button>}
           <input
             ref={importInput}
             type="file"
@@ -360,10 +372,10 @@ export default function App() {
               e.target.value = ''
             }}
           />
-          <button type="button" onClick={() => setQuickstart(true)}>
-            Run on your code
-          </button>
-          <Menu label="More">
+          {session && <button type="button" onClick={() => setQuickstart(true)}>
+            How to record
+          </button>}
+          {entries.length > 0 && <Menu label="More">
             <History
               items={historyItems}
               activeKey={activeKey}
@@ -397,7 +409,7 @@ export default function App() {
                 </button>
               </div>
             )}
-          </Menu>
+          </Menu>}
         </div>
       </header>
 
@@ -493,10 +505,17 @@ export default function App() {
           <main
             id="main"
             className={`layout${session && inspectorOpen ? '' : ' layout-solo'}`}
-            role="tabpanel" aria-labelledby={`tab-${currentTab}`}>
+            role={session ? 'tabpanel' : undefined} aria-labelledby={session ? `tab-${currentTab}` : undefined}>
             <section className="main-panel">
               <ErrorBoundary resetKey={`${activeKey}:${currentTab}`} onReset={() => openDemo('orders')}>
-                {!session && !loading && !error && <p className="muted">Loading…</p>}
+                {!session && (
+                  <Welcome
+                    onExample={() => openDemo('orders')}
+                    onImport={(files) => void onImport(files)}
+                    onBrowse={() => importInput.current?.click()}
+                    onQuickstart={() => setQuickstart(true)}
+                  />
+                )}
                 {session && currentTab === 'overview' && (
                   <Overview
                     session={session}

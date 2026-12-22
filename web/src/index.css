@@ -1556,3 +1556,107 @@ ol.chain li {
     animation: none !important;
   }
 }
+
+.brand-home {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  background: transparent;
+  border-color: transparent;
+  font-weight: inherit;
+}
+
+.welcome {
+  width: min(100%, 900px);
+  margin-inline: auto;
+  display: grid;
+  gap: 16px;
+}
+
+.welcome-intro {
+  padding: clamp(22px, 5vw, 52px) 0 15px;
+}
+
+.welcome-intro h2 {
+  max-width: 20ch;
+  margin-bottom: 20px;
+  font-size: clamp(2.15rem, 5.6vw, 4.2rem);
+  line-height: 1.03;
+  letter-spacing: -0.045em;
+}
+
+.welcome-panel {
+  min-width: 0;
+  padding: clamp(16px, 3vw, 25px);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--panel);
+}
+
+.welcome-panel > h3 {
+  font-size: 1.16rem;
+}
+
+.source-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.drop-target {
+  min-width: 0;
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  padding: 14px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 9px;
+  background: var(--bg);
+}
+
+.drop-target[data-dragging='true'] {
+  border-color: var(--accent);
+  background: var(--panel-2);
+}
+
+.drop-target button {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.welcome-panel > .drop-target {
+  margin: 12px 0 10px;
+}
+
+.source-label {
+  font-weight: 650;
+}
+
+.source-error {
+  margin: 0;
+  color: var(--error);
+  font-size: 0.88rem;
+}
+
+.code-result {
+  margin-top: 16px;
+}
+
+.code-result pre {
+  max-height: 340px;
+  overflow: auto;
+  padding: 10px;
+  border-radius: 8px;
+  background: var(--bg);
+}
+
+.code-added { color: var(--baseline); }
+.code-removed { color: var(--error); }
+
+@media (max-width: 560px) {
+  .source-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

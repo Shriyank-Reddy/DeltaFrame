@@ -83,7 +83,11 @@ export function Overview({ session, demo, onReplay, onGraph, onFindings, onSelec
                 )}
               </h2>
               {!plain && <LeadEvidence finding={lead} />}
-              <CauseLine cause={cause} unit={demo?.callerUnit ?? null} />
+              {demo?.callerUnit === 'order' && cause ? (
+                <p className="cause-line">The updated code looks up customers one order at a time, so the database does more work to produce the same report.</p>
+              ) : (
+                <CauseLine cause={cause} unit={demo?.callerUnit ?? null} />
+              )}
               {demo && !plain && <OutputCheck demo={demo} />}
               <div className="hero-actions">
                 {lead.function && hasTraces ? (
@@ -162,6 +166,7 @@ export function Overview({ session, demo, onReplay, onGraph, onFindings, onSelec
                 </p>
               )}
               {plain && <LeadEvidence finding={lead} />}
+              {demo?.callerUnit === 'order' && <CauseLine cause={cause} unit={demo.callerUnit} />}
               <CauseRest cause={cause} />
               {demo && plain && <OutputCheck demo={demo} />}
               <p className="rule">

@@ -30,11 +30,12 @@ export function Quickstart({ open, onClose }: { open: boolean; onClose: () => vo
   return (
     <dialog ref={ref} className="dialog" onClose={onClose} aria-labelledby="qs-title">
       <div className="dialog-head">
-        <h2 id="qs-title">Run the same comparison on your code</h2>
+        <h2 id="qs-title">Record how your Python code runs</h2>
         <button type="button" onClick={onClose} aria-label="Close">
           ✕
         </button>
       </div>
+      <p>Run your Before and After versions on your computer, then open their comparison here.</p>
       <p className="warn-text">
         Recording runs your script in a normal Python process with your permissions. It is not a sandbox: only record
         code you trust.
@@ -53,7 +54,7 @@ export function Quickstart({ open, onClose }: { open: boolean; onClose: () => vo
           <pre className="command">{s.install.join('\n')}</pre>
         </li>
         <li>
-          <h3>Record both versions of a trusted script</h3>
+          <h3>Record Before, then After</h3>
           <pre className="command">
             {[
               'deltaframe record --root . --script main.py --out baseline.json --label baseline',
@@ -82,7 +83,7 @@ export function Quickstart({ open, onClose }: { open: boolean; onClose: () => vo
         <li>
           <h3>Open the result here</h3>
           <p>
-            Choose <strong>Import</strong> and select <code>comparison.json</code> together with both trace files, in
+            Choose <strong>Open DeltaFrame recordings</strong> on the home page, or <strong>Import</strong> in a comparison, and select <code>comparison.json</code> together with both trace files, in
             any order. Files are read in this browser tab only: nothing is uploaded or stored.
           </p>
         </li>

@@ -28,9 +28,50 @@ const openMore = async (page: Page) => {
   if ((await menu.getAttribute('open')) === null) await menu.locator('summary').click()
 }
 
+test('welcome opens the example and returns home', async ({ page }) => {
+  await page.goto('./')
+  await expect(page.getByRole('heading', { name: 'See what changed between two versions of your Python code.' })).toBeVisible()
+  await expect(page.getByRole('tab', { name: 'Timeline' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Try an example' }).click()
+  await expect(ordersHeadline(page)).toBeVisible()
+  await page.getByRole('button', { name: 'DeltaFrame home' }).click()
+  await expect(page.getByRole('button', { name: 'Try an example' })).toBeVisible()
+  await expect(page).not.toHaveURL(/#demo=/)
+})
+
+test('compares before and after source files entirely in the browser', async ({ page }) => {
+  await page.goto('./')
+  const after = "print('new')\n"
+  const requests: string[] = []
+  await page.waitForLoadState('networkidle')
+  page.on('request', (request) => requests.push(request.url()))
+  await page.getByLabel('Before Python file', { exact: true }).setInputFiles({
+    name: 'before.py', mimeType: 'text/x-python', buffer: Buffer.from("print('old')\n"),
+  })
+  const data = await page.evaluateHandle((text) => {
+    const transfer = new DataTransfer()
+    transfer.items.add(new File([text], 'after.py', { type: 'text/x-python' }))
+    return transfer
+  }, after)
+  await page.getByRole('button', { name: 'Choose after Python file' }).dispatchEvent('drop', { dataTransfer: data })
+  const result = page.getByRole('region', { name: 'What changed?' })
+  await expect(result.getByRole('status')).toContainText('adds 1 line and removes 1 line')
+  await expect(result.locator('.code-added')).toHaveText("+ print('new')")
+  await expect(result.locator('.code-removed')).toHaveText("− print('old')")
+  expect(requests).toEqual([])
+})
+
+test('opens a recorded comparison from the welcome page', async ({ page }) => {
+  await page.goto('./')
+  await expect(page.getByRole('button', { name: 'Drop or open DeltaFrame recordings' })).toBeVisible()
+  await importFiles(page, [ORDERS.cmp, ORDERS.base, ORDERS.mod])
+  await expect(page.getByRole('button', { name: 'Replay finding' })).toBeVisible()
+  await expect(page).not.toHaveURL(/#demo=/)
+})
+
 test.describe('demo', () => {
   test('Orders opens beginner-first: one headline, one sentence, one button', async ({ page }) => {
-    await page.goto('./')
+    await page.goto('./#demo=orders')
     const hero = lead(page)
     await expect(ordersHeadline(page)).toBeVisible()
     const activity = hero.getByRole('figure', { name: /Activity Calls over time/ })
@@ -47,7 +88,7 @@ test.describe('demo', () => {
     expect(await page.locator('.hero + .metrics + .evidence-summary').count()).toBe(1)
     // The cause, from the caller-edge counts, kept apart from the 81 total.
     await expect(hero.locator('.cause-line')).toHaveText(
-      'In the modified run, load_customer called run_query 80 times, once per order.',
+      'The updated code looks up customers one order at a time, so the database does more work to produce the same report.',
     )
     await expect(hero.locator('.sev').first()).toContainText('high')
     // One primary action in the hero; the rest wait under Details, the inspector is closed.
@@ -70,6 +111,7 @@ test.describe('demo', () => {
     await expect(evidence).toContainText('+79')
     await expect(evidence).toContainText('40.5×')
     await expect(details).toContainText('added >= 10 calls and modified/baseline >= 5x')
+    await expect(details.locator('.cause-line')).toContainText('load_customer called run_query 80 times')
     await expect(details.locator('.cause-rest')).toHaveText('The 81 total also counts 1 call from load_orders.')
     await expect(details.locator('.output-check')).toHaveText('✓ Both versions printed identical output')
     await details.getByText('Source of these numbers').click()
@@ -83,7 +125,7 @@ test.describe('demo', () => {
   })
 
   test('hover sheen is decorative and respects reduced motion', async ({ page }) => {
-    await page.goto('./')
+    await page.goto('./#demo=orders')
     const replay = page.getByRole('button', { name: 'Replay finding' })
     const sheen = () => replay.evaluate((button) => getComputedStyle(button, '::after').opacity)
     await expect.poll(sheen).toBe('0')
@@ -96,7 +138,7 @@ test.describe('demo', () => {
   })
 
   test('Pricing and Inventory show their detected regressions', async ({ page }) => {
-    await page.goto('./')
+    await page.goto('./#demo=orders')
     await page.getByLabel('Demo').selectOption('pricing')
     await expect(lead(page).getByRole('heading', { level: 2 })).toHaveText('rules.py:parse_rules')
     await expect(lead(page).locator('.big').nth(0)).toHaveText('1')
@@ -127,7 +169,7 @@ test.describe('demo', () => {
   })
 
   test('timeline replay: play, pause, step through occurrences', async ({ page }) => {
-    await page.goto('./')
+    await page.goto('./#demo=orders')
     await page.getByRole('button', { name: 'Replay finding' }).click()
     await expect(page.getByRole('tab', { name: 'Timeline' })).toHaveAttribute('aria-selected', 'true')
     // Opens at the first call made by load_customer (occurrence 1 is load_orders' call).
@@ -164,7 +206,7 @@ test.describe('demo', () => {
   })
 
   test('downloads the comparison', async ({ page }) => {
-    await page.goto('./')
+    await page.goto('./#demo=orders')
     await openMore(page)
     const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: /JSON/ }).click()])
     expect(download.suggestedFilename()).toBe('deltaframe-comparison.json')
@@ -174,7 +216,7 @@ test.describe('demo', () => {
   })
 
   test('works under a /DeltaFrame/ subpath', async ({ page }) => {
-    await page.goto('http://127.0.0.1:4180/DeltaFrame/')
+    await page.goto('http://127.0.0.1:4180/DeltaFrame/#demo=orders')
     await expect(ordersHeadline(page)).toBeVisible()
     await page.getByLabel('Demo').selectOption('inventory')
     await expect(lead(page).getByRole('heading', { level: 2 })).toHaveText('parsing.py:parse_quantity')
@@ -183,7 +225,7 @@ test.describe('demo', () => {
 
 test.describe('local import', () => {
   test('comparison plus both traces in any order, with no network use', async ({ page, baseURL }) => {
-    await page.goto('./')
+    await page.goto('./#demo=orders')
     await expect(ordersHeadline(page)).toBeVisible()
     await page.waitForLoadState('networkidle')
     const requests: string[] = []
@@ -209,7 +251,7 @@ test.describe('local import', () => {
   })
 
   test('a comparison alone, then attaching its recordings', async ({ page }) => {
-    await page.goto('./')
+    await page.goto('./#demo=orders')
     await importFiles(page, [ORDERS.cmp])
     await expect(lead(page).locator('.big').nth(1)).toHaveText('81')
     await page.getByRole('tab', { name: 'Timeline' }).click()
@@ -219,7 +261,7 @@ test.describe('local import', () => {
   })
 
   test('two traces without a comparison show the CLI command', async ({ page }) => {
-    await page.goto('./')
+    await page.goto('./#demo=orders')
     await importFiles(page, [ORDERS.base, ORDERS.mod])
     await expect(lead(page).getByRole('heading', { level: 2 })).toHaveText('Two recordings side by side')
     await expect(page.locator('pre.command').first()).toContainText(
@@ -229,7 +271,7 @@ test.describe('local import', () => {
   })
 
   test('a single trace', async ({ page }) => {
-    await page.goto('./')
+    await page.goto('./#demo=orders')
     await importFiles(page, [shared('valid-small.json')])
     await expect(lead(page).getByRole('heading', { level: 2 })).toHaveText('One recording')
     await page.getByRole('tab', { name: 'Timeline' }).click()
@@ -237,7 +279,7 @@ test.describe('local import', () => {
   })
 
   test('invalid and mismatched files are rejected without losing the current view', async ({ page }) => {
-    await page.goto('./')
+    await page.goto('./#demo=orders')
     await expect(ordersHeadline(page)).toBeVisible()
     await importFiles(page, [shared('invalid-depth.json')])
     const bar = page.locator('.error-bar')
@@ -252,7 +294,7 @@ test.describe('local import', () => {
 
   test('a repeated-run comparison shows run statistics', async ({ page }) => {
     const dir = path.join(repo, 'tests', 'fixtures', 'repeat-orders')
-    await page.goto('./')
+    await page.goto('./#demo=orders')
     await importFiles(page, ['comparison.json', 'baseline.json', 'modified.json'].map((f) => path.join(dir, f)))
     const fact = page.locator('.fact', { hasText: 'Repeated runs' })
     await expect(fact).toContainText('3 paired runs per side, alternating order (AB BA AB)')
@@ -264,7 +306,7 @@ test.describe('local import', () => {
 
   test('advisory call-volume findings are labelled and never shown as gating', async ({ page }) => {
     const dir = path.join(repo, 'tests', 'fixtures', 'validator-refactor')
-    await page.goto('./')
+    await page.goto('./#demo=orders')
     await importFiles(page, ['comparison.json', 'baseline.json', 'modified.json'].map((f) => path.join(dir, f)))
     // The lead is a gating finding; advisory findings never lead while one exists.
     await expect(lead(page).locator('.tag-advisory')).toHaveCount(0)
@@ -278,7 +320,7 @@ test.describe('local import', () => {
   })
 
   test('history keeps imports in memory and can remove them', async ({ page }) => {
-    await page.goto('./')
+    await page.goto('./#demo=orders')
     // An import made while the demo is still loading supersedes it, so wait for the demo first.
     await expect(ordersHeadline(page)).toBeVisible()
     await openMore(page)
@@ -301,7 +343,7 @@ test.describe('screenshots', () => {
   ]) {
     test(`overview and timeline at ${w}x${h}`, async ({ page }, testInfo) => {
       await page.setViewportSize({ width: w, height: h })
-      await page.goto('./')
+      await page.goto('./#demo=orders')
       await expect(ordersHeadline(page)).toBeVisible()
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(w)
       await page.screenshot({ path: path.join(here, 'screens', testInfo.project.name, `overview-${w}x${h}.png`) })
