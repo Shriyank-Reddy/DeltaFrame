@@ -588,6 +588,7 @@ export default function App() {
           ? `Demo recordings generated ${manifest.generatedAt.slice(0, 10)} (UTC) on ${manifest.environment.system ?? 'an unknown OS'} with Python ${manifest.environment.python ?? '?'}; timings are from that machine.`
           : 'Imported code and recordings stay in this tab and nothing is uploaded.'}
         <a href={import.meta.env.BASE_URL + 'privacy.html'}>Privacy</a>
+        <a href={import.meta.env.BASE_URL + 'terms.html'}>Terms of Use</a>
       </footer>
       <dialog ref={accountDialog} className="account-dialog" aria-label="Saved history">
         <form method="dialog"><button type="submit" aria-label="Close saved history">Close</button></form>

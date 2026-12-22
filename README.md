@@ -11,8 +11,9 @@ measured behavior instead of guessing from the diff.
 > Action work and are tested. There is no PyPI package or Marketplace action:
 > [install it from source](#install-from-source). See [Project status](#project-status).
 
-**[Open the live demo](https://deltaframe-demo.web.app)**: three recorded examples, nothing to
-install. It only displays recordings. To record your own code, install the CLI below.
+**[Open the live viewer](https://deltaframe-demo.web.app)** to try three recorded examples,
+compare two Python files as text, or open your own recordings. Files stay in the browser.
+To record your own code, [install the CLI from source](#install-from-source).
 
 ![The DeltaFrame viewer showing the orders example: run_query called 81 times instead of 2](docs/images/viewer-overview.png)
 
@@ -119,9 +120,9 @@ The viewer starts on a welcome page with a committed example. It accepts two kin
 Both are read in the browser tab: they are not uploaded, stored or put in the URL. Files over
 50 MiB, or over 200 MiB together, are rejected before they are read.
 
-On the hosted demo you can optionally sign in with Google to keep short summaries (call totals,
-date, example name) in your own browser. They are not synced, and file contents and names are
-never saved. The demo's [privacy page](web/public/privacy.html) has the details.
+If the host enables Google sign-in, you can save short comparison summaries (call totals,
+date and example name) on the current device. See the live viewer's
+[privacy notice](https://deltaframe-demo.web.app/privacy.html) for details.
 
 A runtime comparison offers:
 
@@ -223,7 +224,7 @@ a behavior recorder, not a profiler for absolute performance numbers.
 - [Trace format specification](docs/trace-format.md)
 - [Comparison rules](docs/comparison.md) · [Comparing Git revisions](docs/revisions.md)
 - [GitHub Action](docs/github-action.md) · [Usefulness validation](docs/usefulness.md)
-- [Security and privacy model](docs/security.md)
+- [Security and privacy model](docs/security.md) · [Report a security issue](SECURITY.md)
 - [Benchmarks](docs/benchmarks.md)
 - [Known limitations](docs/limitations.md)
 - [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
