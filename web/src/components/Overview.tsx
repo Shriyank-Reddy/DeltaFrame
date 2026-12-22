@@ -1,8 +1,11 @@
+import { useMemo } from 'react'
 import type { Finding } from '../model/comparison'
 import { leadFinding } from '../model/comparison'
 import { evidenceValue, formatCount, formatNs, formatRatio, kindLabel, plural } from '../model/format'
 import { callersOf, causeOf, type Cause } from '../model/graph'
 import { compareCommand, type Session } from '../model/link'
+import { segmentsStartedBy } from '../model/timeline'
+import { ENTRIES, type TraceIndex } from '../model/trace'
 import type { DemoInfo } from '../demo'
 import { FindingTags, FnName, Notice, SeverityBadge, SideTag } from './common'
 
@@ -26,6 +29,7 @@ export function Overview({ session, demo, onReplay, onGraph, onFindings, onSelec
   const topCaller =
     cause?.caller ?? callers.find((c) => c.caller !== null && c.modified > 0)?.caller ?? callers[0]?.caller ?? null
   const hasTraces = session.baseline !== null && session.modified !== null
+  const showActivity = hasTraces && (session.baseline!.n > 0 || session.modified!.n > 0)
   // Beginner headline ("Same report. 2 → 81 database queries"): curated words for a
   // verified demo, counts from the finding's own evidence.
   const ev = lead?.evidence ?? {}
@@ -53,48 +57,55 @@ export function Overview({ session, demo, onReplay, onGraph, onFindings, onSelec
           </Notice>
         </div>
       )}
-      <section className="hero" aria-labelledby="lead-title">
+      <section className={showActivity ? 'hero hero-with-comparison' : 'hero'} aria-labelledby="lead-title">
         {lead ? (
           <>
-            <div className="hero-head">
-              <SeverityBadge severity={lead.severity} muted={lead.inconclusive} />
-              <span className="kind">{kindLabel(lead.kind)}</span>
-              <FindingTags f={lead} />
-              <span className="detected">Detected from the recordings</span>
-            </div>
-            <h2 id="lead-title" className="hero-title">
-              {plain ? (
-                <span className="plain-headline">
-                  {demo?.sameExampleOutput && <>Same {demo.outputNoun ?? 'output'}. </>}
-                  <span className="num">{formatCount(plain.baseline)}</span> <span aria-hidden="true">→</span>
-                  <span className="sr-only">to</span> <span className="num">{formatCount(plain.modified)}</span>{' '}
-                  {plain.noun}
-                </span>
-              ) : lead.function ? (
-                <FnName id={lead.function} strong />
+            <div className="hero-copy">
+              <div className="hero-head">
+                <SeverityBadge severity={lead.severity} muted={lead.inconclusive} />
+                <span className="kind">{kindLabel(lead.kind)}</span>
+                <FindingTags f={lead} />
+              </div>
+              <h2 id="lead-title" className="hero-title">
+                {plain ? (
+                  <span className="plain-headline">
+                    {demo?.sameExampleOutput && (
+                      <span className="headline-context">Same {demo.outputNoun ?? 'output'}. </span>
+                    )}
+                    <span className="num baseline-value">{formatCount(plain.baseline)}</span> <span aria-hidden="true">→</span>
+                    <span className="sr-only">to</span> <span className="num modified-value">{formatCount(plain.modified)}</span>{' '}
+                    <span className="headline-unit">{plain.noun}</span>
+                  </span>
+                ) : lead.function ? (
+                  <FnName id={lead.function} strong />
+                ) : (
+                  'Whole program'
+                )}
+              </h2>
+              {!plain && <LeadEvidence finding={lead} />}
+              {demo?.callerUnit === 'order' && cause ? (
+                <p className="cause-line">The updated code looks up customers one order at a time, so the database does more work to produce the same report.</p>
               ) : (
-                'Whole program'
+                <CauseLine cause={cause} unit={demo?.callerUnit ?? null} />
               )}
-            </h2>
-            {!plain && <LeadEvidence finding={lead} />}
-            <CauseLine cause={cause} unit={demo?.callerUnit ?? null} />
-            {demo && !plain && <OutputCheck demo={demo} />}
-            <div className="hero-actions">
-              {lead.function && hasTraces ? (
-                <button type="button" className="primary" onClick={() => onReplay(lead.function!, topCaller)}>
-                  See where it happened
-                </button>
-              ) : (
-                lead.function && (
-                  <button type="button" className="primary" onClick={() => onGraph(lead.function!)}>
-                    See where it happened
+              {demo && !plain && <OutputCheck demo={demo} />}
+              <div className="hero-actions">
+                {lead.function && hasTraces ? (
+                  <button type="button" className="primary" onClick={() => onReplay(lead.function!, topCaller)}>
+                    Replay finding
                   </button>
-                )
-              )}
+                ) : (
+                  lead.function && (
+                    <button type="button" className="primary" onClick={() => onGraph(lead.function!)}>
+                      View call graph
+                    </button>
+                  )
+                )}
+              </div>
             </div>
           </>
         ) : (
-          <>
+          <div className="hero-copy">
             <h2 id="lead-title" className="hero-title">
               {sm.verdict === 'inconclusive' ? 'No differences found (inconclusive)' : 'No behavioral differences'}
             </h2>
@@ -102,12 +113,50 @@ export function Overview({ session, demo, onReplay, onGraph, onFindings, onSelec
               The two recordings have the same functions, call counts, call paths and escaping exceptions
               {sm.verdict === 'inconclusive' ? ', as far as their unreliable parts allow.' : '.'}
             </p>
-          </>
+          </div>
         )}
+        {showActivity && <RunActivity baseline={session.baseline!} modified={session.modified!} />}
       </section>
 
+      <dl className="metrics" aria-label="Comparison metrics">
+        {[
+          { label: 'Total function calls', ...sm.total_calls },
+          { label: 'Maximum call depth', ...sm.max_depth },
+          { label: 'Escaping exceptions', baseline: cmp.baseline.totals.exceptions, modified: cmp.modified.totals.exceptions },
+        ].map(({ label, baseline, modified }) => (
+          <div className="metric" key={label}>
+            <dt>{label}</dt>
+            <dd>
+              <span className="metric-baseline num"><span className="sr-only">Baseline </span>{formatCount(baseline)}</span>
+              <span aria-hidden="true" className="metric-arrow">→</span>
+              <span className="metric-modified num"><span className="sr-only">Modified </span>{formatCount(modified)}</span>
+            </dd>
+          </div>
+        ))}
+      </dl>
+
+      {lead?.function && typeof ev.baseline_calls === 'number' && typeof ev.modified_calls === 'number' && (
+        <section className="evidence-summary" aria-labelledby="evidence-title">
+          <h3 id="evidence-title">Evidence</h3>
+          <dl>
+            {[
+              { side: 'baseline' as const, label: 'Baseline', count: ev.baseline_calls },
+              { side: 'modified' as const, label: 'Modified', count: ev.modified_calls },
+            ].map(({ side, label, count }) => (
+              <div className={`evidence-run evidence-${side}`} key={side}>
+                <dt><SideTag side={side}>{label}</SideTag></dt>
+                <dd>
+                  <code>{shortName(lead.function!)}</code>
+                  <strong className="num">{formatCount(count)} {count === 1 ? 'call' : 'calls'}</strong>
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      )}
+
       <details className="overview-details">
-        <summary>Details: numbers, callers, rule and more actions</summary>
+        <summary>View evidence and comparison details</summary>
         <div className="details-body">
           {lead && (
             <div className="details-lead">
@@ -117,6 +166,7 @@ export function Overview({ session, demo, onReplay, onGraph, onFindings, onSelec
                 </p>
               )}
               {plain && <LeadEvidence finding={lead} />}
+              {demo?.callerUnit === 'order' && <CauseLine cause={cause} unit={demo.callerUnit} />}
               <CauseRest cause={cause} />
               {demo && plain && <OutputCheck demo={demo} />}
               <p className="rule">
@@ -261,6 +311,71 @@ export function Overview({ session, demo, onReplay, onGraph, onFindings, onSelec
 }
 
 const shortName = (id: string) => id.split(':').pop() ?? id
+
+const ACTIVITY_STEPS = 80
+const CALL_ENTRY = ENTRIES.indexOf('call')
+
+function sampledCalls(trace: TraceIndex, endNs: number) {
+  let index = 0
+  let count = 0
+  return Array.from({ length: ACTIVITY_STEPS + 1 }, (_, step) => {
+    const end = segmentsStartedBy(trace, step * endNs / ACTIVITY_STEPS)
+    while (index < end) {
+      if (trace.entry[index] === CALL_ENTRY) count++
+      index++
+    }
+    return count
+  })
+}
+
+function RunActivity({ baseline, modified }: { baseline: TraceIndex; modified: TraceIndex }) {
+  const endNs = Math.max(baseline.endNs, modified.endNs, 1)
+  const baselineCalls = useMemo(() => sampledCalls(baseline, endNs), [baseline, endNs])
+  const modifiedCalls = useMemo(() => sampledCalls(modified, endNs), [modified, endNs])
+  const ceiling = Math.max(2, Math.ceil(Math.max(baselineCalls[ACTIVITY_STEPS], modifiedCalls[ACTIVITY_STEPS]) / 2) * 2)
+  const runs = [
+    { label: 'Baseline', side: 'baseline', calls: baselineCalls },
+    { label: 'Modified', side: 'modified', calls: modifiedCalls },
+  ]
+  return (
+    <figure className="run-activity" aria-labelledby="activity-caption">
+      <figcaption id="activity-caption">
+        <h3>Activity <span>Calls over time</span></h3>
+      </figcaption>
+      <dl className="activity-legend" aria-label="Recorded calls by run">
+        {runs.map(({ label, side, calls }) => (
+          <div key={side} className={`activity-${side}`}>
+            <dt>{label}</dt>
+            <dd className="num">{formatCount(calls[ACTIVITY_STEPS])}</dd>
+          </div>
+        ))}
+      </dl>
+      <div className="activity-chart" aria-hidden="true">
+        <div className="activity-values num">
+          <span>{formatCount(ceiling)}</span><span>{formatCount(ceiling / 2)}</span><span>0</span>
+        </div>
+        <div className="activity-plot">
+          {runs.map(({ side, calls }) => {
+            const heights = calls.map((count) => 100 * (1 - count / ceiling))
+            const points = heights.flatMap((y, i) => {
+              const x = i * 100 / ACTIVITY_STEPS
+              return i === 0 ? [[0, y]] : [[x, heights[i - 1]], [x, y]]
+            })
+            const edge = points.map(([x, y]) => `${x}% ${y}%`).join(', ')
+            const stroke = [...points].reverse().map(([x, y]) => `${x}% ${Math.min(100, y + 1.1)}%`).join(', ')
+            return (
+              <div className={`activity-series activity-${side}`} key={side}>
+                <div className="activity-fill" style={{ clipPath: `polygon(${edge}, 100% 100%, 0 100%)` }} />
+                <div className="activity-line" style={{ clipPath: `polygon(${edge}, ${stroke})` }} />
+              </div>
+            )
+          })}
+        </div>
+        <div className="activity-time num"><span>0</span><span>{formatNs(endNs / 2)}</span><span>{formatNs(endNs)}</span></div>
+      </div>
+    </figure>
+  )
+}
 
 /** "In the modified run, load_customer called run_query 80 times, once per order." */
 function CauseLine({ cause, unit }: { cause: Cause | null; unit: string | null }) {

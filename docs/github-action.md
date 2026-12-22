@@ -4,9 +4,9 @@ The repository root contains a composite action (`action.yml`) that runs
 `deltaframe compare-revisions` on a pull request, writes the Markdown report to the job
 summary, and fails the job on a conclusive regression at or above `fail-on`.
 
-It has not been published to the GitHub Marketplace and there is no release tag yet. Until
-then, reference a specific commit of this repository (replace `<commit-sha>` below) or copy
-the action into your own repository.
+It is not on the GitHub Marketplace. Reference the `v0.1.0` tag or a specific commit of this
+repository, or copy the action into your own repository. While this repository is private,
+workflows in other accounts cannot use it.
 
 ```yaml
 # .github/workflows/deltaframe.yml
@@ -24,7 +24,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0          # both commits must be available
-      - uses: Shriyank-Reddy/DeltaFrame@<commit-sha>
+      - uses: Shriyank-Reddy/DeltaFrame@v0.1.0
         with:
           script: main.py         # relative to root
           root: .
@@ -108,7 +108,7 @@ parent (for example a custom `ref` in `actions/checkout`), `head-kind` is `commi
           with:
             fetch-depth: 0
             persist-credentials: false
-        - uses: Shriyank-Reddy/DeltaFrame@<commit-sha>
+        - uses: Shriyank-Reddy/DeltaFrame@v0.1.0
           with:
             script: main.py
         - if: always()
@@ -126,7 +126,7 @@ parent (for example a custom `ref` in `actions/checkout`), `head-kind` is `commi
         - uses: actions/download-artifact@v7
           with:
             name: deltaframe-report
-        - uses: Shriyank-Reddy/DeltaFrame/comment@<commit-sha>
+        - uses: Shriyank-Reddy/DeltaFrame/comment@v0.1.0
           with:
             report: report.md
   ```

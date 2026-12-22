@@ -2,8 +2,11 @@
 
 State of the `0.1.0` release. "Verified" items were run on the `release/v0.1.0` branch;
 "Owner" items need the repository owner because they publish something, change an account or
-make something public. **Not done yet: merge, tag, PyPI upload, Pages deployment, repository
-visibility.**
+make something public.
+
+**Done:** 0.1.0 was merged into `main` (`102bbbf`) and tagged `v0.1.0` on 2026-12-21.
+**Not done:** a hosted demo, repository visibility, PyPI. The viewer's welcome page came after
+the tag, so a site built from `v0.1.0` does not have it.
 
 ## 1. Verified on 2026-12-19 (Windows 11, Python 3.14.7, Edge)
 
@@ -50,10 +53,9 @@ request), the `comment/` action on real GitHub, and the Pages deployment itself.
 
 ## 3. Merge and tag (owner)
 
-- [ ] Open a pull request from `release/v0.1.0` and wait for all CI jobs to be green.
-- [ ] If the tag happens on another day, correct the date in `CHANGELOG.md`.
-- [ ] Merge into `main`.
-- [ ] Tag the merge commit:
+- [x] Open a pull request from `release/v0.1.0` and wait for all CI jobs to be green.
+- [x] Merge into `main`.
+- [x] Tag the merge commit:
 
   ```bash
   git switch main && git pull
