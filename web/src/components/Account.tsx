@@ -54,8 +54,15 @@ export default function Account({ summary, onOpenExample }: {
     try {
       if (identity) await signOut(auth)
       else await signInWithPopup(auth, new GoogleAuthProvider())
-    } catch {
-      setMessage(identity ? 'Could not sign out. Try again.' : 'Google sign-in did not finish. Check whether your browser blocked the pop-up, then try again.')
+    } catch (error) {
+      const code = (error as { code?: string }).code ?? ''
+      setMessage(
+        identity
+          ? 'Could not sign out. Try again.'
+          : /configuration-not-found|operation-not-allowed|unauthorized-domain/.test(code)
+            ? 'Google sign-in is not set up on this site yet. You can still use DeltaFrame without signing in.'
+            : 'Google sign-in did not finish. Check whether your browser blocked the pop-up, then try again.',
+      )
     } finally {
       setBusy(false)
     }

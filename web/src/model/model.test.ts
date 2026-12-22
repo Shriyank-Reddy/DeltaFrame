@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { leadFinding, parseComparison } from './comparison'
 import { causeOf } from './graph'
-import { buildSession, compareCommand, LinkError } from './link'
+import { buildSession, checkSelection, compareCommand, LinkError } from './link'
 import { comparisonMarkdown, mdText } from './markdown'
 import { firstOccurrenceFrom } from './timeline'
 import { parseTrace } from './trace'
@@ -302,5 +302,23 @@ describe('Orders cause and replay start', () => {
     // Unknown caller or none: the first call.
     expect(firstOccurrenceFrom(t, 'db.py:run_query', null)).toBe(t.byFn[t.fnById.get('db.py:run_query')!][0])
     expect(firstOccurrenceFrom(t, 'nope.py:x', null)).toBeUndefined()
+  })
+})
+
+describe('selection limits', () => {
+  const MIB = 1024 * 1024
+  const files = (...sizes: number[]) => sizes.map((mib, i) => ({ name: `${i}.json`, size: mib * MIB }))
+
+  it('accepts normal selections, including files exactly at the limit', () => {
+    expect(() => checkSelection(files(1, 50, 50))).not.toThrow()
+    expect(() => checkSelection(files(50, 50), { size: 50 * MIB })).not.toThrow()
+  })
+
+  it('rejects one oversized file, an oversized batch and too many files', () => {
+    expect(() => checkSelection([{ name: 'big.json', size: 50 * MIB + 1 }])).toThrow('big.json is larger than 50 MiB')
+    expect(() => checkSelection(files(45, 45, 45, 45, 45))).toThrow('larger than 200 MiB together')
+    expect(() => checkSelection(files(50, 50, 50), { size: 50 * MIB + 1 })).toThrow('larger than 200 MiB together')
+    expect(() => checkSelection(files(1, 1, 1, 1))).toThrow('Choose 1 to 3 files')
+    expect(() => checkSelection(files(1, 1, 1), { size: 1 })).toThrow('Choose 1 to 2 files')
   })
 })

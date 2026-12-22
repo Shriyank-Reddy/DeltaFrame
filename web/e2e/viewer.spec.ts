@@ -40,12 +40,12 @@ test('welcome opens the example and returns home', async ({ page }) => {
   await expect(page).not.toHaveURL(/#demo=/)
 })
 
-test('compares before and after source files entirely in the browser', async ({ page }) => {
+test('compares before and after source files entirely in the browser', async ({ page, baseURL }) => {
   await page.goto('./')
   const after = "print('new')\n"
   const requests: string[] = []
   await page.waitForLoadState('networkidle')
-  page.on('request', (request) => requests.push(request.url()))
+  page.on('request', (r) => requests.push(`${r.method()} ${r.url()}${r.postData() ? ' +body' : ''}`))
   await page.getByLabel('Before Python file', { exact: true }).setInputFiles({
     name: 'before.py', mimeType: 'text/x-python', buffer: Buffer.from("print('old')\n"),
   })
@@ -60,7 +60,9 @@ test('compares before and after source files entirely in the browser', async ({ 
   await expect(result.locator('.code-added')).toHaveText("+ print('new')")
   await expect(result.locator('.code-removed')).toHaveText("− print('old')")
   await expect(result).toContainText('text changes only')
-  expect(requests).toEqual([])
+  // The page's own icon and example list can still be loading. Nothing else may be requested.
+  const startup = ['favicon.svg', 'demo/manifest.json'].map((file) => `GET ${baseURL}${file}`)
+  expect(requests.filter((r) => !startup.includes(r))).toEqual([])
 })
 
 test('opens a recorded comparison from the welcome page', async ({ page }) => {
@@ -262,6 +264,67 @@ test.describe('local import', () => {
     await expect(page.locator('.tl-canvas-wrap canvas')).toBeVisible()
   })
 
+  test('oversized selections are rejected before any file is read', async ({ page }) => {
+    await page.addInitScript(() => {
+      const w = window as unknown as { reads: number }
+      w.reads = 0
+      for (const name of ['text', 'arrayBuffer', 'stream'] as const) {
+        const original = Blob.prototype[name] as () => unknown
+        Object.defineProperty(Blob.prototype, name, {
+          value(this: Blob) {
+            w.reads++
+            return original.call(this)
+          },
+        })
+      }
+      for (const name of ['readAsText', 'readAsArrayBuffer'] as const) {
+        const original = FileReader.prototype[name]
+        FileReader.prototype[name] = function (blob: Blob) {
+          w.reads++
+          original.call(this, blob)
+        }
+      }
+    })
+    const reads = () => page.evaluate(() => (window as unknown as { reads: number }).reads)
+    const files = (sizes: number[]) =>
+      page.evaluateHandle((mib) => {
+        const block = new Blob([new Uint8Array(1024 * 1024)])
+        const transfer = new DataTransfer()
+        mib.forEach((n, i) => transfer.items.add(new File(Array(n).fill(block), `big-${i}.json`)))
+        return transfer
+      }, sizes)
+    const choose = async (selector: string, sizes: number[]) =>
+      page.locator(selector).evaluate((input: HTMLInputElement, transfer) => {
+        input.files = transfer.files
+        input.dispatchEvent(new Event('change', { bubbles: true }))
+      }, await files(sizes))
+    const bar = page.locator('.error-bar')
+    const importInput = '[data-testid="import-input"]'
+
+    await page.goto('./')
+    await page
+      .getByRole('button', { name: 'Drop or open DeltaFrame recordings' })
+      .dispatchEvent('drop', { dataTransfer: await files([51]) })
+    await expect(bar).toContainText('big-0.json is larger than 50 MiB')
+    await choose(importInput, [45, 45, 45, 45, 45])
+    await expect(bar).toContainText('larger than 200 MiB together')
+    expect(await reads()).toBe(0)
+
+    // A normal import still works, and is what the counter sees.
+    await importFiles(page, [ORDERS.cmp])
+    await expect(lead(page).locator('.big').nth(1)).toHaveText('81')
+    await expect(bar).toHaveCount(0)
+    expect(await reads()).toBe(1)
+
+    const attach = 'input[aria-label="Attach trace files"]'
+    await choose(attach, [1, 51])
+    await expect(bar).toContainText('big-1.json is larger than 50 MiB')
+    await choose(attach, [50, 50, 50, 50])
+    await expect(bar).toContainText('larger than 200 MiB together')
+    expect(await reads()).toBe(1)
+    await expect(lead(page).locator('.big').nth(1)).toHaveText('81')
+  })
+
   test('two traces without a comparison show the CLI command', async ({ page }) => {
     await page.goto('./#demo=orders')
     await importFiles(page, [ORDERS.base, ORDERS.mod])
@@ -355,6 +418,23 @@ test.describe('screenshots', () => {
       await page.screenshot({ path: path.join(here, 'screens', testInfo.project.name, `timeline-${w}x${h}.png`) })
     })
   }
+})
+
+test('the hosting policy blocks nothing the viewer needs, and the privacy page matches it', async ({ page }) => {
+  const problems: string[] = []
+  page.on('console', (m) => m.type() === 'error' && problems.push(m.text()))
+  const response = await page.goto('./')
+  expect(response?.headers()['content-security-policy']).toContain("default-src 'none'")
+  await page.getByRole('button', { name: 'Try an example' }).click()
+  await page.getByRole('button', { name: 'Replay finding' }).click()
+  await page.getByRole('tab', { name: 'Call graph' }).click()
+  await expect(page.locator('.react-flow__node').first()).toBeVisible()
+  await page.getByRole('contentinfo').getByRole('link', { name: 'Privacy' }).click()
+  await expect(page.getByRole('heading', { name: 'Who serves this page' })).toBeVisible()
+  await expect(page.locator('body')).toHaveCSS('max-width', '768px') // its stylesheet loaded
+  await page.getByRole('link', { name: 'Back to DeltaFrame' }).click()
+  await expect(page.getByRole('button', { name: 'Try an example' })).toBeVisible()
+  expect(problems).toEqual([])
 })
 
 test('saved history is optional and leaves signed-out examples available', async ({ page }) => {

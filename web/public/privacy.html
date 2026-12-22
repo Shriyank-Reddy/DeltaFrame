@@ -5,18 +5,30 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark light">
   <title>Privacy | DeltaFrame</title>
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg">
   <link rel="stylesheet" href="./privacy.css">
 </head>
 <body>
 <main>
   <a href="./">Back to DeltaFrame</a>
   <h1>DeltaFrame privacy</h1>
+  <p>DeltaFrame is a static page. It has no server of its own, no database, no analytics and no advertising.</p>
   <h2>Files you open</h2>
-  <p>The viewer reads Python source and trace files in the current tab. DeltaFrame does not upload those files or add them to saved history. Your recordings can contain function and file names. Check them before sharing a recording or an exported report.</p>
+  <p>Python files, recordings and comparisons are read inside this browser tab. They are not uploaded, not run, not saved in the browser and not put in the page address. They stay in the tab's memory until you remove them, reload or close the tab.</p>
+  <p>Recordings contain function names and file names. A report you download contains them too, so check it before you share it.</p>
+  <h2>Who serves this page</h2>
+  <p>Like any website, the company that hosts the page receives your IP address, browser details and the addresses of the files the page loads. The host depends on the address you opened:</p>
+  <ul>
+    <li><strong>deltaframe-demo.web.app</strong> and <strong>deltaframe-demo.firebaseapp.com</strong> are served by Firebase Hosting, a Google service. See <a href="https://firebase.google.com/support/privacy">Privacy and security in Firebase</a>.</li>
+    <li><strong>Addresses ending in chatgpt.site</strong> are served by ChatGPT Sites from OpenAI, through Cloudflare. Cloudflare adds its own script and cookie there to detect bots. See <a href="https://openai.com/policies/privacy-policy/">OpenAI's privacy policy</a> and <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare's privacy policy</a>.</li>
+    <li>On any other address, ask whoever runs that copy.</li>
+  </ul>
   <h2>Optional Google sign-in</h2>
-  <p>Google and Firebase Authentication process account and sign-in information when you use Google sign-in. Firebase Hosting serves the viewer. See <a href="https://policies.google.com/privacy">Google's privacy policy</a>.</p>
-  <h2>Saved history on this device</h2>
-  <p>When you choose Save this comparison, this browser stores the call totals, date and any bundled example name under an account identifier. This history does not sync between devices. Signing out keeps these summaries on this browser. You can remove summaries, clear saved history while signed in, or clear DeltaFrame's site data in your browser.</p>
+  <p>You can use everything except saved history without signing in. Sign-in works only on the two Firebase addresses above. The page does not contact Google's sign-in service until you open Saved history.</p>
+  <p>If you sign in, Google and Firebase Authentication handle it. Firebase keeps an account record for this site with your name, email address, profile picture address, an account identifier and sign-in times. The person who runs this site can see that record. Your sign-in is kept in this browser until you sign out or close the tab, and Firebase's sign-in code also keeps a small record of the dates it was used. See <a href="https://policies.google.com/privacy">Google's privacy policy</a>.</p>
+  <h2>Saved history</h2>
+  <p>After you sign in, you can choose Save this comparison. That stores a short summary in this browser's local storage, under your account identifier: the total calls before and after, the date and time, a random entry number and, for a built-in example, its name. File names, function names and file contents are not included. Up to 30 summaries are kept.</p>
+  <p>Saved history is not sent anywhere and does not sync between devices. Signing out does not delete it, and other people who use this browser profile could read it. To delete it, use Remove or Clear saved history while signed in, or clear this site's data in your browser.</p>
 </main>
 </body>
 </html>
