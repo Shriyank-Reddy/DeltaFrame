@@ -24,9 +24,9 @@ import {
 import { leadFinding } from './model/comparison'
 import { formatCount, revisionText } from './model/format'
 import { callersOf } from './model/graph'
-import { buildSession, LinkError, type LoadedFile, type Session } from './model/link'
+import { buildSession, checkSelection, LinkError, type LoadedFile, type Session } from './model/link'
 import { comparisonMarkdown } from './model/markdown'
-import { MAX_FILE_BYTES, MAX_SESSION_BYTES } from './model/validate'
+import { MAX_SESSION_BYTES } from './model/validate'
 
 interface Entry {
   key: string
@@ -41,6 +41,12 @@ interface Entry {
 interface UiError {
   message: string
   recovery?: string
+}
+
+/** Read files the user chose. Nothing is read unless the whole selection is within the limits. */
+async function readFiles(files: File[], kept?: { size: number }): Promise<LoadedFile[]> {
+  checkSelection(files, kept)
+  return Promise.all(files.map(async (f) => ({ name: f.name, text: await f.text() })))
 }
 
 /** The function of the most important finding, selected when a dataset opens. */
@@ -187,19 +193,11 @@ export default function App() {
   const onImport = async (list: FileList | null) => {
     if (!list || list.length === 0) return
     const files = [...list]
-    const tooBig = files.find((f) => f.size > MAX_FILE_BYTES)
-    if (tooBig) {
-      setError({
-        message: `${tooBig.name} is larger than ${MAX_FILE_BYTES / 1024 / 1024} MiB.`,
-        recovery: 'Record with a lower --max-invocations, or inspect it with deltaframe inspect.',
-      })
-      return
-    }
     const load = ++latest.current
     setError(null)
     setLoading(`Reading ${files.length} file${files.length === 1 ? '' : 's'} locally…`)
     try {
-      const loaded = await Promise.all(files.map(async (f) => ({ name: f.name, text: await f.text() })))
+      const loaded = await readFiles(files)
       if (load !== latest.current) return
       const s = buildSession(loaded)
       importCounter += 1
@@ -227,11 +225,12 @@ export default function App() {
 
   const onAttach = async (list: FileList | null) => {
     if (!active || !list || list.length === 0) return
+    const files = [...list]
+    const cmpFile = active.files.find((f) => f.name === active.session.files.comparison) ?? active.files[0]
     const load = ++latest.current
     try {
-      const extra = await Promise.all([...list].map(async (f) => ({ name: f.name, text: await f.text() })))
+      const extra = await readFiles(files, { size: cmpFile.text.length })
       if (load !== latest.current) return
-      const cmpFile = active.files.find((f) => f.name === active.session.files.comparison) ?? active.files[0]
       const s = buildSession([cmpFile, ...extra])
       addEntry({ ...active, session: s, files: [cmpFile, ...extra], bytes: s.bytes })
       setError(null)

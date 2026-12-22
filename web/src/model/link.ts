@@ -33,10 +33,42 @@ export class LinkError extends ParseError {
 
 type Parsed = { name: string; kind: 'comparison'; value: Comparison } | { name: string; kind: 'trace'; value: TraceIndex }
 
+const MIB = 1024 * 1024
+
+/**
+ * Check a selection by the sizes the browser reports, before any file is read. `kept` is a
+ * file that stays loaded and will be opened together with the selection.
+ */
+export function checkSelection(files: readonly { name: string; size: number }[], kept?: { size: number }): void {
+  const tooBig = files.find((f) => f.size > MAX_FILE_BYTES)
+  if (tooBig) {
+    throw new LinkError(
+      `${tooBig.name} is larger than ${MAX_FILE_BYTES / MIB} MiB.`,
+      'Record with a lower --max-invocations, or inspect it with deltaframe inspect.',
+    )
+  }
+  const total = files.reduce((n, f) => n + f.size, kept?.size ?? 0)
+  if (total > MAX_SESSION_BYTES) {
+    throw new LinkError(
+      `These files are larger than ${MAX_SESSION_BYTES / MIB} MiB together.`,
+      'Open fewer or smaller files.',
+    )
+  }
+  const most = kept ? 2 : 3
+  if (files.length > most) {
+    throw new LinkError(
+      `Choose 1 to ${most} files (got ${files.length}).`,
+      kept
+        ? 'Select the two trace files that belong to this comparison.'
+        : 'Select a comparison, one or two traces, or a comparison with its two traces.',
+    )
+  }
+}
+
 function classify(file: LoadedFile): Parsed {
   if (file.text.length > MAX_FILE_BYTES) {
     throw new LinkError(
-      `${file.name} is larger than ${MAX_FILE_BYTES / 1024 / 1024} MiB.`,
+      `${file.name} is larger than ${MAX_FILE_BYTES / MIB} MiB.`,
       'Record with a lower --max-invocations or inspect it with `deltaframe inspect`.',
     )
   }

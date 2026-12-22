@@ -8,8 +8,11 @@ exceptions escaped) and compares two recorded runs, so you can review a change a
 measured behavior instead of guessing from the diff.
 
 > **Status: pre-alpha (0.1.0).** The recorder, comparison engine, CLI, web viewer and GitHub
-> Action work and are tested. There is no PyPI package, Marketplace action or hosted demo
-> yet: [run it from source](#install-from-source). See [Project status](#project-status).
+> Action work and are tested. There is no PyPI package or Marketplace action:
+> [install it from source](#install-from-source). See [Project status](#project-status).
+
+**[Open the live demo](https://deltaframe-demo.web.app)**: three recorded examples, nothing to
+install. It only displays recordings. To record your own code, install the CLI below.
 
 ![The DeltaFrame viewer showing the orders example: run_query called 81 times instead of 2](docs/images/viewer-overview.png)
 
@@ -113,8 +116,14 @@ The viewer starts on a welcome page with a committed example. It accepts two kin
 - **Two `.py` files**: a line-by-line text comparison. The files are not run.
 - **DeltaFrame recordings** (`.json`): the runtime comparison. You can open a comparison, one trace, two traces, or a comparison with both traces in any order (matched by run id).
 
-Both are read in the browser tab: nothing is uploaded, stored or put in the URL. A runtime
-comparison offers:
+Both are read in the browser tab: they are not uploaded, stored or put in the URL. Files over
+50 MiB, or over 200 MiB together, are rejected before they are read.
+
+On the hosted demo you can optionally sign in with Google to keep short summaries (call totals,
+date, example name) in your own browser. They are not synced, and file contents and names are
+never saved. The demo's [privacy page](web/public/privacy.html) has the details.
+
+A runtime comparison offers:
 
 - **Overview**: the most important finding in one headline and one sentence, with a
   button that jumps to where it happened; the evidence and the rule that fired are under
@@ -202,8 +211,7 @@ a behavior recorder, not a profiler for absolute performance numbers.
 **Not implemented (roadmap)**
 
 - PyPI package (the name `deltaframe` belongs to an unrelated project there, so do not
-  `pip install deltaframe`), Marketplace listing, hosted demo (see
-  [docs/release-checklist.md](docs/release-checklist.md))
+  `pip install deltaframe`), Marketplace listing
 - Threads beyond the main thread, asyncio task attribution, multiprocessing
 - Gating on call volume: many calls to new functions are reported as advisory findings
   only, until validated on real projects ([docs/usefulness.md](docs/usefulness.md#4-gap-found-now-reported-as-advisory-many-calls-in-new-functions))
@@ -218,7 +226,6 @@ a behavior recorder, not a profiler for absolute performance numbers.
 - [Security and privacy model](docs/security.md)
 - [Benchmarks](docs/benchmarks.md)
 - [Known limitations](docs/limitations.md)
-- [Release checklist](docs/release-checklist.md)
 - [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
 
 ## Safety note
