@@ -9,13 +9,23 @@ from 0.1.0 on.
 - Viewer: a welcome page that says what DeltaFrame does, opens an example, compares two
   `.py` files as text, and opens recordings by drag and drop.
 - Viewer: page description and link-preview text.
+- Viewer: optional Google sign-in on the hosted demo, with short comparison summaries saved in
+  the browser only.
+- Viewer: a privacy page covering the hosting provider, sign-in, open files and saved history.
 
 ### Changed
 - Viewer: redesigned overview with an activity chart and headline metrics.
 - Viewer: the welcome page says that `.py` files are compared as text and are not run.
 - Viewer: the recording guide warns that `deltaframe` on PyPI is an unrelated project.
 
+### Security
+- Viewer: file sizes, the total and the number of files are checked before any file is read, both
+  when importing and when attaching recordings to a comparison.
+- Hosted demo: a content security policy limits scripts and connections to the site and the
+  Google sign-in endpoints. The browser tests run under the same headers.
+
 ### Fixed
+- Viewer: a clear message when Google sign-in is not set up for the site.
 - Viewer: keyboard focus moves to the result when a comparison opens from the welcome page.
 - README: the example output matches what the CLI prints.
 
@@ -60,7 +70,7 @@ from 0.1.0 on.
   against a two-commit repository, Chromium end-to-end tests with screenshots.
 - Manual, inert GitHub Pages workflow for the static demo.
 - Usefulness validation on planted regressions and on a real refactor
-  (`docs/usefulness.md`); owner release checklist (`docs/release-checklist.md`).
+  (`docs/usefulness.md`).
 - Advisory call-volume findings `excessive_new_function_calls` and `total_calls_increased`
   with callers, contributors and shares of growth; never part of the verdict or
   `--fail-on`; thresholds via `--new-function-min-calls` and `--total-calls-min-added`.

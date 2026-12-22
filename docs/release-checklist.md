@@ -5,8 +5,8 @@ State of the `0.1.0` release. "Verified" items were run on the `release/v0.1.0` 
 make something public.
 
 **Done:** 0.1.0 was merged into `main` (`102bbbf`) and tagged `v0.1.0` on 2026-12-21.
-**Not done:** a hosted demo, repository visibility, PyPI. The viewer's welcome page came after
-the tag, so a site built from `v0.1.0` does not have it.
+**Not done:** repository visibility, PyPI. The hosted demo is on Firebase Hosting (section 7). The
+viewer's welcome page came after the tag, so a site built from `v0.1.0` does not have it.
 
 ## 1. Verified on 2026-12-19 (Windows 11, Python 3.14.7, Edge)
 
@@ -122,6 +122,48 @@ again also unpublishes the site.
 - [ ] Optional Marketplace listing: the repository must be public and the action's `name`
       unique there.
 - [ ] No badges or download counts before they are real.
+
+## 7. Hosted demo on Firebase (owner)
+
+Checked in the consoles on 2026-12-22, before this section was written:
+
+- [x] The project is on the Spark plan and has no linked Cloud Billing account.
+- [x] No Firestore (API disabled), Realtime Database or Cloud Storage bucket, so there are no
+      access rules to review.
+- [ ] **Authentication has never been set up**, so sign-in cannot work yet. In Firebase >
+      Authentication choose Get started, then Sign-in method > Google > Enable, and set the
+      support email. Enable no other provider.
+- [ ] Authentication > Settings > Authorized domains: keep `deltaframe-demo.web.app` and
+      `deltaframe-demo.firebaseapp.com` only, and remove `localhost`.
+- [ ] Google Cloud > APIs & Services > Credentials > the OAuth web client that Firebase creates:
+      add the redirect URI `https://deltaframe-demo.web.app/__/auth/handler`. The viewer uses its
+      own hostname as `authDomain`.
+- [ ] The browser key allows Firebase's 25 default APIs and has no website restriction.
+      Recommended: limit it to the Identity Toolkit and Token Service APIs and to the two
+      hostnames above, then test sign-in again.
+
+Deploy from `web/` after `npm ci`, `npm run lint`, `npm test` and `npm run e2e`:
+
+```bash
+firebase deploy --only hosting --project deltaframe-demo
+```
+
+Then, in a fresh browser profile on the live site: the three examples, Orders replay, Python file
+comparison and import while signed out; sign in, save, reload, reopen, clear and sign out; the
+privacy page and the response headers.
+
+## 8. Public source snapshot (owner)
+
+The private repository keeps its history. The public one starts from an export without
+`docs/handoff/` and this checklist:
+
+```bash
+git archive --prefix=DeltaFrame/ -o ../deltaframe-public.zip <commit> -- . \
+  ':(exclude)docs/handoff' ':(exclude)docs/release-checklist.md'
+```
+
+Links in the README, the action docs and `pyproject.toml` use `Shriyank-Reddy/DeltaFrame`, so the
+public repository needs that name or those links need updating.
 
 ## Repeating the package check
 

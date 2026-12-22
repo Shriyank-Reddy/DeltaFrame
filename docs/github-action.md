@@ -5,8 +5,8 @@ The repository root contains a composite action (`action.yml`) that runs
 summary, and fails the job on a conclusive regression at or above `fail-on`.
 
 It is not on the GitHub Marketplace. Reference the `v0.1.0` tag or a specific commit of this
-repository, or copy the action into your own repository. While this repository is private,
-workflows in other accounts cannot use it.
+repository, or copy the action into your own repository. Workflows in other accounts can use it
+only from a public repository.
 
 ```yaml
 # .github/workflows/deltaframe.yml

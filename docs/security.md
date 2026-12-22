@@ -8,7 +8,19 @@ provides no isolation. Only record code you trust. DeltaFrame never builds shell
 the only subprocess it starts is `git` (with an argument list and a timeout) to read the
 current commit, which `--no-git` disables.
 
-A future hosted demo must only *display* traces. It must never execute user-submitted code.
+The hosted viewer only *displays* traces and compares source files as text. It is a static site
+with no server code, and it must never execute user-submitted code.
+
+## The hosted viewer
+
+- Files are checked against the size limits before they are read, then parsed in the browser
+  tab. They are not uploaded, stored or placed in the URL. Browser tests assert this.
+- `web/firebase.json` sets a content security policy: scripts, styles and data load from the
+  site itself, plus the Google endpoints that optional sign-in needs. The browser tests run
+  under the same headers.
+- Google sign-in is optional and only names the browser-local list of saved summaries. There is
+  no database or file storage. The Firebase browser key identifies the project; it is not a
+  secret and grants no access to data.
 
 ## What a trace contains
 
