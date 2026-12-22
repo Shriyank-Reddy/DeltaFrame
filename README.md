@@ -1,16 +1,15 @@
 # DeltaFrame
 
-Open-source runtime behavior comparison and regression detection for developers.
+**See what your Python program does differently after a code change.**
 
 A code diff shows which lines changed. DeltaFrame records what a Python program actually
 *did* when it ran (which functions were called, by whom, how often, how deep, which
 exceptions escaped) and compares two recorded runs, so you can review a change against
 measured behavior instead of guessing from the diff.
 
-> **Status: pre-alpha (0.1.0).** Recording, the trace format, comparison, the CLI
-> (including `compare-revisions` for Git commits), a web viewer with timeline replay and a
-> GitHub Action work and are tested. Nothing is published yet: no PyPI package, no
-> Marketplace action, no hosted demo. See [Project status](#project-status).
+> **Status: pre-alpha (0.1.0).** The recorder, comparison engine, CLI, web viewer and GitHub
+> Action work and are tested. There is no PyPI package, Marketplace action or hosted demo
+> yet: [run it from source](#install-from-source). See [Project status](#project-status).
 
 ![The DeltaFrame viewer showing the orders example: run_query called 81 times instead of 2](docs/images/viewer-overview.png)
 
@@ -29,6 +28,7 @@ $ deltaframe record --root examples/orders/baseline --script main.py --out basel
 $ deltaframe record --root examples/orders/modified --script main.py --out modified.json
 $ deltaframe compare baseline.json modified.json
 DeltaFrame comparison
+  verdict   regression found
   baseline  main.py  completed  16 calls  max depth 4  ...
   modified  main.py  completed  173 calls  max depth 4  ...
   functions +1 / -2, 1 with changed call counts; call edges +2 / -3
@@ -40,6 +40,7 @@ DeltaFrame comparison
     baseline calls: 2
     modified calls: 81
     additional calls: 79
+    ratio: 40.5x
     relative change text: +3950.0%
     rule: added >= 10 calls and modified/baseline >= 5x
 (8 informational findings hidden; use --show-info to list them)
@@ -49,7 +50,8 @@ That output was produced by running the two programs; nothing in it is hand-writ
 The generated traces and comparisons for all three example scenarios are committed under
 [`examples/artifacts/`](examples/artifacts) and can be regenerated with
 `python scripts/generate_demo_artifacts.py`. Timings are elided above (`...`) because they
-change on every run; call counts and call paths do not.
+change on every run, and a run can add a low-confidence timing note to the informational
+count. Call counts and call paths do not change.
 
 ## Install (from source)
 
@@ -103,13 +105,16 @@ For `compare-revisions`, 4 takes precedence over 5, and 5 over 3.
 ```bash
 cd web
 npm ci
-npm run dev        # http://localhost:5173, opens the orders demo
+npm run dev        # http://localhost:5173, then choose "Try an example"
 ```
 
-The viewer opens a committed demo recording and lets you **import** your own files: a
-comparison, one trace, two traces, or a comparison with both traces in any order (matched
-by run id). Imported files are parsed and validated in the browser tab: nothing is uploaded,
-stored or put in the URL. It offers:
+The viewer starts on a welcome page with a committed example. It accepts two kinds of file:
+
+- **Two `.py` files**: a line-by-line text comparison. The files are not run.
+- **DeltaFrame recordings** (`.json`): the runtime comparison. You can open a comparison, one trace, two traces, or a comparison with both traces in any order (matched by run id).
+
+Both are read in the browser tab: nothing is uploaded, stored or put in the URL. A runtime
+comparison offers:
 
 - **Overview**: the most important finding in one headline and one sentence, with a
   button that jumps to where it happened; the evidence and the rule that fired are under
@@ -196,7 +201,8 @@ a behavior recorder, not a profiler for absolute performance numbers.
 
 **Not implemented (roadmap)**
 
-- PyPI package, Marketplace listing, hosted demo (prepared; see
+- PyPI package (the name `deltaframe` belongs to an unrelated project there, so do not
+  `pip install deltaframe`), Marketplace listing, hosted demo (see
   [docs/release-checklist.md](docs/release-checklist.md))
 - Threads beyond the main thread, asyncio task attribution, multiprocessing
 - Gating on call volume: many calls to new functions are reported as advisory findings
@@ -220,6 +226,12 @@ a behavior recorder, not a profiler for absolute performance numbers.
 `deltaframe record` runs the script you point it at, in-process, with your permissions,
 exactly like `python script.py`. `compare-revisions` and the GitHub Action run the project's
 code at both commits. None of this is a sandbox. Only record code you trust.
+
+## How it was built
+
+Built by Shriyank Reddy with AI assistance (Claude Code and Codex); commits made with Claude
+carry a co-author line. Design decisions and their reasons are in
+[docs/architecture.md](docs/architecture.md).
 
 ## License
 

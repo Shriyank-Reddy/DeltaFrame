@@ -50,7 +50,10 @@ export function Quickstart({ open, onClose }: { open: boolean; onClose: () => vo
       <ol className="steps">
         <li>
           <h3>Install from a checkout of the DeltaFrame repository</h3>
-          <p className="muted small">DeltaFrame needs Python 3.12 or newer. It is not published on PyPI yet.</p>
+          <p className="muted small">
+            DeltaFrame needs Python 3.12 or newer and a copy of its repository. It is not on PyPI: the package named
+            “deltaframe” there is an unrelated project.
+          </p>
           <pre className="command">{s.install.join('\n')}</pre>
         </li>
         <li>
@@ -83,7 +86,7 @@ export function Quickstart({ open, onClose }: { open: boolean; onClose: () => vo
         <li>
           <h3>Open the result here</h3>
           <p>
-            Choose <strong>Open DeltaFrame recordings</strong> on the home page, or <strong>Import</strong> in a comparison, and select <code>comparison.json</code> together with both trace files, in
+            Choose <strong>Drop or open DeltaFrame recordings</strong> on the home page, or <strong>Import</strong> in a comparison, and select <code>comparison.json</code> together with both trace files, in
             any order. Files are read in this browser tab only: nothing is uploaded or stored.
           </p>
         </li>

@@ -313,6 +313,18 @@ export default function App() {
     document.getElementById(`tab-${t}`)?.focus()
   }
 
+  // Opening a comparison removes the welcome screen and the button that had focus, so move focus to the result.
+  // A shared demo link starts at the top of the page as usual.
+  const hadSession = useRef(initialLink.demo !== null)
+  useEffect(() => {
+    if (!session) {
+      if (!loading) hadSession.current = false
+      return
+    }
+    if (!hadSession.current) document.getElementById('main')?.focus({ preventScroll: true })
+    hadSession.current = true
+  }, [session, loading])
+
   const goHome = () => {
     latest.current++
     setActiveKey(null)
@@ -504,6 +516,7 @@ export default function App() {
 
           <main
             id="main"
+            tabIndex={-1}
             className={`layout${session && inspectorOpen ? '' : ' layout-solo'}`}
             role={session ? 'tabpanel' : undefined} aria-labelledby={session ? `tab-${currentTab}` : undefined}>
             <section className="main-panel">

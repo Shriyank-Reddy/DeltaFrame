@@ -5,6 +5,20 @@ from 0.1.0 on.
 
 ## [Unreleased]
 
+### Added
+- Viewer: a welcome page that says what DeltaFrame does, opens an example, compares two
+  `.py` files as text, and opens recordings by drag and drop.
+- Viewer: page description and link-preview text.
+
+### Changed
+- Viewer: redesigned overview with an activity chart and headline metrics.
+- Viewer: the welcome page says that `.py` files are compared as text and are not run.
+- Viewer: the recording guide warns that `deltaframe` on PyPI is an unrelated project.
+
+### Fixed
+- Viewer: keyboard focus moves to the result when a comparison opens from the welcome page.
+- README: the example output matches what the CLI prints.
+
 ## [0.1.0] - 2026-12-19
 
 ### Added

@@ -1,26 +1,26 @@
-# DeltaFrame web viewer (minimal vertical slice)
+# DeltaFrame web viewer
 
-A static React + TypeScript viewer for comparison files produced by
-`deltaframe compare ... --out comparison.json`.
+A static React + TypeScript site. It displays files produced by the `deltaframe` CLI and
+never executes code.
 
-- **Overview**: verdict, call/depth/function/edge deltas, run summaries, caveats, top findings.
-- **Graph explorer**: React Flow call graph laid out by call distance from the entry point;
-  baseline / modified / comparison views; search; click a function to see its recorded
-  call counts, timings and findings. Red = function with a regression finding, green =
-  improvement, blue = added, dashed grey = removed.
+- **Welcome**: opens an example, compares two `.py` files as text, or opens recordings.
+- **Overview**: the main finding in one headline, call activity, key counts and evidence.
+- **Timeline**: both recordings replayed on a shared time ruler.
+- **Call graph**: callers and callees around the selected function, with counts from both runs.
 - **Findings**: every finding with its evidence and the rule that produced it.
-- **Import**: load a local `comparison.json`. It is parsed and validated in the browser and
-  never uploaded.
 
-The bundled demos are the real artifacts in `../examples/artifacts`, copied into
+Files are read and validated in the browser tab and are never uploaded.
+
+The bundled examples are the real artifacts in `../examples/artifacts`, copied into
 `public/demo/` by `npm run sync-demo` (runs automatically before `dev` and `build`).
 
 ```bash
 npm ci
 npm run dev        # http://localhost:5173
-npm test           # vitest (uses the real orders artifact)
-npm run build      # static site in dist/
+npm test           # unit tests (Vitest)
+npm run build      # static site in dist/, for hosting at the site root
+npm run e2e        # builds for / and /DeltaFrame/, then runs Playwright against both
 ```
 
-Not implemented yet: timeline/playback view, loading raw traces, Playwright tests.
-The viewer only displays files; it never executes code.
+For `npm run e2e`, install a browser with `npx playwright install chromium`, or set
+`PW_CHANNEL=msedge` or `chrome` to use an installed one.

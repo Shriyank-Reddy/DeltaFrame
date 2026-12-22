@@ -100,13 +100,11 @@ function CodeChanges({ before, after }: { before: CodeFile; after: CodeFile }) {
   const removed = edited.reduce((sum, change) => sum + (change.removed ? change.count : 0), 0)
   if (edited.length === 0) return <p className="code-result" role="status">The two versions have the same code.</p>
 
-  let remaining = MAX_PREVIEW_LINES
-  const preview = edited.flatMap((change) => {
-    if (remaining <= 0) return []
-    const lines = change.value.replace(/\n$/, '').split('\n').slice(0, remaining)
-    remaining -= lines.length
-    return lines.map((line) => ({ line, added: Boolean(change.added) }))
-  })
+  const preview = edited
+    .flatMap((change) =>
+      change.value.replace(/\n$/, '').split('\n').map((line) => ({ line, added: Boolean(change.added) })),
+    )
+    .slice(0, MAX_PREVIEW_LINES)
   return (
     <section className="code-result" aria-labelledby="code-result-title">
       <h3 id="code-result-title">What changed?</h3>
@@ -120,6 +118,9 @@ function CodeChanges({ before, after }: { before: CodeFile; after: CodeFile }) {
         ))}
       </code></pre>
       {added + removed > MAX_PREVIEW_LINES && <p className="muted small">Showing the first {MAX_PREVIEW_LINES} changed lines.</p>}
+      <p className="muted small">
+        These are text changes only. To see what they do when the program runs, record both versions.
+      </p>
     </section>
   )
 }
@@ -135,12 +136,18 @@ export function Welcome({ onExample, onImport, onBrowse, onQuickstart }: {
   return (
     <div className="welcome">
       <section className="welcome-intro" aria-labelledby="welcome-title">
-        <h2 id="welcome-title">See what changed between two versions of your Python code.</h2>
+        <h2 id="welcome-title">See what your Python program does differently after a code change.</h2>
+        <p className="welcome-lead">
+          Example: a small edit kept a report’s output the same but turned 2 database queries into 81.
+        </p>
         <button type="button" className="primary" onClick={onExample}>Try an example</button>
       </section>
       <section className="welcome-panel" aria-labelledby="compare-code-title">
-        <h3 id="compare-code-title">Compare your code</h3>
-        <p className="muted">Drop your original Python file into Before and your updated file into After.</p>
+        <h3 id="compare-code-title">Compare two Python files</h3>
+        <p className="muted">
+          Drop the original into Before and the updated file into After to see which lines changed. The files are
+          compared as text in this tab. They are not run or uploaded.
+        </p>
         <div className="source-pair">
           <CodePicker label="Before" file={before} onChange={setBefore} />
           <CodePicker label="After" file={after} onChange={setAfter} />
@@ -149,7 +156,10 @@ export function Welcome({ onExample, onImport, onBrowse, onQuickstart }: {
       </section>
       <section className="welcome-panel" aria-labelledby="open-runs-title">
         <h3 id="open-runs-title">Compare what happened when it ran</h3>
-        <p className="muted">Record both versions on your computer to see changes in function calls and errors.</p>
+        <p className="muted">
+          Record both versions on your computer with the DeltaFrame command-line tool, then open the JSON files here to
+          see changes in function calls and errors. Results call Before “baseline” and After “modified”.
+        </p>
         <DropTarget onFiles={onImport}>
           <button type="button" onClick={onBrowse}>Drop or open DeltaFrame recordings</button>
         </DropTarget>

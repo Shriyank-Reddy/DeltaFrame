@@ -30,10 +30,11 @@ const openMore = async (page: Page) => {
 
 test('welcome opens the example and returns home', async ({ page }) => {
   await page.goto('./')
-  await expect(page.getByRole('heading', { name: 'See what changed between two versions of your Python code.' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'See what your Python program does differently after a code change.' })).toBeVisible()
   await expect(page.getByRole('tab', { name: 'Timeline' })).toHaveCount(0)
   await page.getByRole('button', { name: 'Try an example' }).click()
   await expect(ordersHeadline(page)).toBeVisible()
+  await expect(page.locator('#main')).toBeFocused() // keyboard focus follows the content
   await page.getByRole('button', { name: 'DeltaFrame home' }).click()
   await expect(page.getByRole('button', { name: 'Try an example' })).toBeVisible()
   await expect(page).not.toHaveURL(/#demo=/)
@@ -58,6 +59,7 @@ test('compares before and after source files entirely in the browser', async ({ 
   await expect(result.getByRole('status')).toContainText('adds 1 line and removes 1 line')
   await expect(result.locator('.code-added')).toHaveText("+ print('new')")
   await expect(result.locator('.code-removed')).toHaveText("− print('old')")
+  await expect(result).toContainText('text changes only')
   expect(requests).toEqual([])
 })
 
