@@ -30,7 +30,7 @@ const openMore = async (page: Page) => {
 
 test('welcome opens the example and returns home', async ({ page }) => {
   await page.goto('./')
-  await expect(page.getByRole('heading', { name: 'See what your Python program does differently after a code change.' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'See what changed when your code ran.' })).toBeVisible()
   await expect(page.getByRole('tab', { name: 'Timeline' })).toHaveCount(0)
   await page.getByRole('button', { name: 'Try an example' }).click()
   await expect(ordersHeadline(page)).toBeVisible()
@@ -355,4 +355,18 @@ test.describe('screenshots', () => {
       await page.screenshot({ path: path.join(here, 'screens', testInfo.project.name, `timeline-${w}x${h}.png`) })
     })
   }
+})
+
+test('saved history is optional and leaves signed-out examples available', async ({ page }) => {
+  const requests: string[] = []
+  page.on('request', (request) => requests.push(request.url()))
+  await page.goto('./')
+  await page.getByRole('button', { name: 'Saved history' }).click()
+  const account = page.getByRole('dialog', { name: 'Saved history' })
+  await expect(account.getByRole('status')).toContainText('Google sign-in is unavailable here')
+  await expect(account.getByRole('button', { name: 'Continue with Google' })).toBeDisabled()
+  await account.getByRole('button', { name: 'Close saved history' }).click()
+  await page.getByRole('button', { name: 'Try an example' }).click()
+  await expect(ordersHeadline(page)).toBeVisible()
+  expect(requests.every((url) => new URL(url).hostname === '127.0.0.1')).toBe(true)
 })

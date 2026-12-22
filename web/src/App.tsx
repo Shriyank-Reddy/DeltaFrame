@@ -49,6 +49,7 @@ function leadFn(s: Session): string | null {
 }
 
 // React Flow is only needed for the call graph tab.
+const Account = lazy(() => import('./components/Account'))
 const GraphView = lazy(() => import('./components/GraphView').then((m) => ({ default: m.GraphView })))
 
 const TAB_MARK: Record<Tab, string> = { overview: '▦', timeline: '≋', graph: '◇', findings: '≡' }
@@ -70,6 +71,8 @@ export default function App() {
   // Only the most recent load may change what is shown.
   const latest = useRef(0)
   const entriesRef = useRef<Entry[]>([])
+  const accountDialog = useRef<HTMLDialogElement>(null)
+  const [accountOpened, setAccountOpened] = useState(false)
   const importInput = useRef<HTMLInputElement>(null)
   const attachInput = useRef<HTMLInputElement>(null)
 
@@ -368,6 +371,10 @@ export default function App() {
           </select>
         </label>}
         <div className="topbar-actions">
+          <button type="button" className="account-trigger" onClick={() => {
+            setAccountOpened(true)
+            accountDialog.current?.showModal()
+          }}>Saved history</button>
           {session && <button type="button" onClick={() => importInput.current?.click()}>
             Import…
           </button>}
@@ -523,7 +530,7 @@ export default function App() {
               <ErrorBoundary resetKey={`${activeKey}:${currentTab}`} onReset={() => openDemo('orders')}>
                 {!session && (
                   <Welcome
-                    onExample={() => openDemo('orders')}
+                    onExample={openDemo}
                     onImport={(files) => void onImport(files)}
                     onBrowse={() => importInput.current?.click()}
                     onQuickstart={() => setQuickstart(true)}
@@ -580,8 +587,23 @@ export default function App() {
       <footer className="footer muted small">
         {active?.kind === 'demo' && manifest
           ? `Demo recordings generated ${manifest.generatedAt.slice(0, 10)} (UTC) on ${manifest.environment.system ?? 'an unknown OS'} with Python ${manifest.environment.python ?? '?'}; timings are from that machine.`
-          : 'Imported files are read in this tab only: nothing is uploaded, stored or sent anywhere.'}
+          : 'Imported code and recordings stay in this tab and nothing is uploaded.'}
+        <a href={import.meta.env.BASE_URL + 'privacy.html'}>Privacy</a>
       </footer>
+      <dialog ref={accountDialog} className="account-dialog" aria-label="Saved history">
+        <form method="dialog"><button type="submit" aria-label="Close saved history">Close</button></form>
+        {accountOpened && <ErrorBoundary resetKey={String(accountOpened)} onReset={() => {
+          setAccountOpened(false)
+          accountDialog.current?.close()
+        }}>
+          <Suspense fallback={<p role="status">Opening saved history…</p>}>
+            <Account
+              summary={cmp ? { example: active?.demo ?? null, beforeCalls: cmp.baseline.totals.calls, afterCalls: cmp.modified.totals.calls } : null}
+              onOpenExample={(id) => { accountDialog.current?.close(); openDemo(id) }}
+            />
+          </Suspense>
+        </ErrorBoundary>}
+      </dialog>
       <Quickstart open={quickstart} onClose={() => setQuickstart(false)} />
     </div>
   )

@@ -1,0 +1,4 @@
+body { max-width: 48rem; margin: 2.5rem auto; padding: 0 1rem; font: 1rem/1.55 system-ui, sans-serif; }
+h1, h2 { line-height: 1.2; }
+h2 { margin-top: 1.7rem; }
+a { text-underline-offset: .2em; }
