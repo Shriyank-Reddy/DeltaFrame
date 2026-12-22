@@ -82,6 +82,19 @@ test.describe('demo', () => {
     await expect(details.getByRole('button', { name: /All findings/ })).toBeVisible()
   })
 
+  test('hover sheen is decorative and respects reduced motion', async ({ page }) => {
+    await page.goto('./')
+    const replay = page.getByRole('button', { name: 'Replay finding' })
+    const sheen = () => replay.evaluate((button) => getComputedStyle(button, '::after').opacity)
+    await expect.poll(sheen).toBe('0')
+    await replay.hover()
+    await expect.poll(sheen).toBe('1')
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await expect.poll(() => replay.evaluate((button) => getComputedStyle(button, '::after').content)).toBe('none')
+    await replay.click()
+    await expect(page.getByRole('tab', { name: 'Timeline' })).toHaveAttribute('aria-selected', 'true')
+  })
+
   test('Pricing and Inventory show their detected regressions', async ({ page }) => {
     await page.goto('./')
     await page.getByLabel('Demo').selectOption('pricing')

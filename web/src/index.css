@@ -133,9 +133,7 @@ button {
   padding: 6px 11px;
   cursor: pointer;
   min-height: 32px;
-}
-button {
-  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, scale 140ms ease;
 }
 button:hover:not(:disabled) {
   background: var(--panel-3);
@@ -1514,6 +1512,42 @@ ol.chain li {
     flex: 1 1 10rem;
     /* Wrap to its own line rather than squeezing the placeholder. */
     min-width: 10rem;
+  }
+}
+/* Keep the glow inside each surface without changing its hit area. */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  :where(button:not(:disabled, .link), .more-menu > summary, .overview-details > summary,
+         .hero-copy, .run-activity, .metric, .evidence-summary) {
+    position: relative;
+  }
+  :where(button:not(:disabled, .link), .more-menu > summary, .overview-details > summary,
+         .hero-copy, .run-activity, .metric, .evidence-summary)::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: linear-gradient(112deg, transparent 34%, rgb(255 255 255 / 13%) 49%, transparent 64%)
+      100% 0 / 240% 100% no-repeat;
+    opacity: 0;
+    transition: opacity 150ms ease, background-position 500ms cubic-bezier(0.22, 0.7, 0.25, 1);
+  }
+  :where(button:not(:disabled, .link), .more-menu > summary, .overview-details > summary,
+         .hero-copy, .run-activity, .metric, .evidence-summary):hover::after {
+    background-position: 0 0;
+    opacity: 1;
+  }
+  :where(.run-activity, .metric, .evidence-summary) {
+    transition: border-color 180ms ease;
+  }
+  :where(.run-activity, .metric, .evidence-summary):hover {
+    border-color: var(--border-strong);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  button:not(:disabled, .link):active {
+    scale: 0.97;
   }
 }
 @media (prefers-reduced-motion: reduce) {
