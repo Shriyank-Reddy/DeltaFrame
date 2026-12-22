@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { diffLines } from 'diff'
 import type { DemoId } from '../demo'
+import { TracePreview } from './TracePreview'
 
 const MAX_CODE_BYTES = 256 * 1024
 const MAX_PREVIEW_LINES = 300
@@ -138,31 +139,28 @@ export function Welcome({ onExample, onImport, onBrowse, onQuickstart }: {
     <div className="welcome">
       <section className="welcome-intro" aria-labelledby="welcome-title">
         <div className="welcome-copy">
-          <h2 id="welcome-title">See what your Python program does differently after a code change.</h2>
-          <p className="welcome-lead">Compare two runs to spot extra work, changed call paths and new errors.</p>
-          <button type="button" className="primary" onClick={() => onExample('orders')}>Try an example</button>
-          <a className="welcome-jump" href="#compare-code-title">Compare my files</a>
-        </div>
-        <div className="example-preview" aria-labelledby="example-preview-title">
-          <h3 id="example-preview-title">Same report. More database queries.</h3>
-          <div className="example-counts">
-            <div><span>Before</span><strong>2</strong></div>
-            <span aria-hidden="true">→</span>
-            <div><span>After</span><strong>81</strong></div>
-          </div>
-          <p className="muted">The Orders example shows exactly where the extra queries came from.</p>
-          <div className="example-links" role="group" aria-label="More examples">
-            <button type="button" onClick={() => onExample('pricing')}>Pricing</button>
-            <button type="button" onClick={() => onExample('inventory')}>Inventory</button>
+          <h2 id="welcome-title">See what changed <em>when your code ran.</em></h2>
+          <p className="welcome-lead">Compare two Python runs and find the extra calls, new errors, or changed paths behind the same output.</p>
+          <div className="welcome-actions">
+            <button type="button" className="primary welcome-cta" onClick={() => onExample('orders')}>
+              Try an example <span className="welcome-cta-arrow" aria-hidden="true" />
+            </button>
+            <a className="welcome-jump" href="#compare-code-title">Compare my files <span aria-hidden="true">↓</span></a>
           </div>
         </div>
+        <TracePreview />
       </section>
+      <nav className="welcome-examples" aria-label="Examples">
+        <span>Explore examples</span>
+        <button type="button" onClick={() => onExample('orders')}>Orders</button>
+        <button type="button" onClick={() => onExample('pricing')}>Pricing</button>
+        <button type="button" onClick={() => onExample('inventory')}>Inventory</button>
+      </nav>
       <div className="welcome-workflows">
         <section className="welcome-panel" aria-labelledby="compare-code-title">
           <h3 id="compare-code-title">Compare two Python files</h3>
           <p className="muted">
-            Drop the original into Before and the updated file into After to see which lines changed. The files are
-            compared as text in this tab. They are not run or uploaded.
+            Drop the original into Before and the updated file into After to see which lines changed. Both files stay in this tab.
           </p>
           <div className="source-pair">
             <CodePicker label="Before" file={before} onChange={setBefore} />
@@ -171,10 +169,9 @@ export function Welcome({ onExample, onImport, onBrowse, onQuickstart }: {
           {before && after && <CodeChanges before={before} after={after} />}
         </section>
         <section className="welcome-panel" aria-labelledby="open-runs-title">
-          <h3 id="open-runs-title">Compare what happened when it ran</h3>
+          <h3 id="open-runs-title">Compare two recorded runs</h3>
           <p className="muted">
-            Record both versions on your computer with the DeltaFrame command-line tool, then open the JSON files here to
-            see changes in function calls and errors. Results call Before “baseline” and After “modified”.
+            Record both versions with the DeltaFrame CLI, then open the JSON files to see which calls and errors changed.
           </p>
           <DropTarget onFiles={onImport}>
             <button type="button" onClick={onBrowse}>Drop or open DeltaFrame recordings</button>

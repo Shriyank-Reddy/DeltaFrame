@@ -30,7 +30,7 @@ const openMore = async (page: Page) => {
 
 test('welcome opens the example and returns home', async ({ page }) => {
   await page.goto('./')
-  await expect(page.getByRole('heading', { name: 'See what your Python program does differently after a code change.' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'See what changed when your code ran.' })).toBeVisible()
   await expect(page.getByRole('tab', { name: 'Timeline' })).toHaveCount(0)
   await page.getByRole('button', { name: 'Try an example' }).click()
   await expect(ordersHeadline(page)).toBeVisible()
