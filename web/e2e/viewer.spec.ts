@@ -356,3 +356,17 @@ test.describe('screenshots', () => {
     })
   }
 })
+
+test('saved history is optional and leaves signed-out examples available', async ({ page }) => {
+  const requests: string[] = []
+  page.on('request', (request) => requests.push(request.url()))
+  await page.goto('./')
+  await page.getByRole('button', { name: 'Saved history' }).click()
+  const account = page.getByRole('dialog', { name: 'Saved history' })
+  await expect(account.getByRole('status')).toContainText('Google sign-in is unavailable here')
+  await expect(account.getByRole('button', { name: 'Continue with Google' })).toBeDisabled()
+  await account.getByRole('button', { name: 'Close saved history' }).click()
+  await page.getByRole('button', { name: 'Try an example' }).click()
+  await expect(ordersHeadline(page)).toBeVisible()
+  expect(requests.every((url) => new URL(url).hostname === '127.0.0.1')).toBe(true)
+})

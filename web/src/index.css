@@ -1672,3 +1672,124 @@ ol.chain li {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Launch page and saved history */
+.welcome {
+  width: min(100%, 1120px);
+  gap: 24px;
+}
+
+.welcome-intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr);
+  align-items: center;
+  gap: clamp(22px, 5vw, 60px);
+  padding: clamp(22px, 5vw, 62px) 0 14px;
+}
+
+.welcome-intro h2 {
+  max-width: 19ch;
+  font-size: clamp(2rem, 4.5vw, 3.85rem);
+  text-wrap: balance;
+}
+
+.welcome-jump {
+  margin: 0 12px;
+  display: inline-block;
+}
+
+.example-preview,
+.welcome-panel {
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: radial-gradient(ellipse at 88% 0, #ffffff0a, transparent 65%), var(--panel);
+}
+
+.example-preview {
+  min-width: 0;
+  padding: clamp(16px, 3vw, 28px);
+}
+
+.example-counts {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 12px;
+  margin: 16px 0;
+}
+
+.example-counts > div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+}
+
+.example-counts > div > span { color: var(--muted); }
+.example-counts strong {
+  font-size: clamp(1.7rem, 3.5vw, 2.75rem);
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+.example-counts > div:first-child strong { color: var(--baseline); }
+.example-counts > div:last-child strong { color: var(--accent); }
+
+.example-links,
+.account-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.welcome-workflows {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 16px;
+}
+
+.welcome button,
+.account-trigger,
+.account-dialog button {
+  transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+}
+
+@media (hover: hover) {
+  .welcome button:hover,
+  .account-trigger:hover,
+  .account-dialog button:not(:disabled):hover {
+    border-color: var(--border-strong);
+    box-shadow: inset 0 1px 0 #ffffff40, 0 4px 15px #0004;
+    transform: translateY(-1px);
+  }
+}
+
+.account-dialog {
+  width: min(100% - 28px, 560px);
+  max-height: calc(100% - 28px);
+  padding: 20px;
+  border: 1px solid var(--border-strong);
+  border-radius: 16px;
+  color: var(--text);
+  background: var(--panel);
+}
+
+.account-dialog::backdrop { background: #000a; }
+.account-dialog > form { display: flex; justify-content: flex-end; }
+.account-content { display: grid; gap: 12px; justify-items: start; }
+.account-content > p { margin: 0; }
+.account-rows { display: grid; gap: 8px; width: 100%; margin: 0; padding: 0; list-style: none; }
+.account-rows li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding: 10px; border: 1px solid var(--border); border-radius: 8px; }
+.account-rows li span { display: block; }
+.footer a { margin-inline-start: 12px; }
+
+@media (max-width: 760px) {
+  .welcome-intro, .welcome-workflows { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .welcome button, .account-trigger, .account-dialog button { transition: none; transform: none !important; }
+}
