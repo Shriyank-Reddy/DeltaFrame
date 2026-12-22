@@ -12,6 +12,7 @@ from 0.1.0 on.
 - Viewer: optional Google sign-in on the hosted demo, with short comparison summaries saved in
   the browser only.
 - Viewer: a privacy page covering the hosting provider, sign-in, open files and saved history.
+- Viewer: a Terms of Use page and a private route for security reports.
 
 ### Changed
 - Viewer: redesigned overview with an activity chart and headline metrics.
