@@ -15,8 +15,8 @@ version looks up customers one order at a time. DeltaFrame flags the extra work 
 the function responsible, `db.py:run_query`.
 
 1. Open the [viewer](https://deltaframe-demo.web.app/) and choose **Try an example**.
-2. In **Orders**, click **See where it happened** to jump to the changed calls in the timeline.
-3. Open **Details** to see the before-and-after counts and the rule that flagged them.
+2. In **Orders**, click **Replay finding** to jump to the changed calls in the timeline.
+3. In **Overview**, look for the before-and-after counts under **Evidence**. Open the comparison details to see the rule.
 
 ![DeltaFrame's Orders example showing that the same report took 81 database queries instead of 2](docs/images/viewer-overview.png)
 
